@@ -2158,6 +2158,22 @@
   }
   /* Duplicar (pedido de Renzo): arma un pedido nuevo igual (cliente, medias, cortes, precios, nota) en "Cargar pedidos",
      para cambiar lo que haga falta (día, cantidades, + Corte) antes de guardarlo. No queda en producción hasta sumarlo. */
+  /* Copiar y pegar pedidos en otro día (pedido de Renzo, 29/11/2026): se tildan, "📋 Copiar", se va al otro día y "Pegar aquí".
+     Quedan como pedidos nuevos, iguales (sin camión), para modificarlos después. */
+  function copiadosHTML(f) {
+    var l = (S.copiados || []).map(pedidoDe).filter(Boolean); if (!l.length || !S.editor || S.solo) return '';
+    return '<div class="panel copiados"><p><b>📋 ' + l.length + (l.length === 1 ? ' pedido copiado' : ' pedidos copiados') + '</b> <span class="small muted">' + esc(l.map(function (p) { return p.cliente; }).join(', ')) + '</span></p>'
+      + '<p><button class="btn pri" data-act="pegar-dia">Pegar en ' + esc(diaCorto(f).toLowerCase()) + '</button> <button class="btn lnk" data-act="pegar-cancelar">Cancelar</button></p></div>';
+  }
+  function pegarCopiados(f) {
+    var l = (S.copiados || []).map(pedidoDe).filter(Boolean), hechos = 0;
+    var uno = function (i) {
+      if (i >= l.length) return Promise.resolve();
+      var pe = l[i], q = { k: uid(), precioMedias: pe.precioMedias === 0 || pe.precioMedias ? pe.precioMedias : '', ivaMedias: pe.ivaMedias || '', cliente: pe.cliente || '', entrega: f, medias: pe.medias || '', peso: pe.peso || '', frio: pe.frio || '', cuenta: pe.cuenta || '', nota: pe.nota || '', kg: pe.kg || '', origen: 'manual', dudas: [], cortes: clone(cortesDe(pe)).map(function (c, j) { c.texto = sinCliente(c.texto, pe.cliente); c.k = 'i' + j; delete c.op; return c; }) };
+      return Promise.resolve(guardarPropuesta(q, true)).then(function () { hechos++; return uno(i + 1); });
+    };
+    return uno(0).then(function () { return hechos; });
+  }
   function duplicarPedido(id) {
     var pe = pedidoDe(id); if (!pe) return;
     S.prop.push({ k: uid(), precioMedias: pe.precioMedias === 0 || pe.precioMedias ? pe.precioMedias : '', ivaMedias: pe.ivaMedias || '', cliente: pe.cliente || '', entrega: pe.entrega || cargaDiaActual() || habilSiguiente(hoy()), medias: pe.medias || '', peso: pe.peso || '', frio: pe.frio || '', cuenta: pe.cuenta || '', nota: pe.nota || '', kg: pe.kg || '', origen: 'manual', dudas: [], cortes: clone(cortesDe(pe)).map(function (c, j) { c.texto = sinCliente(c.texto, pe.cliente); c.k = 'i' + j; return c; }) });
@@ -3633,7 +3649,7 @@
       + ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + '</option>'; }).join('')
       + '<option value="otra">Otra fecha…</option></select>' + (S.selOtra ? '<input type="date" id="sel-mover-otra" aria-label="Otra fecha para los tildados">' : '');
     return h + (tild.some(function (p) { return p.camion; }) ? '<button class="btn" data-act="cam-sacar">Sacar del camión</button>' : '')
-      + '<span class="barra-sep"></span>' + mover + botonBorrar('sel-borrar', null, 'Borrar tildados', '')
+      + '<span class="barra-sep"></span>' + mover + '<button class="btn" data-act="sel-copiar" title="Copiar los tildados para pegarlos como pedidos nuevos en otro día">📋 Copiar</button>' + botonBorrar('sel-borrar', null, 'Borrar tildados', '')
       + '<button class="btn lnk" data-act="sel-nada">Destildar</button></div>';
   }
   function renderPedidos() {
@@ -3667,6 +3683,7 @@
     // Aviso de los otros días que tienen pedidos cargados, para no perderlos de vista.
     var otros = {}; (S.pedidos || []).forEach(function (p) { if (p.entrega && p.entrega !== f && p.entrega >= hy && pasaFiltro(p.vendedor)) otros[p.entrega] = (otros[p.entrega] || 0) + 1; });
     var ko = Object.keys(otros).sort();
+    h += copiadosHTML(f);
     if (ko.length) h += '<p class="otros-dias"><span class="small muted">Otros días con pedidos:</span>' + ko.map(function (d) { return '<button class="btn sm' + (esFeriado(d) ? ' fer' : '') + '" data-act="pd-ir" data-f="' + d + '">' + esc(diaCorto(d)) + (esFeriado(d) ? ' · feriado' : '') + ' <b>' + otros[d] + '</b></button>'; }).join('') + '</p>';
     h += deshacerHTML();
     if (tild.length) h += barraCamionHTML(f, tild);
@@ -5174,6 +5191,9 @@
     }
     else if (a === 'ped-editar') editarPedido(D.id);
     else if (a === 'ped-dup') duplicarPedido(D.id);
+    else if (a === 'sel-copiar') { S.copiados = Object.keys(S.sel || {}).filter(function (k) { return S.sel[k] && pedidoDe(k); }); S.sel = {}; avisar('Copiados ' + S.copiados.length + '. Andá al día que quieras y tocá "Pegar".', 6000); renderPedidos(); }
+    else if (a === 'pegar-cancelar') { S.copiados = []; renderPedidos(); }
+    else if (a === 'pegar-dia') { var fpg = S.pd; if (S._pegando) return; S._pegando = true; pegarCopiados(fpg).then(function (nn) { S._pegando = false; S.copiados = []; avisar('Listo: ' + nn + (nn === 1 ? ' pedido pegado' : ' pedidos pegados') + ' en ' + diaCorto(fpg).toLowerCase() + '. Modificalos como quieras.', 6000); renderPedidos(); }, function () { S._pegando = false; avisar('!No se pudo pegar. Revisá la conexión.', 6000); renderPedidos(); }); }
     else if (a === 'ped-txt') copiarPedido(D.id);
     else if (a === 'log-editar') {
       var pl = pedidoDe(D.id);
