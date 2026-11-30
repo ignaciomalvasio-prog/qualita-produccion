@@ -3043,7 +3043,11 @@
         + '<span class="pre-q"><input type="number" inputmode="decimal" step="any" min="0" id="q' + i + 'c' + j + 'precio" data-q="' + i + '" data-j="' + j + '" data-k="precio" value="' + esc(c.precio === 0 ? 0 : c.precio || '') + '" placeholder="$/kg" aria-label="Precio por kilo">' + ivaQ('q' + i + 'c' + j + 'iva', c.iva, 'data-q="' + i + '" data-j="' + j + '" data-k="iva" aria-label="IVA"') + '</span>'
         + '<button class="btn x" data-act="q-quitar-corte" data-q="' + i + '" data-j="' + j + '" aria-label="Quitar corte">×</button></div>';
     });
-    h += '<div class="acciones"><button class="btn sm" data-act="q-corte" data-q="' + i + '">+ Corte</button></div>'
+    // Pegar cortes en un pedido que ya existe: se pega el texto y se agregan a los que ya tiene (pedido de Renzo, 30/11/2026).
+    h += '<div class="acciones"><button class="btn sm" data-act="q-corte" data-q="' + i + '">+ Corte</button>'
+      + ((S.ia && S.ia.clave) || (window.__mock && window.__mock.ia) ? '<button class="btn sm" data-act="q-pegcortes" data-q="' + i + '">📋 Pegar cortes</button>' : '') + '</div>'
+      + (S.pegCortes === i ? '<div class="peg-cortes"><textarea id="pc-txt" rows="4" placeholder="Pegá acá los cortes (ej. 5 cajas pecho, 100 kg matambre…). Se suman a los que ya tiene el pedido.">' + esc(S.pegCortesTxt || '') + '</textarea>'
+        + '<div class="acciones"><button class="btn pri sm" data-act="q-pegcortes-ok" data-q="' + i + '"' + (S.pegCortesLeyendo ? ' disabled' : '') + '>' + (S.pegCortesLeyendo ? 'Leyendo…' : 'Agregar cortes') + '</button><button class="btn sm lnk" data-act="q-pegcortes-no">Cancelar</button></div></div>' : '')
       + '<label class="campo"><span>Nota</span><input type="text" id="q' + i + 'nota" data-q="' + i + '" data-k="nota" value="' + esc(q.nota || '') + '"></label>'
       + (q.error ? '<p class="small neg">' + esc(q.error) + '</p>' : '')
       + '<div class="acciones"><button class="btn pri" data-act="q-guardar" data-q="' + i + '">' + (q.editaId ? 'Guardar cambios' : 'Guardar pedido') + '</button><button class="btn" data-act="q-descartar" data-q="' + i + '">' + (q.editaId ? 'Cancelar' : 'Descartar') + '</button></div></div>';
@@ -5161,6 +5165,19 @@
     else if (a === 'carga-sur') { S.cargaSur = !S.cargaSur; render(); }
     else if (a === 'carga-dia') { if (S.tab === 'pedidos') { if (D.v) { S.pd = D.v; S.cargaSegun = false; S.abierto = {}; } else S.cargaSegun = true; } else S.cargaDia = D.v || ''; render(); }
     else if (a === 'q-nuevo') { S.prop.push(pedidoVacio()); renderPedidos(); var fq = $('q' + (S.prop.length - 1) + 'cliente'); if (fq) fq.focus(); }
+    else if (a === 'q-pegcortes') { S.pegCortes = +D.q; S.pegCortesTxt = ''; renderPedidos(); var pct = $('pc-txt'); if (pct) pct.focus(); }
+    else if (a === 'q-pegcortes-no') { S.pegCortes = null; S.pegCortesTxt = ''; renderPedidos(); }
+    else if (a === 'q-pegcortes-ok') {
+      var qi = +D.q, qp = S.prop[qi], tx = String(($('pc-txt') || {}).value || S.pegCortesTxt || '').trim(); if (!qp || !tx || S.pegCortesLeyendo) return;
+      S.pegCortesTxt = tx; S.pegCortesLeyendo = true; renderPedidos();
+      leerTexto(tx, qp.cliente || '').then(function (j) {
+        var nue = []; ((j && j.pedidos) || []).forEach(function (pp) { (pp.cortes || []).forEach(function (c) { if (c && c.texto) nue.push({ corte: rubroBien(c.corte, c.texto), texto: sinCliente(c.texto, qp.cliente), orden: c.orden !== false }); }); });
+        S.pegCortesLeyendo = false;
+        if (!nue.length) { avisar('!No encontré cortes en el texto. Probá de nuevo o cargalos con + Corte.', 6000); renderPedidos(); return; }
+        qp.cortes = (qp.cortes || []).filter(function (c) { return String(c.texto || '').trim(); }).concat(nue); S.pegCortes = null; S.pegCortesTxt = '';
+        avisar('Se agregaron ' + nue.length + (nue.length === 1 ? ' corte' : ' cortes') + '. Revisalos y tocá "Guardar cambios".', 6000); renderPedidos();
+      }, function (e) { S.pegCortesLeyendo = false; avisar('!' + e.message, 7000); renderPedidos(); });
+    }
     else if (a === 'q-corte') { S.prop[+D.q].cortes.push({ corte: CORTES_BASE[0], texto: '', orden: true }); renderPedidos(); }
     else if (a === 'q-quitar-corte') { S.prop[+D.q].cortes.splice(+D.j, 1); renderPedidos(); }
     else if (a === 'q-descartar-todos') { if (!confirma('q-descartar-todos')) { renderPedidos(); return; } S.prop = S.prop.filter(function (x) { return x.editaId; }); S.msg.fotos = ''; renderPedidos(); }
@@ -5468,6 +5485,7 @@
     if (t.id === 'carga-dia-otra') { if (S.tab === 'pedidos' && t.value) { S.pd = t.value; S.cargaSegun = false; S.abierto = {}; } else S.cargaDia = t.value || ''; setTimeout(render, 0); return; }
     if (t.id === 'pegar-txt') { S.pegarTxt = t.value; if (S.msg.fotos) { S.msg.fotos = ''; pintarMsg('fotos'); } return; }
     if (t.id === 'cam-nombre') { S.camNombre = t.value; return; }
+    if (t.id === 'pc-txt') { S.pegCortesTxt = t.value; return; }
     if (t.id === 'cam-chofer') { S.camChofer = t.value; S.camNombre = nombreArmado(); return; }
     if (t.id === 'cam-nota') { S.camNota = t.value; return; }
     if (t.id === 'cam-kg') { S.camKg = t.value; return; }
@@ -5592,6 +5610,7 @@
       if (im) { e.preventDefault(); leerFaenaFoto(im); }
       return;
     }
+    if (e.target && e.target.id === 'pc-txt') return;   // pegar cortes en un pedido: queda en su recuadro
     var inp = $('fotos'); if (!inp || !e.clipboardData) return;
     var txtP = e.clipboardData.getData('text/plain'), pAn = leerAnimales(txtP);
     if (pAn && e.target && e.target.id === 'pegar-txt') return; // queda en el recuadro; se pasa a medias al tocar Leer
