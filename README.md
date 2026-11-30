@@ -498,3 +498,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (27/11/2026) Armar camión: chofer y hora en listas desplegables (choferes de siempre con su viaje y hora; "Escribir otro…" / "Otra hora o nota…" para escribir). Se sacaron los botones.
 - (27/11/2026) Armar camión: tres listas separadas: chofer, viaje (primero a cuarto) y hora (cada media hora); cada una se elige aparte.
 - (29/11/2026) Pedidos: "📋 Copiar" en la barra de tildados; en otro día aparece "Pegar en …" y se crean pedidos nuevos iguales (sin camión) para modificarlos.
+- Centro de desposte › DDJJ Rendering (Sabi 30/11, pedido de SENASA): el título dice "INGRESO DE MATERIA PRIMA Y PRODUCCIÓN · RENDERING FRIGORIFICO QUALITA S.A." (hoja impresa y Excel).

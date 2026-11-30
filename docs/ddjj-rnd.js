@@ -284,7 +284,7 @@ function hojaRd(f) {
   const kg = v => (v == null || v === '' ? '' : fmt2(v));
   const COLS = '<colgroup><col style="width:35%"><col style="width:13%"><col style="width:22%"><col style="width:30%"></colgroup>';
   let h = '<div class="hoja h3 h3-rd' + (conIng ? ' h3-comp' : '') + '"><div class="h3-cab"><img src="/logo.png" alt=""><div><div class="h3-t">FRIGORÍFICO QUALITA S.A.</div><div class="h3-s">Ruta Nacional N.º 9 Norte, Km. 745 · Colonia Caroya · Córdoba · Argentina</div><div class="h3-s">Establecimiento N.º Oficial ' + esc(E.estab || '') + '</div></div></div>' +
-    '<div class="h3-c b">PRODUCCIÓN RENDERING FRIGORIFICO QUALITA S.A.</div><div class="h3-c b2">DECLARACIÓN JURADA</div>' +
+    '<div class="h3-c b">INGRESO DE MATERIA PRIMA Y PRODUCCIÓN · RENDERING FRIGORIFICO QUALITA S.A.</div><div class="h3-c b2">DECLARACIÓN JURADA</div>' +
     '<div class="h3-leg">La presente planilla reviste el carácter de <b>Declaración Jurada</b> y está sujeta al Artículo 293 Primera Parte del Código Penal.</div>' +
     '<div class="h3-f"><span><b>Fecha:</b> ' + f.slice(8, 10) + '.' + f.slice(5, 7) + '.' + f.slice(0, 4) + '</span><span><b>N.º de Lote:</b> ' + esc(P.lote) + '</span></div>';
   if (conIng) h += '<div class="h3-sec">1. Ingreso de materia prima</div><table class="h3-tab h3-ing">' + COLS + '<tr class="th"><td colspan="2">MATERIA PRIMA</td><td>KILOGRAMOS</td><td>OBSERVACIONES</td></tr>' +
@@ -356,7 +356,7 @@ function excelHojaDJ(o) {
 }
 function excelRd(mes) {
   const dias = mes ? Object.keys(sisRd()).filter(f => f.slice(0, 7) === S.mes).sort() : [S.fechaRd];
-  excelHojaDJ({ dias, planilla: planillaRd, estab: eqRd().estab, km: '745', titulo: 'Producción Rendering FRIGORIFICO QUALITA S.A.', hoja: 'RENDERING', uniforme: true,
+  excelHojaDJ({ dias, planilla: planillaRd, estab: eqRd().estab, km: '745', titulo: 'INGRESO DE MATERIA PRIMA Y PRODUCCIÓN · RENDERING FRIGORIFICO QUALITA S.A.', hoja: 'RENDERING', uniforme: true,
     nombre: mes ? 'DDJJ rendering ' + nombreMes(S.mes) + '.xlsx' : 'DDJJ rendering ' + ddmmaaaa(S.fechaRd).replace(/\//g, '-') + '.xlsx' });
 }
 function excel3(mes) {
