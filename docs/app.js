@@ -3575,15 +3575,16 @@
     });
     return h;
   }
-  // Buscador: en todos los pedidos (desde la semana pasada), por cliente o N° de cuenta.
+  // Buscador: en todos los pedidos guardados, por cliente o N° de cuenta. Antes buscaba solo desde la semana pasada (Renzo, 30/11/2026: no aparecían los que ya salieron).
   // En las búsquedas: lo que ya salió (entrega hasta hoy) en rojo y lo que está por salir en verde (pedido de Renzo).
   function busqEst(f) { return f <= hoy() ? ' salio' : ' sale'; }
   function busqEstTag(f) { return f <= hoy() ? '<span class="busq-est salio">Ya salió</span>' : '<span class="busq-est sale">Por salir</span>'; }
   function buscarPedidosHTML(q) {
-    var t = norm(q).trim(), desde = mas(hoy(), -7);
-    var l = (S.pedidos || []).filter(function (p) { return p.entrega >= desde && (norm(p.cliente).indexOf(t) >= 0 || (cuentaPedido(p) && String(cuentaPedido(p)).indexOf(t) === 0)); })
-      .sort(function (a, b) { return String(a.entrega).localeCompare(String(b.entrega)) || String(a.cliente).localeCompare(String(b.cliente)); });
-    if (!l.length) return '<p class="muted sin">No hay pedidos de "' + esc(q) + '" desde el ' + esc(diaCorto(desde)) + '.</p>';
+    var t = norm(q).trim();
+    // Arriba lo más nuevo (lo que está por salir) y abajo lo que ya salió, del más reciente al más viejo.
+    var l = (S.pedidos || []).filter(function (p) { return esFechaOk(p.entrega) && (norm(p.cliente).indexOf(t) >= 0 || (cuentaPedido(p) && String(cuentaPedido(p)).indexOf(t) === 0)); })
+      .sort(function (a, b) { return String(b.entrega).localeCompare(String(a.entrega)) || String(a.cliente).localeCompare(String(b.cliente)); });
+    if (!l.length) return '<p class="muted sin">No hay pedidos de "' + esc(q) + '".</p>';
     return '<p class="small muted">' + l.length + (l.length === 1 ? ' pedido encontrado' : ' pedidos encontrados') + ':</p><div class="busq">' + l.map(function (p) {
       var cam = nombreCamion(p.entrega, p.camion), res = [];
       if (+p.medias) res.push(n(+p.medias) + ' medias'); if ((p.cortes || []).length) res.push(p.cortes.length + ((p.cortes.length === 1) ? ' corte' : ' cortes'));
