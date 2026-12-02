@@ -2538,6 +2538,13 @@
   }
   document.addEventListener('focusout', function (e) { var t = e.target; if (t && t.id === 'cam-nota') { var hv = horaEnNota(t.value); if (hv) { t.value = hv; S.camNota = hv; } } }, true);
   ['focusout', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { var t = e.target; if (t && t.dataset && t.dataset.h24 && t.value) { var v = h24(t.value); if (!v) { avisar('!Hora no válida: escribila como 14:30.', 3500); t.value = ''; } else t.value = v; } }, true); });
+  var CC_CORTES = ['PECHO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'BONDIOLA', 'JAMON', 'PALETA', 'CHURRASCO', 'RECORTE', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'VACIO', 'TAPA DE JAMON', 'TAPA DE PALETA', 'TORTUGA', 'GARRON', 'TOCINO', 'GRASA', 'CUERO', 'HUESITOS', 'PAPADA'];
+  function codCongHTML() {
+    var m = (S.config && S.config.codCong) || {};
+    return '<div class="cod-cong"><p><b>❄ Códigos de congelados</b> <span class="small muted">Escribí el código de cada corte congelado. Cuando un pedido sea CONGELADO, se agrega solo al lado del corte.</span></p><div class="cc-grid">'
+      + CC_CORTES.map(function (c) { return '<label class="cc-l"><span>' + esc(c) + '</span><input type="text" inputmode="numeric" data-cc="' + esc(c) + '" value="' + esc(m[norm(c)] || '') + '" placeholder="COD"></label>'; }).join('')
+      + '</div><span class="guardado" id="g-cc"></span></div>';
+  }
   function guardarConfig(ya) {
     S.msg.flota = 'Guardando…'; pintarMsg('flota'); clearTimeout(tFlota);
     tFlota = setTimeout(function () {
@@ -2646,7 +2653,19 @@
   function corteVacio(c) { var t = String((c && c.texto) || '').trim(); if (!t) return true; var ns = t.match(/\d+(?:[.,]\d+)?/g); return !!ns && ns.every(function (x) { return +x.replace(',', '.') === 0; }) && !/½/.test(t); }
   function pedidoVacio2(p) { return !(+p.medias > 0) && !(p.cortes || []).some(function (c) { return !corteVacio(c); }); }
   // Churrasco P (de papada): se anota como venga (cajas, unidades…) y se le agrega "(COD 245) CONGELADO" (pedido de Renzo, 02/12/2026).
-  function conCodigo(corte, t) {
+  /* Códigos de congelados (pedido de Renzo, 02/12/2026): se cargan en Pedidos > Configuración > "Códigos de congelados".
+     Si el pedido (o el corte) es CONGELADO, se agrega "(COD …)" al corte; si deja de ser congelado, se saca. Los del sur no se tocan. */
+  function codCong(corte) {
+    var m = (S.config && S.config.codCong) || {}, k = norm(corte || ''); if (m[k]) return m[k];
+    var ks = Object.keys(m).filter(function (x) { return m[x] && k.indexOf(x) === 0; }).sort(function (a, b) { return b.length - a.length; }); return ks.length ? m[ks[0]] : '';
+  }
+  function conCodigo(corte, t, frio) {
+    t = conCodigoP(corte, t); var cod = codCong(corte); if (!cod || /\bSUR\b/.test(t)) return t;
+    var marca = ' (COD ' + cod + ')';
+    if (frio === 'CONGELADO') return /\bCOD\b/.test(t) ? t : t + marca;
+    return t.split(marca).join('').trim();
+  }
+  function conCodigoP(corte, t) {
     if (/^(CHURRASCO|PAPADA)/.test(norm(corte || '')) && /\bCHURR?(ASCO|ASQUITO)?S?\.?\s*(P\b|DE PAPADA\b|PAPADA\b)|\(PAPADA\)/.test(norm(t)) && !/COD\.?\s*245/.test(t)) return t + ' (COD 245) CONGELADO';
     return t;
   }
@@ -2655,7 +2674,7 @@
     var p = { cliente: String(q.cliente || '').toUpperCase().trim(), entrega: entrega, medias: +q.medias || 0, peso: q.peso || '', frio: frioDe(q.frio), cuenta: String(q.cuenta || '').trim(), nota: q.nota || '', origen: q.origen || 'manual',
       creado: previo && previo.creado ? previo.creado : ahoraTxt(), alta: previo ? (previo.alta || '') : Date.now(), kg: +q.kg > 0 ? +q.kg : '',
       camion: previo && previo.entrega === entrega ? (previo.camion || '') : '',
-      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
+      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente), frioDe(c.frio) || frioDe(q.frio)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
     var ff = 'faenaFija' in q ? q.faenaFija : previo && previo.faenaFija; if (ff && +p.medias > 0 && ff < p.entrega) p.faenaFija = ff;
     var dpq = 'diaProd' in q ? q.diaProd : previo && previo.entrega === p.entrega ? previo.diaProd : ''; if (dpq && dpq <= p.entrega) p.diaProd = dpq;   // día de producción elegido para el pedido
     if ('precioMedias' in q) { p.precioMedias = precioNum(q.precioMedias); p.ivaMedias = p.precioMedias === '' ? '' : (q.ivaMedias || ''); }
@@ -3710,6 +3729,7 @@
     h += papeleraHTML();
     h += '<div class="panel"><details' + (S._conf ? ' open' : '') + '><summary>Configuración</summary>'
       + feriadosHTML()
+      + codCongHTML()
       + '<div class="imp-cfg">' + (esCelu() ? '' : '<label class="chk"><input type="checkbox" data-act="imp-esta"' + (esImpresora() ? ' checked' : '') + '> <b>Esta compu imprime lo que mande desde el celular</b></label>')
       + (esImpresora() ? ' <label class="campo" style="display:inline-flex;max-width:260px"><span>Nombre de esta compu</span><input type="text" id="imp-nombre" value="' + esc(nombreImpresora()) + '"></label>' : '')
       + '<p class="small"><b>Estado:</b> ' + impEstadoTxt() + '</p>'
@@ -5662,6 +5682,13 @@
       var redib = function () { var ac = document.activeElement, sel = ac && ac.classList && ac.classList.contains('cam-in') ? '.cam-in[data-cf="' + ac.dataset.cf + '"][data-f="' + ac.dataset.f + '"]' : null; renderCamara(); if (sel) { var x = document.querySelector(sel); if (x) { x.focus(); try { x.select(); } catch (err) {} } } };
       camGuardarCelda(D.f, D.cf, t.value).then(function () { setTimeout(redib, 0); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
       setTimeout(redib, 0);
+      return;
+    }
+    if (t.dataset && t.dataset.cc) {
+      var cc = clone((S.config && S.config.codCong) || {}), kc = norm(t.dataset.cc), vc = String(t.value || '').replace(/[^\d\-–]/g, '').trim();
+      if (vc) cc[kc] = vc; else delete cc[kc]; t.value = vc; S.config.codCong = cc;
+      var c0 = clone(S.config); delete c0.id; c0.actualizado = ahoraTxt();
+      store.set('config', 'general', c0).then(function () { S.msg.cc = 'Guardado ' + ahoraTxt().split(', ')[1]; pintarMsg('cc'); }, function () { S.msg.cc = '!No se pudo guardar. Revisá la conexión.'; pintarMsg('cc'); });
       return;
     }
     if (t.id === 'cam-nom-sel') {

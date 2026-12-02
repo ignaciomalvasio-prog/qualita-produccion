@@ -504,3 +504,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (02/12/2026) El día sigue al cambiar de solapa: Pedidos, Logística y Producción quedan en el mismo día; Medias va a la faena de ese día (día hábil anterior).
 - (02/12/2026) Cargar pedidos: un pedido de solo medias del mismo cliente y día ya no pisa al anterior (quedan los dos). Si llega uno exactamente igual a uno cargado, avisa y se puede "Cargar igual".
 - (02/12/2026) Churrasco P (de papada): al guardar el pedido se le agrega "(COD 245) CONGELADO" al lado de la cantidad.
+- (02/12/2026) Pedidos > Configuración > "Códigos de congelados": un casillero por corte; si el pedido (o el corte) es CONGELADO se agrega "(COD …)" solo, y se saca si pasa a fresco. Los del sur no se tocan.
