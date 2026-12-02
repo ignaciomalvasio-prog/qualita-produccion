@@ -2645,12 +2645,17 @@
      no se guardan, no se muestran y no van a Logística ni a Producción. */
   function corteVacio(c) { var t = String((c && c.texto) || '').trim(); if (!t) return true; var ns = t.match(/\d+(?:[.,]\d+)?/g); return !!ns && ns.every(function (x) { return +x.replace(',', '.') === 0; }) && !/½/.test(t); }
   function pedidoVacio2(p) { return !(+p.medias > 0) && !(p.cortes || []).some(function (c) { return !corteVacio(c); }); }
+  // Churrasco P (de papada): se anota como venga (cajas, unidades…) y se le agrega "(COD 245) CONGELADO" (pedido de Renzo, 02/12/2026).
+  function conCodigo(corte, t) {
+    if (/^(CHURRASCO|PAPADA)/.test(norm(corte || '')) && /\bCHURR?(ASCO|ASQUITO)?S?\.?\s*(P\b|DE PAPADA\b|PAPADA\b)|\(PAPADA\)/.test(norm(t)) && !/COD\.?\s*245/.test(t)) return t + ' (COD 245) CONGELADO';
+    return t;
+  }
   function guardarPropuesta(q, auto) {
     var previo = q.editaId ? pedidoDe(q.editaId) : null, entrega = q.entrega || '';
     var p = { cliente: String(q.cliente || '').toUpperCase().trim(), entrega: entrega, medias: +q.medias || 0, peso: q.peso || '', frio: frioDe(q.frio), cuenta: String(q.cuenta || '').trim(), nota: q.nota || '', origen: q.origen || 'manual',
       creado: previo && previo.creado ? previo.creado : ahoraTxt(), alta: previo ? (previo.alta || '') : Date.now(), kg: +q.kg > 0 ? +q.kg : '',
       camion: previo && previo.entrega === entrega ? (previo.camion || '') : '',
-      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
+      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
     var ff = 'faenaFija' in q ? q.faenaFija : previo && previo.faenaFija; if (ff && +p.medias > 0 && ff < p.entrega) p.faenaFija = ff;
     var dpq = 'diaProd' in q ? q.diaProd : previo && previo.entrega === p.entrega ? previo.diaProd : ''; if (dpq && dpq <= p.entrega) p.diaProd = dpq;   // día de producción elegido para el pedido
     if ('precioMedias' in q) { p.precioMedias = precioNum(q.precioMedias); p.ivaMedias = p.precioMedias === '' ? '' : (q.ivaMedias || ''); }
