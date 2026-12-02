@@ -506,3 +506,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (02/12/2026) Churrasco P (de papada): al guardar el pedido se le agrega "(COD 245) CONGELADO" al lado de la cantidad.
 - (02/12/2026) Pedidos > Configuración > "Códigos de congelados": un casillero por corte; si el pedido (o el corte) es CONGELADO se agrega "(COD …)" solo, y se saca si pasa a fresco. Los del sur no se tocan.
 - (02/12/2026) Pedidos: se puede guardar un pedido con 0 medias (para completarlo después); al abrir el pedido, las medias y la cantidad de cada corte se cambian tocando el número.
+- (02/12/2026) Si una foto o texto trae un pedido sin cantidades, avisa aparte ("vino de la imagen sin cantidades") en el mensaje y en la tarjeta naranja del pedido.

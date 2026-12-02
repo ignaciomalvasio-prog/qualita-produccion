@@ -2940,10 +2940,15 @@
       hechas.forEach(function (r) { partes.push('Planilla de la semana del ' + etiquetaSemana(r.lunes) + ' cargada: ' + r.dias + (r.dias === 1 ? ' día' : ' días') + ', ' + r.clientes + ' clientes.'); });
       if (ok.length) partes.push('Guardado: ' + ok.length + (ok.length === 1 ? ' pedido.' : ' pedidos.'));
       if (txtRep) partes.push(txtRep.trim());
+      // Pedidos que vinieron de la foto o del texto sin cantidades: aviso aparte, distinto del de carga a mano (pedido de Renzo, 02/12/2026).
+      var vacios = nuevos.filter(function (q) { return ok.indexOf(q) < 0 && pedidoVacio2(q); });
+      vacios.forEach(function (q) { q.vacioIA = true; q.error = ''; });
+      if (vacios.length) partes.push('⚠ ' + (vacios.length === 1 ? 'Un pedido vino' : vacios.length + ' pedidos vinieron') + ' de la imagen SIN CANTIDADES (' + vacios.map(function (q) { return q.cliente || 'sin nombre'; }).join(', ') + '): revisá la foto y completalo, poné 0 medias si lo querés guardar igual, o descartalo.');
+      faltan -= vacios.length;
       if (faltan) partes.push((faltan === 1 ? 'Quedó 1 pedido sin guardar: completalo' : 'Quedaron ' + faltan + ' pedidos sin guardar: completalos') + ' en Pedidos.');
       if (ok.length && fs.length) S.pedDia = fs[0];
       if (errores.length) partes.push(errores.join(' '));
-      var m = (errores.length || (faltan && !ok.length) ? '!' : '') + partes.join(' ');
+      var m = (errores.length || vacios.length || (faltan && !ok.length) ? '!' : '') + partes.join(' ');
       S.msg.fotos = m; avisar(m, 10000);
       if (aca) {
         if (fs.length) S.entrega = fs[0];
@@ -3095,6 +3100,7 @@
       + (S.pegCortes === i ? '<div class="peg-cortes"><textarea id="pc-txt" rows="4" placeholder="Pegá acá los cortes (ej. 5 cajas pecho, 100 kg matambre…). Se suman a los que ya tiene el pedido.">' + esc(S.pegCortesTxt || '') + '</textarea>'
         + '<div class="acciones"><button class="btn pri sm" data-act="q-pegcortes-ok" data-q="' + i + '"' + (S.pegCortesLeyendo ? ' disabled' : '') + '>' + (S.pegCortesLeyendo ? 'Leyendo…' : 'Agregar cortes') + '</button><button class="btn sm lnk" data-act="q-pegcortes-no">Cancelar</button></div></div>' : '')
       + '<label class="campo"><span>Nota</span><input type="text" id="q' + i + 'nota" data-q="' + i + '" data-k="nota" value="' + esc(q.nota || '') + '"></label>'
+      + (q.vacioIA ? '<p class="vacio-ia">📷 <b>Este pedido vino de la imagen sin cantidades.</b> Revisá la foto: completá las medias o los cortes, poné 0 en medias para guardarlo igual, o tocá Descartar.</p>' : '')
       + (q.error ? '<p class="small neg">' + esc(q.error) + '</p>' : '')
       + '<div class="acciones"><button class="btn pri" data-act="q-guardar" data-q="' + i + '">' + (q.editaId ? 'Guardar cambios' : 'Guardar pedido') + '</button><button class="btn" data-act="q-descartar" data-q="' + i + '">' + (q.editaId ? 'Cancelar' : 'Descartar') + '</button></div></div>';
     return h;
