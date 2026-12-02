@@ -1939,8 +1939,22 @@
   // La descripción de cada renglón (lo que va después de la cantidad) se escribe ahí mismo, como la nota (pedido de Renzo, 04/11/2026).
   function cantEdHTML(t, sel, pid, k) {
     var s = String(t || ''), m = s.match(RE_CANT), resto = m ? s.slice(m[0].length).trim() : s, cab = '';
-    if (m) { var pal = (m[2] || '').trim(); cab = '<b class="lc-cant">' + (sel && !/^MEDIA|^CANAST/i.test(pal) ? esc(m[1]) + ' ' + sel + (pal ? '<span class="solo-print">' + esc(pal) + '</span>' : '') : esc(m[1] + (pal ? ' ' + pal : ''))) + '</b> '; }
+    if (m) { var pal = (m[2] || '').trim(); cab = '<b class="lc-cant">' + (sel && !/^MEDIA|^CANAST/i.test(pal) ? '<input type="text" inputmode="decimal" class="lc-num-ed" data-ncant="' + esc(pid) + '" data-k="' + esc(k) + '" value="' + esc(m[1]) + '" aria-label="Cambiar la cantidad" title="Tocá para cambiar"><span class="solo-print">' + esc(m[1]) + '</span> ' + sel + (pal ? '<span class="solo-print">' + esc(pal) + '</span>' : '') : esc(m[1] + (pal ? ' ' + pal : ''))) + '</b> '; }
     return cab + '<input type="text" class="lc-desc-ed" data-desc="' + esc(pid) + '" data-k="' + esc(k) + '" value="' + esc(resto) + '" placeholder="+ detalle" aria-label="Detalle del corte" title="Tocá para escribir" autocomplete="off"><span class="solo-print">' + esc(resto) + '</span>';
+  }
+  // Cambiar la cantidad del corte o las medias tocando el número (pedido de Renzo, 02/12/2026).
+  function guardarCantNum(id, k, v) {
+    var p = pedidoDe(id); v = String(v || '').replace(/\s+/g, '').replace(/[^\d.,]/g, ''); if (!p || v === '') return Promise.resolve();
+    var antes = clone(p), doc = clone(p), cambio = false; delete doc.id;
+    doc.cortes = cortesDe(doc).map(function (c) { if (c.k !== k) return c; var s = String(c.texto || ''), m = s.match(RE_CANT); if (!m) return c; var nuevo = s.replace(m[1], v); if (nuevo !== s) { c.texto = nuevo; cambio = true; } return c; });
+    if (!cambio) return Promise.resolve();
+    var nu = clone(doc); nu.id = id; S.pedidos = poner(S.pedidos, id, doc);
+    return store.set('pedidos', id, doc).then(function () { return revincularProduccion(nu, antes); }).then(function () { return publicarLog(doc.entrega); });
+  }
+  function guardarMediasNum(p, v) {
+    var x = Math.max(0, Math.round(+String(v || '').replace(',', '.') || 0)); if (x === (+p.medias || 0)) return Promise.resolve();
+    return guardarPropuesta({ editaId: p.id, cliente: p.cliente, entrega: p.entrega, medias: String(x), peso: p.peso, frio: p.frio || '', cuenta: p.cuenta || '', nota: p.nota, kg: p.kg, origen: p.origen,
+      precioMedias: p.precioMedias === 0 || p.precioMedias ? p.precioMedias : '', ivaMedias: p.ivaMedias || '', cortes: clone(cortesDe(p)) }, true);
   }
   function guardarDesc(id, k, v) {
     var p = pedidoDe(id); if (!p) return Promise.resolve();
@@ -2651,7 +2665,7 @@
   /* Pedidos vacíos (pedido de Renzo): sin medias y sin ningún corte con cantidad (vacío o todo en 0) no se toman:
      no se guardan, no se muestran y no van a Logística ni a Producción. */
   function corteVacio(c) { var t = String((c && c.texto) || '').trim(); if (!t) return true; var ns = t.match(/\d+(?:[.,]\d+)?/g); return !!ns && ns.every(function (x) { return +x.replace(',', '.') === 0; }) && !/½/.test(t); }
-  function pedidoVacio2(p) { return !(+p.medias > 0) && !(p.cortes || []).some(function (c) { return !corteVacio(c); }); }
+  function pedidoVacio2(p) { return !(+p.medias > 0) && !p.medias0 && !(p.cortes || []).some(function (c) { return !corteVacio(c); }); }
   // Churrasco P (de papada): se anota como venga (cajas, unidades…) y se le agrega "(COD 245) CONGELADO" (pedido de Renzo, 02/12/2026).
   /* Códigos de congelados (pedido de Renzo, 02/12/2026): se cargan en Pedidos > Configuración > "Códigos de congelados".
      Si el pedido (o el corte) es CONGELADO, se agrega "(COD …)" al corte; si deja de ser congelado, se saca. Los del sur no se tocan. */
@@ -2682,6 +2696,8 @@
     var vd = q.vendedor || (previo && previo.vendedor); if (vd) { p.vendedor = vd; p.vendedorNombre = q.vendedorNombre || (previo && previo.vendedorNombre) || ''; }
     if (!p.cliente) return Promise.reject(new Error('Falta el cliente.'));
     if (!p.entrega) return Promise.reject(new Error('Falta la fecha de entrega.'));
+    // Con 0 medias puesto a propósito se deja guardar (después se cambia tocando el número) (pedido de Renzo, 02/12/2026).
+    if (String(q.medias).trim() === '0' && !(p.cortes || []).some(function (c) { return !corteVacio(c); })) p.medias0 = true;
     if (pedidoVacio2(p)) return Promise.reject(new Error('El pedido está vacío: no tiene medias ni cortes con cantidad. Cargale algo o tocá ' + (previo ? 'Cancelar y después Quitar' : 'Descartar') + '.'));
     if (!auto) { asentarEdicion(); S.em = null; S.ep = null; }
     var id = previo ? previo.id : q.nuevoId || 'p' + uid(), doc = clone(p), antes = previo ? clone(previo) : null; p.id = id;
@@ -3251,7 +3267,7 @@
   function pedidoHTML(p, m, mov) {
     var cs = cortesDe(p).filter(function (c) { return c.texto; }), enP = cs.filter(function (c) { return fechaProdDe(m, p, c); }).length;
     var ab = !!S.abierto[p.id], sel = !!S.sel[p.id], cam = nombreCamion(p.entrega, p.camion), res = [], id = esc(p.id);
-    if (+p.medias) res.push(n(+p.medias) + (+p.medias === 1 ? ' media' : ' medias') + (p.peso ? ' ' + esc(p.peso) : ''));
+    if (+p.medias || p.medias0) res.push(n(+p.medias || 0) + (+p.medias === 1 ? ' media' : ' medias') + (p.peso ? ' ' + esc(p.peso) : ''));
     if (cs.length) res.push(cs.length + (cs.length === 1 ? ' corte' : ' cortes'));
     var h = '<div class="ped' + (ab ? ' abierto' : '') + (sel ? ' sel' : '') + '" data-ped="' + id + '"><div class="ped-cab">'
       + (mov ? '<button class="ped-mover" data-parr="' + id + '" aria-label="Arrastrar a ' + esc(p.cliente) + ' para cambiar el orden de bajada (o usar las flechas del teclado)" title="Arrastrar para ordenar">⠿</button>' : '')
@@ -3263,7 +3279,7 @@
     if (S.camMenu === p.id) h += camMenuHTML(p);
     if (!ab) return h + '</div>';
     h += '<div class="ped-det">' + elegirCuentaHTML(p) + '<div class="op-ped">';
-    if (+p.medias) h += '<p class="lp"><span class="lp-izq"><span class="lc-corte">Medias</span><span class="lc-txt">' + cantHTML(mediasCorto(p)) + mediasFaenaHTML(p) + '</span></span><span class="lp-der">' + precioHTML(p.id, 'm', p.precioMedias, 'las medias', p.ivaMedias) + '</span></p>';
+    if (+p.medias || p.medias0) h += '<p class="lp"><span class="lp-izq"><span class="lc-corte">Medias</span><span class="lc-txt">' + (S.editor && !S.solo ? '<input type="text" inputmode="numeric" class="lc-num-ed" data-nmed="' + id + '" value="' + (+p.medias || 0) + '" aria-label="Cambiar las medias" title="Tocá para cambiar"> <span class="small muted">' + ((+p.medias || 0) === 1 ? 'media' : 'medias') + (p.peso ? ' ' + esc(p.peso) : '') + '</span>' : cantHTML(mediasCorto(p))) + mediasFaenaHTML(p) + '</span></span><span class="lp-der">' + precioHTML(p.id, 'm', p.precioMedias, 'las medias', p.ivaMedias) + '</span></p>';
     cs.forEach(function (c) {
       var f = fechaProdDe(m, p, c);
       h += '<p class="lp"><span class="lp-izq">' + (S.editor && !S.solo && c.k ? rubroSelHTML(p.id, c) : '<span class="lc-corte">' + esc(c.corte) + '</span>') + '<span class="lc-txt">' + (S.editor && !S.solo && c.k ? cantEdHTML(sinCorteTxt(sinCliente(c.texto, p.cliente), c.corte), unidadSelHTML(p.id, c), p.id, c.k) : cantHTML(sinCorteTxt(sinCliente(c.texto, p.cliente), c.corte), unidadSelHTML(p.id, c))) + (c.frio && c.frio !== p.frio ? ' ' + frioBadge(c.frio) : '') + '</span></span><span class="lp-der">' + precioHTML(p.id, c.k, c.precio, c.corte, c.iva) + (f
@@ -5756,6 +5772,8 @@
       var pq = pedidoDe(D.cta), nq = t.value;
       ponerCuenta(D.cta, nq).then(function () { avisar('Cuenta ' + nq + ' guardada para ' + (pq ? pq.cliente : 'el cliente') + '.', 5000); renderPedidos(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); renderPedidos(); });
     }
+    else if (D.ncant != null && t.matches('input.lc-num-ed')) { guardarCantNum(D.ncant, D.k, t.value).then(function () { render(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); render(); }); }
+    else if (D.nmed != null && t.matches('input.lc-num-ed')) { var pm = pedidoDe(D.nmed); if (pm) guardarMediasNum(pm, t.value).then(function () { render(); }, function (er) { avisar('!' + (er.message || 'No se pudo guardar.'), 6000); render(); }); }
     else if (D.desc != null && t.matches('input.lc-desc-ed')) {
       guardarDesc(D.desc, D.k, t.value).then(function () { render(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); render(); });
     }
