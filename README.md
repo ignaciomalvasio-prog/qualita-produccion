@@ -501,3 +501,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › DDJJ Rendering (Sabi 30/11, pedido de SENASA): el título dice "INGRESO DE MATERIA PRIMA Y PRODUCCIÓN · RENDERING FRIGORIFICO QUALITA S.A." (hoja impresa y Excel).
 - (30/11/2026) Editar pedido: botón "📋 Pegar cortes" al lado de "+ Corte": se pega el texto y los cortes se suman a los que ya tiene el pedido.
 - (30/11/2026) Buscar cliente en Pedidos: busca en todos los pedidos guardados (antes solo desde la semana pasada); arriba lo que está por salir y abajo lo que ya salió, del más nuevo al más viejo.
+- (02/12/2026) El día sigue al cambiar de solapa: Pedidos, Logística y Producción quedan en el mismo día; Medias va a la faena de ese día (día hábil anterior).

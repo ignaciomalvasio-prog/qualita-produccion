@@ -4919,9 +4919,23 @@
     if (S.tab === 'logistica' && (S.ec || S.ef || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.flete))) return;
     render();
   }
+  /* El día que se está armando sigue al cambiar de solapa (pedido de Renzo, 02/12/2026): Pedidos, Logística y Producción
+     muestran el mismo día de entrega; Medias, la faena de ese día (el día hábil anterior). */
+  function diaDeSolapa(t) {
+    if (t === 'pedidos') return S.pd; if (t === 'logistica') return S.fl; if (t === 'produccion') return S.fecha;
+    if (t === 'medias') { var fmx = mvAct() === 'semana' ? (S.sem && S.dia != null ? mas(S.sem, S.dia) : null) : S.fm; return fmx ? habilSiguiente(fmx) : null; }
+    return null;
+  }
+  function seguirDia(de, a) {
+    if (de === a || S.solo) return; var r = diaDeSolapa(de); if (!r || !/^\d{4}-\d\d-\d\d$/.test(r)) return;
+    if (a === 'pedidos' && S.pd !== r) { S.pd = r; S.abierto = {}; S.sel = {}; }
+    else if (a === 'logistica') S.fl = r;
+    else if (a === 'produccion') { S.fecha = r; S.fechaFija = true; }
+    else if (a === 'medias') { S.em = null; S.fm = trabajoAnterior(r); S.sem = lunesDe(S.fm); S.dia = Math.round((fecha(S.fm) - fecha(S.sem)) / 86400000); }
+  }
   function irA(tab) { if (S.solo) tab = S.solo; S.volver = null; S.tab = tab; try { history.replaceState(null, '', '#' + tab); } catch (err) {} render(); window.scrollTo(0, 0); }
 
-  document.querySelector('.top').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; e.preventDefault(); if (b.dataset.tab === 'inicio') alInicio(); if (S.ep) { asentarEdicion(); S.ep = null; } S.ec = null; S.msg.fotos = ''; S.msg.log = ''; S.pegar = false; if (!S.leyendo) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } irA(b.dataset.tab); });
+  document.querySelector('.top').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; e.preventDefault(); if (b.dataset.tab === 'inicio') alInicio(); if (S.ep) { asentarEdicion(); S.ep = null; } S.ec = null; S.msg.fotos = ''; S.msg.log = ''; S.pegar = false; if (!S.leyendo) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } seguirDia(S.tab, b.dataset.tab); irA(b.dataset.tab); });
 
   document.addEventListener('click', function (e) {
     if (S.menuAb && !e.target.closest('.mas-btn') && !e.target.closest('.menu-pop select')) { var keep = e.target.closest('[data-act="cam-borrar"],[data-act="pcam-borrar"]'); if (!keep || S._c2 === keep.dataset.act + keep.dataset.i) cerrarMenus(); }
