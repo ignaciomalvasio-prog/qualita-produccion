@@ -508,3 +508,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (02/12/2026) Pedidos: se puede guardar un pedido con 0 medias (para completarlo después); al abrir el pedido, las medias y la cantidad de cada corte se cambian tocando el número.
 - (02/12/2026) Si una foto o texto trae un pedido sin cantidades, avisa aparte ("vino de la imagen sin cantidades") en el mensaje y en la tarjeta naranja del pedido.
 - (02/12/2026) Arreglo: al editar un pedido o agregarle cortes, los otros cortes perdían el día de Orden de producción elegido (y su empaque se movía). Ahora se mantiene.
+- (02/12/2026) Bondiola congelada: COD 30105 ya viene puesto en "Códigos de congelados".

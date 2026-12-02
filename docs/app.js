@@ -2554,7 +2554,7 @@
   ['focusout', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { var t = e.target; if (t && t.dataset && t.dataset.h24 && t.value) { var v = h24(t.value); if (!v) { avisar('!Hora no válida: escribila como 14:30.', 3500); t.value = ''; } else t.value = v; } }, true); });
   var CC_CORTES = ['PECHO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'BONDIOLA', 'JAMON', 'PALETA', 'CHURRASCO', 'RECORTE', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'VACIO', 'TAPA DE JAMON', 'TAPA DE PALETA', 'TORTUGA', 'GARRON', 'TOCINO', 'GRASA', 'CUERO', 'HUESITOS', 'PAPADA'];
   function codCongHTML() {
-    var m = (S.config && S.config.codCong) || {};
+    var m = codCongMapa();
     return '<div class="cod-cong"><p><b>❄ Códigos de congelados</b> <span class="small muted">Escribí el código de cada corte congelado. Cuando un pedido sea CONGELADO, se agrega solo al lado del corte.</span></p><div class="cc-grid">'
       + CC_CORTES.map(function (c) { return '<label class="cc-l"><span>' + esc(c) + '</span><input type="text" inputmode="numeric" data-cc="' + esc(c) + '" value="' + esc(m[norm(c)] || '') + '" placeholder="COD"></label>'; }).join('')
       + '</div><span class="guardado" id="g-cc"></span></div>';
@@ -2669,8 +2669,11 @@
   // Churrasco P (de papada): se anota como venga (cajas, unidades…) y se le agrega "(COD 245) CONGELADO" (pedido de Renzo, 02/12/2026).
   /* Códigos de congelados (pedido de Renzo, 02/12/2026): se cargan en Pedidos > Configuración > "Códigos de congelados".
      Si el pedido (o el corte) es CONGELADO, se agrega "(COD …)" al corte; si deja de ser congelado, se saca. Los del sur no se tocan. */
+  // Códigos de congelado que ya vienen puestos (se pueden cambiar en Configuración; si se borra el casillero, vuelve este).
+  var COD_CONG_BASE = { BONDIOLA: '30105' };   // bondiola congelada 30105 (Renzo, 02/12/2026)
+  function codCongMapa() { var m = clone(COD_CONG_BASE), c = (S.config && S.config.codCong) || {}; Object.keys(c).forEach(function (k) { if (c[k]) m[k] = c[k]; }); return m; }
   function codCong(corte) {
-    var m = (S.config && S.config.codCong) || {}, k = norm(corte || ''); if (m[k]) return m[k];
+    var m = codCongMapa(), k = norm(corte || ''); if (m[k]) return m[k];
     var ks = Object.keys(m).filter(function (x) { return m[x] && k.indexOf(x) === 0; }).sort(function (a, b) { return b.length - a.length; }); return ks.length ? m[ks[0]] : '';
   }
   function conCodigo(corte, t, frio) {
