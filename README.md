@@ -502,3 +502,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (30/11/2026) Editar pedido: botón "📋 Pegar cortes" al lado de "+ Corte": se pega el texto y los cortes se suman a los que ya tiene el pedido.
 - (30/11/2026) Buscar cliente en Pedidos: busca en todos los pedidos guardados (antes solo desde la semana pasada); arriba lo que está por salir y abajo lo que ya salió, del más nuevo al más viejo.
 - (02/12/2026) El día sigue al cambiar de solapa: Pedidos, Logística y Producción quedan en el mismo día; Medias va a la faena de ese día (día hábil anterior).
+- (02/12/2026) Cargar pedidos: un pedido de solo medias del mismo cliente y día ya no pisa al anterior (quedan los dos). Si llega uno exactamente igual a uno cargado, avisa y se puede "Cargar igual".

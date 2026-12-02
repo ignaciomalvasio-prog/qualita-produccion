@@ -2818,6 +2818,12 @@
     var m = t.match(/^\s*[\d.,]+\s*(KGS?|KILOS?|CAJAS?|CJS?|C|UNIDADES|UNIDAD|UNID\.?|UND|U|PALLETS?|CANASTOS?|PIEZAS?)?\b\.?/i), q = m ? m[0].trim() : '';
     return (q ? q + ' ' : '') + s[1] + ' (COD ' + s[2] + ')';   // sin "a congelar" (pedido de Renzo, 26/11/2026)
   }
+  // Pedidos iguales a uno ya cargado (mismo cliente, día y contenido): no se cargan solos, pero se pueden cargar igual con un toque.
+  function repPendHTML() {
+    var l = S.repPend || []; if (!l.length || !S.editor) return '';
+    return '<div class="rep-pend"><span>⚠ ' + (l.length === 1 ? 'Este pedido ya estaba cargado igual' : 'Estos pedidos ya estaban cargados iguales') + ' y no se repitió: <b>' + esc(l.map(function (q) { return (q.cliente || '') + (+q.medias ? ' ' + q.medias + ' medias' : '') + ' (' + diaCorto(q.entrega).toLowerCase() + ')'; }).join(', ')) + '</b>.</span> '
+      + '<button class="btn sm pri" data-act="rep-cargar">Cargar' + (l.length === 1 ? 'lo' : 'los') + ' igual</button> <button class="btn sm lnk" data-act="rep-no">Está bien así</button></div>';
+  }
   function ctxCarga() {
     // Sin fecha en el pedido: va al día hábil siguiente.
     var sur = !!S.cargaSur && S.tab === 'pedidos'; S.cargaSur = false;   // "Cortes de sur" vale para esta carga
@@ -2847,7 +2853,7 @@
     if (S.em) { var le = S.em.lunes, cs = (S.faena || []).filter(function (x) { return x.id === le; })[0]; if (cs) { S.em.doc = clone(cs); if (S.tab === 'medias') render(); } }
   }
   function procesarLote(ctx, leidos, errores) {
-    var nuevos = [], planillas = [], repetidos = 0, hechas = [];
+    var nuevos = [], planillas = [], repetidos = 0, hechas = []; S.repPend = [];
     asentarEdicion();
     leidos.forEach(function (x) {
       (x.j.pedidos || []).forEach(function (p) {
@@ -2864,12 +2870,12 @@
       var igual = prev.filter(function (x) { return mismoPedido(x, q); })[0];
       if (igual) {
         // Mismo pedido que ya estaba: no se repite, pero si ahora trae fresco o congelado se le agrega.
-        if (!q.frio || (igual.frio || '') === q.frio) { repetidos++; return false; }
+        if (!q.frio || (igual.frio || '') === q.frio) { repetidos++; (S.repPend = S.repPend || []).push(clone(q)); return false; }
         q.editaId = igual.id; q.cortes = clone(cortesDe(igual)); q.peso = igual.peso || q.peso; q.nota = igual.nota || q.nota; q.kg = igual.kg || ''; q.origen = igual.origen || q.origen; q.cuenta = igual.cuenta || '';
         return true;
       }
-      var soloMedias = prev.filter(function (x) { return !(x.cortes || []).length; })[0];
-      if (soloMedias && !(q.cortes || []).some(function (c) { return c.texto; })) q.editaId = soloMedias.id;
+      // Antes, un pedido de solo medias del mismo cliente y día pisaba al que había: ahora queda como otro pedido (Renzo, 02/12/2026:
+      // "Hernández viernes 20 medias" y "Hernández viernes 10 medias" son dos pedidos).
       return true;
     });
     if (ctx.vendedor) ctx.res = nuevos.map(function (q) { return String(q.cliente || '').toUpperCase().trim(); });
@@ -3101,7 +3107,7 @@
   }
   function cargaHTML(actMano) {
     var conIA = !!(S.ia && S.ia.clave) || !!(window.__mock && window.__mock.ia);
-    var h = cargaDiaHTML() + (actMano === 'q-nuevo' ? '<div class="carga-sur"><button class="btn sm chip' + (S.cargaSur ? ' on' : '') + '" data-act="carga-sur" aria-pressed="' + !!S.cargaSur + '">' + (S.cargaSur ? '✓ ' : '') + '❄ Cortes de sur</button><span class="small muted">' + (S.cargaSur ? 'Lo próximo que subas, pegues o dictes se carga con los cortes y códigos del sur.' : 'Marcalo antes de subir la foto o pegar el texto si son cortes del sur.') + '</span></div>' : '') + '<div class="acciones"><label class="btn pri" style="display:inline-flex;align-items:center' + (conIA ? '' : ';opacity:.45') + '">Subir fotos o capturas<input type="file" id="fotos" accept="image/*" multiple hidden' + (conIA ? '' : ' disabled') + '></label>'
+    var h = cargaDiaHTML() + repPendHTML() + (actMano === 'q-nuevo' ? '<div class="carga-sur"><button class="btn sm chip' + (S.cargaSur ? ' on' : '') + '" data-act="carga-sur" aria-pressed="' + !!S.cargaSur + '">' + (S.cargaSur ? '✓ ' : '') + '❄ Cortes de sur</button><span class="small muted">' + (S.cargaSur ? 'Lo próximo que subas, pegues o dictes se carga con los cortes y códigos del sur.' : 'Marcalo antes de subir la foto o pegar el texto si son cortes del sur.') + '</span></div>' : '') + '<div class="acciones"><label class="btn pri" style="display:inline-flex;align-items:center' + (conIA ? '' : ';opacity:.45') + '">Subir fotos o capturas<input type="file" id="fotos" accept="image/*" multiple hidden' + (conIA ? '' : ' disabled') + '></label>'
       + '<button class="btn pri' + (S.pegar ? ' activo' : '') + '" data-act="q-pegar"' + (conIA ? '' : ' disabled') + '>Pegar texto</button>'
       + '<button class="btn pri" data-act="' + actMano + '">Cargar a mano</button>'
       + (actMano === 'q-nuevo' ? '<button class="btn pri' + (S.dictando ? ' dictando' : '') + '" data-act="q-dictar"' + (conIA ? '' : ' disabled') + '>' + (S.dictando ? '⏹ Detener dictado' : '🎤 Dictar pedido') + '</button>' : '')
@@ -5180,6 +5186,8 @@
     else if (a === 'carga-sur') { S.cargaSur = !S.cargaSur; render(); }
     else if (a === 'carga-dia') { if (S.tab === 'pedidos') { if (D.v) { S.pd = D.v; S.cargaSegun = false; S.abierto = {}; } else S.cargaSegun = true; } else S.cargaDia = D.v || ''; render(); }
     else if (a === 'q-nuevo') { S.prop.push(pedidoVacio()); renderPedidos(); var fq = $('q' + (S.prop.length - 1) + 'cliente'); if (fq) fq.focus(); }
+    else if (a === 'rep-no') { S.repPend = []; renderPedidos(); }
+    else if (a === 'rep-cargar') { var rl = (S.repPend || []).slice(); S.repPend = []; rl.reduce(function (cad, q) { delete q.editaId; return cad.then(function () { return guardarPropuesta(q, true); }); }, Promise.resolve()).then(function () { avisar('Listo, se cargaron igual.', 4000); renderPedidos(); }, function (e) { avisar('!' + (e.message || 'No se pudo guardar.'), 6000); renderPedidos(); }); renderPedidos(); }
     else if (a === 'q-pegcortes') { S.pegCortes = +D.q; S.pegCortesTxt = ''; renderPedidos(); var pct = $('pc-txt'); if (pct) pct.focus(); }
     else if (a === 'q-pegcortes-no') { S.pegCortes = null; S.pegCortesTxt = ''; renderPedidos(); }
     else if (a === 'q-pegcortes-ok') {
