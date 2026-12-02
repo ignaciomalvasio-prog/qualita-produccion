@@ -509,3 +509,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (02/12/2026) Si una foto o texto trae un pedido sin cantidades, avisa aparte ("vino de la imagen sin cantidades") en el mensaje y en la tarjeta naranja del pedido.
 - (02/12/2026) Arreglo: al editar un pedido o agregarle cortes, los otros cortes perdían el día de Orden de producción elegido (y su empaque se movía). Ahora se mantiene.
 - (02/12/2026) Bondiola congelada: COD 30105 ya viene puesto en "Códigos de congelados".
+- (02/12/2026) Túnel: bondiola toma sola el código 30105.
