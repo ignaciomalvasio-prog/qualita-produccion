@@ -2689,6 +2689,10 @@
       creado: previo && previo.creado ? previo.creado : ahoraTxt(), alta: previo ? (previo.alta || '') : Date.now(), kg: +q.kg > 0 ? +q.kg : '',
       camion: previo && previo.entrega === entrega ? (previo.camion || '') : '',
       cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente), frioDe(c.frio) || frioDe(q.frio)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
+    // El día de la Orden de producción elegido en cada corte no se pierde al editar o agregar cortes (Renzo, 02/12/2026).
+    var opAntes = {}; (previo ? cortesDe(previo) : []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
+    (q.cortes || []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
+    p.cortes.forEach(function (c) { if (opAntes[c.k]) c.op = opAntes[c.k]; });
     var ff = 'faenaFija' in q ? q.faenaFija : previo && previo.faenaFija; if (ff && +p.medias > 0 && ff < p.entrega) p.faenaFija = ff;
     var dpq = 'diaProd' in q ? q.diaProd : previo && previo.entrega === p.entrega ? previo.diaProd : ''; if (dpq && dpq <= p.entrega) p.diaProd = dpq;   // día de producción elegido para el pedido
     if ('precioMedias' in q) { p.precioMedias = precioNum(q.precioMedias); p.ivaMedias = p.precioMedias === '' ? '' : (q.ivaMedias || ''); }
