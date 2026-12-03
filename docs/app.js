@@ -27,7 +27,7 @@
 
   var SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var TABS = ['inicio', 'pedidos', 'produccion', 'ciclo3', 'logistica', 'medias', 'rendering', 'stock', 'clientes', 'camara', 'tunel', 'fichas'];
+  var TABS = ['inicio', 'pedidos', 'produccion', 'ciclo3', 'logistica', 'medias', 'rendering', 'stock', 'clientes', 'camara', 'tunel', 'fichas', 'intro'];
   // Artículos que solo se eligen a mano (no los usa la IA al leer pedidos): "CORTES", para casos eventuales (pedido de Renzo).
   var CORTES_A_MANO = ['CORTES'];
   var CORTES_BASE = ['JAMON', 'PALETA', 'PECHO', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'VACIO', 'BONDIOLA', 'RECORTE', 'GRASA', 'CUERO', 'TAPA DE PALETA', 'TAPA DE JAMON', 'TORTUGA', 'GARRON', 'TOCINO', 'CHURRASCO', 'PAPADA', 'HUESITOS', 'UNTO', 'CABEZA', 'RECORTE DE CABEZA', 'OREJAS', 'HOCICO', 'PULMON', 'HIGADO', 'ENTRAÑA', 'PERICARDIO', 'PATAS Y MANOS', 'LENGUA', 'CORAZON', 'CHINCHULIN', 'RIÑON', 'RABO', 'MENUDENCIAS', 'EMBUTIDOS', 'CHORIZO', 'MORCILLA', 'SALCHICHA'];
@@ -4372,6 +4372,39 @@
       + '<div class="acciones"><a class="btn wa" href="https://wa.me/?text=' + encodeURIComponent(cargaTexto(tit, c, notas)) + '" target="_blank" rel="noopener">Mandar por WhatsApp</a><button class="btn" data-act="carga-copiar">Copiar</button><button class="btn rojo" data-act="carga-borrar">' + (S.cargaBorrar ? '¿Seguro? Tocá de nuevo' : 'Borrar todo') + '</button></div></div></div>';
   }
   function pintarCarga() { var o = document.querySelector('.carga-ov'); if (o) o.remove(); if (S.verCarga) document.body.insertAdjacentHTML('beforeend', verCargaHTML()); }
+  /* Introducción $ (pedido de Renzo, 03/12/2026): privada, solo para su cuenta (como Cámara). Dos cuadros, Alta Gracia y Mendoza,
+     con Embutidos y Cortes: se cambian solo el precio por kg y los kg; el total sale solo. Se guarda en privado/intro. */
+  var INTRO_BASE = { tablas: [
+    { nom: 'Alta Gracia', filas: [{ nom: 'Embutidos', precio: 70, kg: 500 }, { nom: 'Cortes', precio: 30, kg: 800 }] },
+    { nom: 'Mendoza', filas: [{ nom: 'Embutidos', precio: 18, kg: '' }, { nom: 'Cortes', precio: 18, kg: '' }] }] };
+  function introDatos() { var d = S.intro && S.intro.tablas ? S.intro : INTRO_BASE; return clone(d); }
+  function plata(x) { return '$ ' + (Math.round((+x || 0) * 100) / 100).toLocaleString('es-AR', { maximumFractionDigits: 2 }); }
+  function introTot(t) { return t.filas.reduce(function (a, f) { return a + (+f.precio || 0) * (+f.kg || 0); }, 0); }
+  function renderIntro() {
+    var el = $('view-intro'), d = introDatos(), gen = 0;
+    var h = '<div class="nav"><h2 class="tit">Introducción $ <small>solo vos la ves</small></h2><div class="acc"><span class="guardado" id="g-intro"></span></div></div><div class="intro-grid">';
+    d.tablas.forEach(function (t, ti) {
+      var tot = introTot(t); gen += tot;
+      h += '<div class="panel intro-t"><table class="intro-tab"><thead><tr><th></th><th>' + esc(t.nom) + ' x kg</th><th>KG</th><th>Total</th></tr></thead><tbody>'
+        + t.filas.map(function (f, fi) {
+          return '<tr><th>' + esc(f.nom) + '</th><td><span class="intro-pre">$</span><input type="text" inputmode="decimal" data-intro="' + ti + ',' + fi + ',precio" value="' + esc(f.precio === '' || f.precio == null ? '' : String(f.precio)) + '" aria-label="Precio por kg ' + esc(f.nom + ' ' + t.nom) + '"></td>'
+            + '<td><input type="text" inputmode="decimal" data-intro="' + ti + ',' + fi + ',kg" value="' + esc(f.kg === '' || f.kg == null ? '' : String(f.kg)) + '" placeholder="kg" aria-label="Kilos ' + esc(f.nom + ' ' + t.nom) + '"></td>'
+            + '<td class="n" data-intro-tot="' + ti + ',' + fi + '">' + plata((+f.precio || 0) * (+f.kg || 0)) + '</td></tr>';
+        }).join('') + '</tbody><tfoot><tr><td colspan="3"></td><td class="n intro-sum" data-intro-sum="' + ti + '">' + plata(tot) + '</td></tr></tfoot></table></div>';
+    });
+    h += '</div><p class="intro-gen">Total general <b id="intro-gen">' + plata(gen) + '</b></p>';
+    el.innerHTML = h;
+  }
+  function introCambio(inp) {
+    var a = inp.dataset.intro.split(','), d = introDatos(), v = String(inp.value || '').replace(/\s|\$/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) v = v.replace(/\./g, '');   // 35.000 → 35000
+    v = v.replace(',', '.'); var num = v === '' ? '' : +v; if (v !== '' && !isFinite(num)) return;
+    d.tablas[+a[0]].filas[+a[1]][a[2]] = num; S.intro = d;
+    // Totales al instante, sin redibujar (para no perder el casillero que se está escribiendo).
+    var gen = 0; d.tablas.forEach(function (t, ti) { t.filas.forEach(function (f, fi) { var c = document.querySelector('[data-intro-tot="' + ti + ',' + fi + '"]'); if (c) c.textContent = plata((+f.precio || 0) * (+f.kg || 0)); }); var sm = document.querySelector('[data-intro-sum="' + ti + '"]'); if (sm) sm.textContent = plata(introTot(t)); gen += introTot(t); });
+    var g = $('intro-gen'); if (g) g.textContent = plata(gen);
+    clearTimeout(timers.intro); timers.intro = setTimeout(function () { var doc = clone(S.intro); delete doc.id; doc.ts = Date.now(); store.set('privado', 'intro', doc).then(function () { var gi = $('g-intro'); if (gi) gi.textContent = 'Guardado'; }, function () { var gi = $('g-intro'); if (gi) gi.textContent = 'No se pudo guardar'; }); }, 600);
+  }
   function renderFichas() {
     var el = $('view-fichas');
     if (!S.fichas) {
@@ -4965,15 +4998,16 @@
     if (!store || !store.signIn || S.solo) e.innerHTML = '';
     else if (!S.user) e.innerHTML = '<button class="btn sm lnk" data-act="ingresar">Ingresar para cargar</button>';
     else e.innerHTML = '<span>' + esc(S.user.email) + (S.editor ? '' : ' · sin permiso para cargar') + '</span><button class="btn sm lnk" data-act="salir">Salir</button>';
-    $('tab-pedidos').hidden = !S.editor; $('tab-clientes').hidden = !S.editor; $('tab-stock').hidden = !S.editor; $('tab-camara').hidden = !S.camaraOk || !!S.solo; $('tab-tunel').hidden = !S.camaraOk || !!S.solo; $('tab-fichas').hidden = !S.camaraOk || !!S.solo;
+    $('tab-pedidos').hidden = !S.editor; $('tab-clientes').hidden = !S.editor; $('tab-stock').hidden = !S.editor; $('tab-camara').hidden = !S.camaraOk || !!S.solo; $('tab-tunel').hidden = !S.camaraOk || !!S.solo; $('tab-fichas').hidden = !S.camaraOk || !!S.solo; $('tab-intro').hidden = !S.camaraOk || !!S.solo;
     if (S.tab === 'camara' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'camara'; S.tab = 'inicio'; }
     if (S.tab === 'tunel' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'tunel'; S.tab = 'inicio'; }
     if (S.tab === 'fichas' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'fichas'; S.tab = 'inicio'; }
+    if (S.tab === 'intro' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'intro'; S.tab = 'inicio'; }
     $('tabs').classList.toggle('muchas', !!S.editor);
     // Si la página se abrió (o se recargó sola) en Pedidos o Clientes, se vuelve ahí apenas se confirma el permiso.
     if ((S.tab === 'pedidos' || S.tab === 'clientes' || S.tab === 'stock') && !S.editor) { S.volver = S.tab; S.tab = 'inicio'; }
     TABS.forEach(function (t) { $('view-' + t).hidden = S.tab !== t; if (S.tab !== t) $('view-' + t).innerHTML = ''; var tb = $('tab-' + t); if (tb) tb.setAttribute('aria-selected', String(S.tab === t)); });
-    if (S.tab === 'medias') renderMedias(); else if (S.tab === 'pedidos') renderPedidos(); else if (S.tab === 'produccion' || S.tab === 'ciclo3') renderProduccion(); else if (S.tab === 'logistica') renderLogistica(); else if (S.tab === 'fichas') renderFichas(); else if (S.tab === 'rendering') renderRendering(); else if (S.tab === 'clientes') renderClientes(); else if (S.tab === 'stock') renderStock(); else if (S.tab === 'camara') renderCamara(); else if (S.tab === 'tunel') renderTunel(); else renderInicio();
+    if (S.tab === 'medias') renderMedias(); else if (S.tab === 'pedidos') renderPedidos(); else if (S.tab === 'produccion' || S.tab === 'ciclo3') renderProduccion(); else if (S.tab === 'logistica') renderLogistica(); else if (S.tab === 'fichas') renderFichas(); else if (S.tab === 'intro') renderIntro(); else if (S.tab === 'rendering') renderRendering(); else if (S.tab === 'clientes') renderClientes(); else if (S.tab === 'stock') renderStock(); else if (S.tab === 'camara') renderCamara(); else if (S.tab === 'tunel') renderTunel(); else renderInicio();
   }
   // Cuando llegan datos nuevos no se redibuja la pantalla en la que se está escribiendo.
   function renderDatos() {
@@ -5570,6 +5604,7 @@
     if (t.id === 'pegar-txt') { S.pegarTxt = t.value; if (S.msg.fotos) { S.msg.fotos = ''; pintarMsg('fotos'); } return; }
     if (t.id === 'cam-nombre') { S.camNombre = t.value; return; }
     if (t.id === 'pc-txt') { S.pegCortesTxt = t.value; return; }
+    if (t.dataset && t.dataset.intro) { introCambio(t); return; }
     if (t.id === 'cam-chofer') { S.camChofer = t.value; S.camNombre = nombreArmado(); return; }
     if (t.id === 'cam-nota') { S.camNota = t.value; return; }
     if (t.id === 'cam-kg') { S.camKg = t.value; return; }
@@ -6181,7 +6216,7 @@
       if (!u) { S.em = null; S.ep = null; S.prop = []; S.camaraOk = false; S.cam = {}; render(); return; }
       if (store.puedeCamara) store.puedeCamara(u.email).then(function (c) {
         S.camaraOk = !!c;
-        if (c && (S.volver === 'camara' || S.volver === 'tunel' || S.volver === 'fichas')) { S.tab = S.volver; S.volver = null; }
+        if (c && (S.volver === 'camara' || S.volver === 'tunel' || S.volver === 'fichas' || S.volver === 'intro')) { S.tab = S.volver; S.volver = null; }
         render();
       });
       (store.renovar ? store.renovar() : Promise.resolve()).then(null, function () {}).then(function () { return store.esEditor(u.email); }).then(function (ok) {
@@ -6211,6 +6246,7 @@
               var stk = l.filter(function (x) { return x.id === 'stock'; })[0], antesSt = S.stock ? S.stock.ts : null; S.stock = stk || null;
               if ((S.stock ? S.stock.ts : null) !== antesSt && S.tab === 'stock' && !escribiendo()) renderStock(); stkMandar();
               var pas = l.filter(function (x) { return x.id === 'pasados'; })[0], antesPa = JSON.stringify(S.pasados || {}); S.pasados = pas ? clone(pas) : {}; delete S.pasados.id; if (JSON.stringify(S.pasados) !== antesPa && S.tab === 'produccion' && !ocupado()) render();
+              var itr = l.filter(function (x) { return x.id === 'intro'; })[0], antesI = JSON.stringify(S.intro || null); S.intro = itr || null; if (JSON.stringify(S.intro) !== antesI && S.tab === 'intro' && !escribiendo()) renderIntro();
               var cgs = l.filter(function (x) { return x.id === 'cargas'; })[0]; S.cargas = cgs ? clone(cgs) : {}; delete S.cargas.id;
               var chf = l.filter(function (x) { return x.id === 'choferes'; })[0], antesCh = JSON.stringify(S.choferes || null); S.choferes = chf || null;
               if (JSON.stringify(S.choferes || null) !== antesCh && S.tab === 'logistica' && S.resumen && !ocupado()) render();

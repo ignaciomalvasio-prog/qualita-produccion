@@ -512,3 +512,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (02/12/2026) Túnel: bondiola toma sola el código 30105.
 - (03/12/2026) Recortar la foto: casillero "Cliente" arriba; si la foto no dice el nombre, se escribe ahí y sus pedidos van a ese cliente.
 - (03/12/2026) Al cargar pedidos: si el renglón dice "costeleta" va a CARRE SIN SOLOMILLO y si dice "costilla" va a PECHO, aunque la lectura le haya puesto otro corte. Después se puede cambiar a mano y no se vuelve a tocar.
+- (03/12/2026) Solapa privada "Introducción $ 🔒" (solo la cuenta de Renzo, como Cámara): cuadros Alta Gracia y Mendoza con Embutidos y Cortes; se cambian precio x kg y kg, los totales salen solos. Se guarda en privado/intro.
