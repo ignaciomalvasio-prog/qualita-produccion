@@ -393,7 +393,7 @@
   function esPedido(t) { return /^\s*\d/.test(t || ''); }
   function sinResto(t) { return String(t || '').replace(/^\s*RESTO\s*:?\s*/i, ''); }
   function corteDe(o, nombre) { var k = norm(nombre); return (o.cortes || []).filter(function (c) { return norm(c.corte) === k; })[0] || null; }
-  function ordenCorte(nombre) { var x = norm(nombre), i = CORTES_BASE.map(norm).indexOf(x === 'CARRE' ? 'CARRE SIN SOLOMILLO' : /^GRASA (BUENA|MALA)$/.test(x) ? 'GRASA' : x); return i < 0 ? 999 : i + (x === 'GRASA BUENA' ? 0.1 : x === 'GRASA MALA' ? 0.2 : 0); }
+  function ordenCorte(nombre) { var x = norm(nombre).replace(/^JAMON (CON HUESO|[45] MUSCULOS).*$/, 'JAMON'), i = CORTES_BASE.map(norm).indexOf(x === 'CARRE' ? 'CARRE SIN SOLOMILLO' : /^GRASA (BUENA|MALA)$/.test(x) ? 'GRASA' : x); return i < 0 ? 999 : i + (x === 'GRASA BUENA' ? 0.1 : x === 'GRASA MALA' ? 0.2 : 0); }
   // Achuras y frescos que salen de FAENA (pedido de Renzo): van en una planilla aparte, con su propio título.
   // Faena (pedido de Renzo, 24/11/2026): corazón, hígado, entraña, lengua, recorte de cabeza, pericardio, orejas, hocico y cabeza (y lo que ya estaba).
   var CORTES_FAENA = ['CABEZA', 'RECORTE DE CABEZA', 'OREJAS', 'HOCICO', 'PULMON', 'HIGADO', 'ENTRAÑA', 'PERICARDIO', 'PATAS Y MANOS', 'LENGUA', 'CORAZON', 'CHINCHULIN', 'RIÑON', 'RABO', 'MENUDENCIAS'].map(norm);
@@ -4333,6 +4333,8 @@
         var u = String(m[2] || '').toUpperCase().trim(), un = '';
         UNI_CARGA.some(function (x) { if (x[0].test(u)) { un = x[1]; return true; } });
         if (un === 'MEDIAS') { med += n; return; }
+        // El jamón se suma por clase, igual que en el detalle de producción (Renzo, 03/12/2026).
+        if (/^(JAMON|PIERNA)/.test(corte)) { var cj = unificarDet('JAMON', tx); if (/^(con hueso|4 m|5 m)/.test(cj)) corte = 'JAMON ' + cj.toUpperCase(); }
         var k = corte + '|' + un;
         if (!t[k]) { t[k] = { corte: corte, un: un, n: 0 }; orden.push(k); }
         t[k].n += n;

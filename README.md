@@ -515,3 +515,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (03/12/2026) Solapa privada "Introducción $ 🔒" (solo la cuenta de Renzo, como Cámara): cuadros Alta Gracia y Mendoza con Embutidos y Cortes; se cambian precio x kg y kg, los totales salen solos. Se guarda en privado/intro.
 - (03/12/2026) Introducción $: calculadora (peso total − embutidos = cortes, con "Pasar a" cada cuadro) y una cuenta libre.
 - (03/12/2026) Detalle del total de JAMÓN: se agrupa en con hueso sin cuero (= pierna sin cuero), con hueso con cuero (= pierna con cuero), 4 músculos y 5 músculos, cada uno con su cantidad.
+- (03/12/2026) Ver carga del camión: el jamón se suma por clase (con hueso sin cuero, con hueso con cuero, 4 músculos, 5 músculos).
