@@ -746,6 +746,13 @@
     var c = norm(corte), t = String(x || '');
     if (/ROTULADO SUR|\bSUR\b/i.test(t)) { var cs = t.match(/\(COD[^)]*\)/i); return 'sur' + (cs ? ' ' + cs[0].toLowerCase() : ''); }   // los del sur van aparte
     if (/^(SOLOMILLO|MATAMBRE|BONDIOLA)/.test(c)) return '';
+    // Jamón (Renzo, 03/12/2026): se agrupa por clase; "pierna" es lo mismo que "jamón con hueso".
+    if (/^(JAMON|PIERNA)/.test(c)) {
+      var j = norm(t), sc = /SIN\s+CUERO|S\/\s*C\b|\bSC\b/.test(j), cc = /CON\s+CUERO|C\/\s*C\b|\bCC\b/.test(j);
+      if (/\b5\s*MUSC|CINCO\s+MUSC/.test(j)) return '5 músculos';
+      if (/\b4\s*MUSC|CUATRO\s+MUSC/.test(j)) return '4 músculos';
+      if ((/CON\s+HUESO|C\/\s*H\b|PIERNA/.test(j) || sc || cc) && (sc || cc)) return sc ? 'con hueso sin cuero' : 'con hueso con cuero';
+    }
     t = t.replace(/\(\s*COD(IGO)?\.?\s*[\d\s]*\)|\bCOD(IGO)?\.?\s*\d+\b|\bDE\s+CERDO\b/gi, ' ').replace(/\(\s*\)/g, ' ');
     if (/^PECHO/.test(c)) t = t.replace(/\b(CON\s+)?MANTA(\s+DOBLE)?\b|\bPECH(O|IT[OA])S?\b/gi, ' ');
     if (/^CARRE/.test(c)) t = t.replace(/\bCOD(IGO)?\.?\s*271\b|\b271\b|\b(SIN|S\/)\s*HUESO\b|\b(SIN|S\/)\s*SOLOMILLO\b|\bCARR[EÉ]S?\b/gi, ' ');
