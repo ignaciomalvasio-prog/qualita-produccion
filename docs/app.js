@@ -415,12 +415,16 @@
   function esDeJamon5(corte, texto) { return esPulpa(corte, texto) || (norm(corte || '') === 'TAPA DE JAMON' && (JAMON_5M.test(norm(texto || '')) || /\bPULPAS?\b/.test(norm(texto || ''))) && !/\bTAPA\b/.test(norm(texto || ''))); }
   // Costeleta(s) es carré (pedido de Renzo, 18/11/2026): va en CARRE SIN SOLOMILLO.
   var COSTELETAS = ['COSTELETA', 'COSTELETAS', 'COSTELETITA', 'COSTELETITAS'];
-  function esCosteleta(c) { return COSTELETAS.indexOf(norm(c || '')) >= 0; }
+  // Costeleta es carré: por el nombre del corte o porque el renglón dice "costeleta" (Renzo, 03/12/2026). Lo del renglón
+  // solo al cargar: si después Renzo cambia el corte a mano, no se vuelve a tocar.
+  function esCosteleta(c, t) { var n = norm(c || ''); return COSTELETAS.indexOf(n) >= 0 || /^COSTELET/.test(n) || (!!t && /\bCOSTELET/.test(norm(t)) && !/^CARRE/.test(n)); }
   // Entraña cargada como "menudencias": va como corte ENTRAÑA, en la planilla de faena (pedido de Renzo, 24/11/2026).
   // "Recorte" que dice "de cabeza": es RECORTE DE CABEZA y va en faena (pedido de Renzo, 24/11/2026).
   function esRecCabeza(corte, texto) { return /^RECORTES?$/.test(norm(corte || '')) && /\bCABEZAS?\b/.test(norm(texto || '')); }
   function esEntrana(corte, texto) { return /^MENUDENCIAS?$/.test(norm(corte || '')) && /\bENTRA(Ñ|N)AS?\b/.test(norm(texto || '')); }
-  function rubroBien(corte, texto) { return esRecCabeza(corte, texto) ? 'RECORTE DE CABEZA' : esEntrana(corte, texto) ? 'ENTRAÑA' : esCosteleta(corte) ? 'CARRE SIN SOLOMILLO' : esPechoViejo(corte) ? 'PECHO' : esGrasaVieja(corte) ? 'GRASA' : esDeJamon5(corte, texto) ? 'JAMON' : norm(corte); }
+  // Costilla es pecho (Renzo, 03/12/2026): por el corte o porque el renglón dice "costilla" (al cargar; después se cambia a mano si hace falta).
+  function esCostilla(c, t) { var n = norm(c || ''); return /^COSTILL/.test(n) || (!!t && /\bCOSTILL/.test(norm(t)) && !/^PECHO/.test(n)); }
+  function rubroBien(corte, texto) { return esRecCabeza(corte, texto) ? 'RECORTE DE CABEZA' : esEntrana(corte, texto) ? 'ENTRAÑA' : esCosteleta(corte, texto) ? 'CARRE SIN SOLOMILLO' : esPechoViejo(corte) || esCostilla(corte, texto) ? 'PECHO' : esGrasaVieja(corte) ? 'GRASA' : esDeJamon5(corte, texto) ? 'JAMON' : norm(corte); }
   var migrandoPecho = {};
   function migrarPecho() {
     if (!S.editor) return;
