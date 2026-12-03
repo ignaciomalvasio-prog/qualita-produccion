@@ -437,16 +437,17 @@
       S.pedidos = poner(S.pedidos, id, doc); t.push(store.set('pedidos', id, doc)); if (doc.entrega) fechas[doc.entrega] = 1;
     });
     (S.prod || []).forEach(function (o) {
-      if (migrandoPecho['o' + o.id] || !(o.cortes || []).some(function (c) { return esPechoViejo(c.corte) || (c.lineas || []).some(function (l) { return esDeJamon5(c.corte, l.t) || esEntrana(c.corte, l.t) || esRecCabeza(c.corte, l.t); }); })) return;
+      if (migrandoPecho['o' + o.id] || !(o.cortes || []).some(function (c) { return (esCarreProd(c.corte) && (c.lineas || []).length && !esOP(o.id) && !esC3(o.id) && diaProd(o.id) >= hoy()) || esPechoViejo(c.corte) || (c.lineas || []).some(function (l) { return esDeJamon5(c.corte, l.t) || esEntrana(c.corte, l.t) || esRecCabeza(c.corte, l.t); }); })) return;
       migrandoPecho['o' + o.id] = 1;
       var x = clone(o), id = x.id, pe = x.cortes.filter(function (c) { return norm(c.corte) === 'PECHO'; })[0];
       x.cortes.forEach(function (c) { if (!esPechoViejo(c.corte)) return; if (pe) { pe.lineas = pe.lineas.concat(c.lineas); c.lineas = []; } else { c.corte = 'PECHO'; pe = c; } });
       var tj = x.cortes.filter(function (c) { return norm(c.corte) === 'TAPA DE JAMON'; })[0];
       if (tj) { var pasan = tj.lineas.filter(function (l) { return esDeJamon5(tj.corte, l.t); }); if (pasan.length) { var ja = x.cortes.filter(function (c) { return norm(c.corte) === 'JAMON'; })[0]; if (!ja) { ja = { corte: 'JAMON', lineas: [] }; x.cortes.unshift(ja); } ja.lineas = ja.lineas.concat(pasan); tj.lineas = tj.lineas.filter(function (l) { return pasan.indexOf(l) < 0; }); } }
+      if (!esOP(id) && !esC3(id) && diaProd(id) >= hoy()) x.cortes.slice().forEach(function (cc) { if (!esCarreProd(cc.corte)) return; var dst = x.cortes.filter(function (c) { return norm(c.corte) === 'CARRE SIN SOLOMILLO'; })[0]; if (!dst) { dst = { corte: 'CARRE SIN SOLOMILLO', lineas: [] }; x.cortes.splice(x.cortes.indexOf(cc), 0, dst); } dst.lineas = dst.lineas.concat(cc.lineas.map(function (l) { var l2 = clone(l); l2.t = textoCarre(cc.corte, l.t).replace(/\s+/g, ' ').trim(); return l2; })); cc.lineas = []; });
       [[/^MENUDENCIAS?$/, esEntrana, 'ENTRAÑA'], [/^RECORTES?$/, esRecCabeza, 'RECORTE DE CABEZA']].forEach(function (q) {
         x.cortes.slice().forEach(function (me) { if (!q[0].test(norm(me.corte))) return; var pasan = me.lineas.filter(function (l) { return q[1](me.corte, l.t); }); if (!pasan.length) return; var en = x.cortes.filter(function (c) { return norm(c.corte) === norm(q[2]); })[0]; if (!en) { en = { corte: q[2], lineas: [] }; x.cortes.splice(x.cortes.indexOf(me), 0, en); } en.lineas = en.lineas.concat(pasan); me.lineas = me.lineas.filter(function (l) { return pasan.indexOf(l) < 0; }); });
       });
-      x.cortes = x.cortes.filter(function (c) { return !(esPechoViejo(c.corte) || norm(c.corte) === 'TAPA DE JAMON' || /^MENUDENCIAS?$/.test(norm(c.corte)) || /^RECORTES?$/.test(norm(c.corte))) || c.lineas.length; });
+      x.cortes = x.cortes.filter(function (c) { return !(esPechoViejo(c.corte) || norm(c.corte) === 'TAPA DE JAMON' || /^MENUDENCIAS?$/.test(norm(c.corte)) || /^RECORTES?$/.test(norm(c.corte)) || esCarreProd(c.corte)) || c.lineas.length; });
       var dl = limpiarOrden(x); S.prod = poner(S.prod, id, dl); t.push(store.set('produccion', id, dl));
     });
     if (!t.length) return;
@@ -554,7 +555,17 @@
   function prodGuardada(f) { return (S.prod || []).filter(function (o) { return o.id === f; })[0] || null; }
   function prodVacia(f) { return esC3(f) ? { fecha: diaProd(f), linea: 'ciclo3', medias: 0, mercado: '', estado: 'borrador', cortes: [] } : { fecha: f, medias: +S.config.desposteHabitual || 750, mercado: '', estado: 'borrador', cortes: [] }; }
   // Un renglón nuevo dentro de su corte. Los que llevan cantidad van arriba de los que no.
+  /* En producción, todo lo de carré va en un solo ítem, CARRE SIN SOLOMILLO (Renzo, 03/12/2026): cinta de lomo, costeleta,
+     carré con solomillo… El renglón dice qué es, para diferenciarlo. */
+  var CARRE_PROD = ['CARRE', 'CARRE CON SOLOMILLO', 'CINTA DE LOMO', 'CINTA', 'LOMO DE CERDO', 'COSTELETA', 'COSTELETAS', 'CARRE CON HUESO', 'CARRE DESHUESADO'];
+  function esCarreProd(corte) { return CARRE_PROD.indexOf(norm(corte || '')) >= 0; }
+  function textoCarre(corte, texto) {
+    var n = norm(corte || ''), t = String(texto || ''); if (!esCarreProd(n)) return t;
+    var pal = n === 'CINTA' ? 'CINTA DE LOMO' : n === 'COSTELETAS' ? 'COSTELETA' : n; if (norm(t).indexOf(pal.split(' ')[0]) >= 0) return t;
+    var m = t.match(RE_CANT); return m ? t.slice(0, m[0].length).trim() + ' ' + pal + ' ' + t.slice(m[0].length).trim() : pal + ' ' + t;
+  }
   function insertarLinea(o, corte, texto, pid, ck, frio, entrega) {
+    if (esCarreProd(corte)) { texto = textoCarre(corte, texto).replace(/\s+/g, ' ').trim(); corte = 'CARRE SIN SOLOMILLO'; }
     var c = corteDe(o, corte);
     if (!c) {
       c = { corte: norm(corte) || 'SIN UBICAR', lineas: [] }; o.cortes.push(c);
