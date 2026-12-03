@@ -2487,11 +2487,33 @@
   function choferSelHTML(f) {
     var L = choferLista(f), bases = [];
     var cb = {}; L.noms.forEach(function (x) { var b = choferBase(x.nom); if (b) cb[b] = (cb[b] || 0) + x.n; });
-    Object.keys(cb).forEach(function (b) { if (cb[b] >= 2) bases.push(b); }); bases.sort();   // los que salieron 2 veces o más
+    Object.keys(cb).forEach(function (b) { if (cb[b] >= 2) bases.push(b); });   // los que salieron 2 veces o más
+    // Agregados y quitados a mano (Renzo, 03/12/2026), guardados en privado/choferes.
+    var chx = S.choferes || {}, ocu = (chx.ocultos || []).map(norm);
+    (chx.extra || []).forEach(function (b) { b = String(b).toUpperCase().trim(); if (b && bases.indexOf(b) < 0) bases.push(b); });
+    bases = bases.filter(function (b) { return ocu.indexOf(norm(b)) < 0; }); bases.sort();
     var v = String(S.camChofer || '').toUpperCase().trim();
     var vi = '<select id="cam-viaje-sel" aria-label="Viaje"><option value="">Viaje…</option>' + [1, 2, 3, 4].map(function (k) { return '<option value="' + k + '"' + (+S.camViaje === k ? ' selected' : '') + '>' + VIAJE_NOM[k].charAt(0) + VIAJE_NOM[k].slice(1).toLowerCase() + '</option>'; }).join('') + '</select>';
     if (!bases.length || S.camNomOtro || (v && bases.indexOf(v) < 0)) return '<input type="text" id="cam-chofer" value="' + esc(S.camChofer || '') + '" placeholder="Nombre del chofer" aria-label="Nombre del chofer">' + vi;
-    return '<select id="cam-nom-sel" aria-label="Chofer"><option value="">Chofer…</option>' + bases.map(function (x) { return '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="__otro">✏ Escribir otro…</option></select>' + vi;
+    return '<select id="cam-nom-sel" aria-label="Chofer"><option value="">Chofer…</option>' + bases.map(function (x) { return '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="__otro">✏ Escribir otro…</option><option value="__admin">⚙ Agregar o quitar choferes…</option></select>' + vi;
+  }
+  function choferBases(f) {
+    var L = choferLista(f), cb = {}, bases = []; L.noms.forEach(function (x) { var b = choferBase(x.nom); if (b) cb[b] = (cb[b] || 0) + x.n; });
+    Object.keys(cb).forEach(function (b) { if (cb[b] >= 2) bases.push(b); });
+    ((S.choferes || {}).extra || []).forEach(function (b) { b = String(b).toUpperCase().trim(); if (b && bases.indexOf(b) < 0) bases.push(b); });
+    return bases.sort();
+  }
+  function choferAdminHTML(f) {
+    var ocu = ((S.choferes || {}).ocultos || []).map(norm), l = choferBases(f);
+    return '<div class="chof-admin"><p><b>Choferes de la lista</b> <span class="small muted">Tocá × para sacarlo de la lista (no se borra ningún camión).</span></p><div class="chof-chips">'
+      + l.filter(function (b) { return ocu.indexOf(norm(b)) < 0; }).map(function (b) { return '<span class="chip">' + esc(b) + ' <button class="lnk" data-act="chof-quitar" data-nom="' + esc(b) + '" aria-label="Quitar ' + esc(b) + '">×</button></span>'; }).join('')
+      + '</div>' + (ocu.length ? '<p class="small muted">Quitados: ' + ((S.choferes || {}).ocultos || []).map(function (b) { return esc(b) + ' <button class="lnk sm" data-act="chof-volver" data-nom="' + esc(b) + '">volver a poner</button>'; }).join(' · ') + '</p>' : '')
+      + '<div class="chof-add"><input type="text" id="chof-nuevo" placeholder="Nombre del chofer nuevo" autocomplete="off"><button class="btn sm pri" data-act="chof-agregar">Agregar</button><button class="btn sm lnk" data-act="chof-cerrar">Listo</button></div></div>';
+  }
+  function guardarChoferes(cambio) {
+    var ch = clone(S.choferes || {}); delete ch.id; ch.extra = ch.extra || []; ch.ocultos = ch.ocultos || []; cambio(ch);
+    var ch2 = clone(ch); ch2.id = 'choferes'; S.choferes = ch2; renderPedidos();
+    return store.set('privado', 'choferes', ch).then(null, function () { avisar('!No se pudo guardar. Revisá la conexión.', 5000); });
   }
   function horaSelHTML(f) {
     var v = String(S.camNota || '').trim(), hv = horaEnNota(v) || '', hs = [];
@@ -3731,7 +3753,7 @@
     if (escribir) h += choferSelHTML(S.selDia)
       + '<input type="number" inputmode="numeric" id="cam-kg" class="n" value="' + esc(S.camKg || '') + '" placeholder="Capacidad kg" aria-label="Capacidad en kilos">'
       + horaSelHTML(S.selDia)
-      + '<button class="btn pri" data-act="cam-crear">Armar camión</button>';
+      + '<button class="btn pri" data-act="cam-crear">Armar camión</button>' + (S.chofAdmin ? choferAdminHTML(S.selDia) : '');
     var ops = [], fd = hoy(); if (!esHabil(fd)) fd = habilSiguiente(fd);
     while (ops.length < 8) { if (fd !== f) ops.push(fd); fd = habilSiguiente(fd); }
     var mover = '<select id="sel-mover" aria-label="Pasar los tildados a otro día"><option value="">Pasar a otro día…</option>'
@@ -5330,6 +5352,10 @@
       tb.filas.forEach(function (f) { if (/embut/i.test(f.nom)) f.kg = Math.round(ee * 100) / 100; else if (/corte/i.test(f.nom)) f.kg = Math.round((tt - ee) * 100) / 100; });
       S.intro = di; var dc = clone(di); delete dc.id; dc.ts = Date.now(); store.set('privado', 'intro', dc); renderIntro(); avisar('Pasado a ' + tb.nom + '.', 2500);
     }
+    else if (a === 'chof-cerrar') { S.chofAdmin = false; renderPedidos(); }
+    else if (a === 'chof-agregar') { var nn = String(($('chof-nuevo') || {}).value || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!nn) return; guardarChoferes(function (ch) { if (ch.extra.map(norm).indexOf(norm(nn)) < 0) ch.extra.push(nn); ch.ocultos = ch.ocultos.filter(function (x) { return norm(x) !== norm(nn); }); }).then(function () { avisar('Agregado ' + nn + '.', 2500); var cn = $('chof-nuevo'); if (cn) cn.focus(); }); }
+    else if (a === 'chof-quitar') { var nq = D.nom; guardarChoferes(function (ch) { ch.extra = ch.extra.filter(function (x) { return norm(x) !== norm(nq); }); if (ch.ocultos.map(norm).indexOf(norm(nq)) < 0) ch.ocultos.push(nq); if (norm(S.camChofer || '') === norm(nq)) { S.camChofer = ''; S.camNombre = ''; } }); }
+    else if (a === 'chof-volver') { var nv = D.nom; guardarChoferes(function (ch) { ch.ocultos = ch.ocultos.filter(function (x) { return norm(x) !== norm(nv); }); }); }
     else if (a === 'q-pegcortes') { S.pegCortes = +D.q; S.pegCortesTxt = ''; renderPedidos(); var pct = $('pc-txt'); if (pct) pct.focus(); }
     else if (a === 'q-pegcortes-no') { S.pegCortes = null; S.pegCortesTxt = ''; renderPedidos(); }
     else if (a === 'q-pegcortes-ok') {
@@ -5812,6 +5838,7 @@
     }
     if (t.id === 'cam-nom-sel') {
       if (t.value === '__otro') { S.camNomOtro = true; S.camChofer = ''; S.camNombre = ''; renderPedidos(); var ci = $('cam-chofer'); if (ci) ci.focus(); return; }
+      if (t.value === '__admin') { S.chofAdmin = true; renderPedidos(); var cn = $('chof-nuevo'); if (cn) cn.focus(); return; }
       S.camChofer = t.value; S.camNombre = nombreArmado(); return;
     }
     if (t.id === 'cam-viaje-sel') { S.camViaje = t.value; S.camNombre = nombreArmado(); return; }

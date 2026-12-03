@@ -12,6 +12,12 @@ await p.evaluate(()=>{const c=document.querySelector('.ped input[type=checkbox]'
 const sel=await p.$('#cam-a');if(sel){await p.selectOption('#cam-a','nuevo').catch(()=>{});await p.waitForTimeout(200);}
 console.log(w,'choferes:',await p.evaluate(()=>[...document.querySelectorAll('#cam-nom-sel option')].map(o=>o.textContent).join(' | ')));
 console.log(w,'viajes:',await p.evaluate(()=>[...document.querySelectorAll('#cam-viaje-sel option')].map(o=>o.textContent).join(' | ')));
+await p.selectOption('#cam-nom-sel','__admin');await p.waitForTimeout(200);
+await p.fill('#chof-nuevo','pedro gomez');await p.click('[data-act=chof-agregar]');await p.clock.runFor(500);await p.waitForTimeout(200);
+await p.click('[data-act=chof-quitar][data-nom="MAXIMO"]');await p.clock.runFor(500);await p.waitForTimeout(200);
+console.log(w,'admin:',await p.evaluate(()=>[...document.querySelectorAll('.chof-chips .chip')].map(x=>x.innerText.replace('×','').trim()).join(', ')),'| quitados:',await p.evaluate(()=>(document.querySelector('.chof-admin p.small')||{}).innerText||'-'));
+await p.click('[data-act=chof-cerrar]');await p.waitForTimeout(200);
+console.log(w,'lista:',await p.evaluate(()=>[...document.querySelectorAll('#cam-nom-sel option')].map(o=>o.textContent).join(' | ')),'| guardado:',await p.evaluate(()=>JSON.stringify(window.__mock.data.privado.choferes)));
 await p.selectOption('#cam-nom-sel','LOVAIZA');await p.selectOption('#cam-viaje-sel','2');await p.selectOption('#cam-hora-sel','09:30');
 await p.screenshot({path:SP+'/sel'+w+'.png'});
 await p.click('[data-act=cam-crear]');await p.clock.runFor(1500);await p.waitForTimeout(300);

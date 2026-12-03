@@ -517,3 +517,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (03/12/2026) Detalle del total de JAMÓN: se agrupa en con hueso sin cuero (= pierna sin cuero), con hueso con cuero (= pierna con cuero), 4 músculos y 5 músculos, cada uno con su cantidad.
 - (03/12/2026) Ver carga del camión: el jamón se suma por clase (con hueso sin cuero, con hueso con cuero, 4 músculos, 5 músculos).
 - (03/12/2026) Producción: todo lo de carré (cinta de lomo, carré con solomillo, costeleta) va en el ítem CARRE SIN SOLOMILLO; el renglón dice qué es. También lo que ya estaba sumado de hoy en adelante.
+- (03/12/2026) Armar camión: en la lista de choferes, "⚙ Agregar o quitar choferes…" (se guarda en privado/choferes: extra y ocultos).
