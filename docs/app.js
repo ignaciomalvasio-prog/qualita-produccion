@@ -4393,7 +4393,28 @@
         }).join('') + '</tbody><tfoot><tr><td colspan="3"></td><td class="n intro-sum" data-intro-sum="' + ti + '">' + plata(tot) + '</td></tr></tfoot></table></div>';
     });
     h += '</div><p class="intro-gen">Total general <b id="intro-gen">' + plata(gen) + '</b></p>';
+    // Mini calculadora (Renzo, 03/12/2026): con el peso completo y lo de embutidos, da los cortes; se puede pasar a un cuadro.
+    var ca = S.introCalc || {};
+    h += '<div class="panel intro-calc"><p class="intro-calc-t">🧮 Calculadora</p>'
+      + '<div class="ic-fila"><label>Peso total<input type="text" inputmode="decimal" id="ic-tot" value="' + esc(ca.tot || '') + '" placeholder="kg"></label><span class="ic-op">−</span>'
+      + '<label>Embutidos<input type="text" inputmode="decimal" id="ic-emb" value="' + esc(ca.emb || '') + '" placeholder="kg"></label><span class="ic-op">=</span>'
+      + '<label>Cortes<b id="ic-cor">' + introCalcCortes() + '</b></label>'
+      + '<span class="ic-pasar">' + d.tablas.map(function (t, ti) { return '<button class="btn sm" data-act="ic-pasar" data-t="' + ti + '">Pasar a ' + esc(t.nom) + '</button>'; }).join('') + '</span></div>'
+      + '<div class="ic-fila"><label class="ic-libre">Cuenta libre<input type="text" id="ic-libre" value="' + esc(ca.libre || '') + '" placeholder="ej.: 1250 + 340 - 80 * 2"></label><span class="ic-op">=</span><b id="ic-res">' + introCuenta(ca.libre) + '</b></div></div>';
     el.innerHTML = h;
+  }
+  function numAr(v) { v = String(v == null ? '' : v).replace(/\s|\$/g, ''); if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) v = v.replace(/\./g, ''); v = v.replace(',', '.'); return v === '' ? NaN : +v; }
+  function kgTxt(x) { return isFinite(x) ? (Math.round(x * 100) / 100).toLocaleString('es-AR', { maximumFractionDigits: 2 }) + ' kg' : '—'; }
+  function introCalcCortes() { var c = S.introCalc || {}, t = numAr(c.tot), e = numAr(c.emb); return isFinite(t) ? kgTxt(t - (isFinite(e) ? e : 0)) : '—'; }
+  // Cuenta libre: solo números y + - * / ( ), sin eval.
+  function introCuenta(txt) {
+    var s = String(txt || '').replace(/\s/g, '').replace(/x/gi, '*').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').replace(/,/g, '.'); if (!s) return '—';
+    if (!/^[\d.+\-*/()]+$/.test(s)) return '—';
+    var i = 0, num = function () { var m = s.slice(i).match(/^\d+(\.\d+)?/); if (!m) throw 0; i += m[0].length; return +m[0]; };
+    var fac = function () { if (s[i] === '(') { i++; var v = suma(); if (s[i] !== ')') throw 0; i++; return v; } if (s[i] === '-') { i++; return -fac(); } return num(); };
+    var prod = function () { var v = fac(); while (s[i] === '*' || s[i] === '/') { var o = s[i++], w = fac(); v = o === '*' ? v * w : v / w; } return v; };
+    var suma = function () { var v = prod(); while (s[i] === '+' || s[i] === '-') { var o = s[i++], w = prod(); v = o === '+' ? v + w : v - w; } return v; };
+    try { var r = suma(); if (i !== s.length || !isFinite(r)) return '—'; return (Math.round(r * 100) / 100).toLocaleString('es-AR', { maximumFractionDigits: 2 }); } catch (e) { return '—'; }
   }
   function introCambio(inp) {
     var a = inp.dataset.intro.split(','), d = introDatos(), v = String(inp.value || '').replace(/\s|\$/g, '');
@@ -5283,6 +5304,12 @@
     else if (a === 'q-nuevo') { S.prop.push(pedidoVacio()); renderPedidos(); var fq = $('q' + (S.prop.length - 1) + 'cliente'); if (fq) fq.focus(); }
     else if (a === 'rep-no') { S.repPend = []; renderPedidos(); }
     else if (a === 'rep-cargar') { var rl = (S.repPend || []).slice(); S.repPend = []; rl.reduce(function (cad, q) { delete q.editaId; return cad.then(function () { return guardarPropuesta(q, true); }); }, Promise.resolve()).then(function () { avisar('Listo, se cargaron igual.', 4000); renderPedidos(); }, function (e) { avisar('!' + (e.message || 'No se pudo guardar.'), 6000); renderPedidos(); }); renderPedidos(); }
+    else if (a === 'ic-pasar') {
+      var ca = S.introCalc || {}, tt = numAr(ca.tot), ee = numAr(ca.emb); if (!isFinite(tt)) { avisar('Poné el peso total.', 3000); return; }
+      ee = isFinite(ee) ? ee : 0; var di = introDatos(), tb = di.tablas[+D.t];
+      tb.filas.forEach(function (f) { if (/embut/i.test(f.nom)) f.kg = Math.round(ee * 100) / 100; else if (/corte/i.test(f.nom)) f.kg = Math.round((tt - ee) * 100) / 100; });
+      S.intro = di; var dc = clone(di); delete dc.id; dc.ts = Date.now(); store.set('privado', 'intro', dc); renderIntro(); avisar('Pasado a ' + tb.nom + '.', 2500);
+    }
     else if (a === 'q-pegcortes') { S.pegCortes = +D.q; S.pegCortesTxt = ''; renderPedidos(); var pct = $('pc-txt'); if (pct) pct.focus(); }
     else if (a === 'q-pegcortes-no') { S.pegCortes = null; S.pegCortesTxt = ''; renderPedidos(); }
     else if (a === 'q-pegcortes-ok') {
@@ -5605,6 +5632,7 @@
     if (t.id === 'cam-nombre') { S.camNombre = t.value; return; }
     if (t.id === 'pc-txt') { S.pegCortesTxt = t.value; return; }
     if (t.dataset && t.dataset.intro) { introCambio(t); return; }
+    if (t.id === 'ic-tot' || t.id === 'ic-emb' || t.id === 'ic-libre') { S.introCalc = S.introCalc || {}; S.introCalc[t.id.slice(3)] = t.value; var co = $('ic-cor'); if (co) co.textContent = introCalcCortes(); var rs = $('ic-res'); if (rs) rs.textContent = introCuenta(S.introCalc.libre); return; }
     if (t.id === 'cam-chofer') { S.camChofer = t.value; S.camNombre = nombreArmado(); return; }
     if (t.id === 'cam-nota') { S.camNota = t.value; return; }
     if (t.id === 'cam-kg') { S.camKg = t.value; return; }

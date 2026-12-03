@@ -13,6 +13,9 @@ await p.fill('[data-intro="1,0,kg"]','1000');await p.fill('[data-intro="1,1,kg"]
 await p.clock.runFor(1500);await p.waitForTimeout(200);
 console.log(w,'despues:',await p.evaluate(()=>[...document.querySelectorAll('.intro-sum')].map(x=>x.innerText).join(' / ')+' · gen '+document.getElementById('intro-gen').innerText));
 console.log(w,'guardado:',await p.evaluate(()=>JSON.stringify(window.__mock.data.privado.intro&&window.__mock.data.privado.intro.tablas.map(t=>t.filas.map(f=>f.precio+'x'+f.kg)))));
+await p.fill('#ic-tot','3.540');await p.fill('#ic-emb','1240');console.log(w,'calc cortes:',await p.innerText('#ic-cor'));
+await p.click('[data-act=ic-pasar][data-t="1"]');await p.waitForTimeout(200);console.log(w,'mendoza:',await p.evaluate(()=>JSON.stringify(window.__mock.data.privado.intro.tablas[1].filas.map(f=>f.kg))));
+await p.fill('#ic-libre','1250 + 340 - 80 * 2');console.log(w,'libre:',await p.innerText('#ic-res'));
 await p.screenshot({path:'/home/claude/sp/intro'+w+'.png'});
 console.log(w,'desborde:',await p.evaluate(()=>document.documentElement.scrollWidth),'errores:',errs);await p.close();}
 await b.close();})();
