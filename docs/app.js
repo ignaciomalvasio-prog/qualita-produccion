@@ -1706,7 +1706,36 @@
       + '<label class="btn" style="display:inline-flex;align-items:center">Subir un archivo (.txt o .csv)<input type="file" id="cli-archivo" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden></label>'
       + (conocidos ? '<button class="btn" data-act="cli-traer">Traer los ' + conocidos + ' nombres que ya figuran en pedidos y planillas</button>' : '') + '</div>'
       + '<p class="small muted">Los que ya estaban se actualizan; no se borra ninguno.</p></details></div>';
+    h += dirHTML();
     el.innerHTML = h; pintarMsg('cli'); filtrarClientes();
+  }
+  /* Direcciones de entrega (Renzo, 03/12/2026): los clientes más frecuentes de los pedidos, para cargarles calle y número,
+     localidad y zona. Se guarda en privado/direcciones (no en el repositorio). */
+  var ZONAS = ['Capital Centro', 'Capital Norte', 'Capital Sur', 'Capital Este', 'Capital Oeste', 'Gran Córdoba', 'Sierras Chicas', 'Punilla / Carlos Paz', 'Alta Gracia / Paravachasca', 'Interior', 'Otra provincia', 'Retira en planta'];
+  function dirFrecuentes() {
+    var cnt = {}, ult = {};
+    (S.pedidos || []).forEach(function (p) { var n = String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!n || !esFechaOk(p.entrega)) return; var k = norm(n); cnt[k] = (cnt[k] || 0) + 1; if (!ult[k] || p.entrega > ult[k].f) ult[k] = { f: p.entrega, n: n }; });
+    Object.keys(S.dirs || {}).forEach(function (k) { if (k !== 'id' && !cnt[k] && S.dirs[k] && S.dirs[k].cli) { cnt[k] = 0; ult[k] = { f: '', n: S.dirs[k].cli }; } });
+    return Object.keys(cnt).map(function (k) { return { k: k, n: ult[k].n, veces: cnt[k] }; }).sort(function (a, b) { return b.veces - a.veces || a.n.localeCompare(b.n); });
+  }
+  function dirHTML() {
+    var l = dirFrecuentes(), d = S.dirs || {}, q = norm(S.dirQ || ''), conDir = l.filter(function (x) { return d[x.k] && d[x.k].calle; }).length;
+    var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)); }).slice(0, S.dirTodos ? 9999 : 60);
+    return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
+      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><span class="guardado" id="g-dir"></span></div>'
+      + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
+      + '<table class="pl dir-tab"><thead><tr><th>Cliente</th><th>Calle y número</th><th>Localidad / barrio</th><th>Zona</th></tr></thead><tbody>'
+      + vis.map(function (x) { var r = d[x.k] || {}; return '<tr><td><b>' + esc(x.n) + '</b> <span class="small muted">' + x.veces + '</span></td>'
+        + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="calle" value="' + esc(r.calle || '') + '" placeholder="Ej.: Av. Colón 1234" autocomplete="off"></td>'
+        + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: Alberdi" autocomplete="off"></td>'
+        + '<td><input type="text" list="dir-zonas" data-dir="' + esc(x.k) + '" data-campo="zona" value="' + esc(r.zona || '') + '" placeholder="Elegí la zona" autocomplete="off"></td></tr>'; }).join('')
+      + '</tbody></table>' + (!S.dirTodos && l.length > 60 && vis.length === 60 ? '<p><button class="btn sm" data-act="dir-todos">Ver los ' + l.length + ' clientes</button></p>' : '') + '</div>';
+  }
+  function guardarDir(inp) {
+    var k = inp.dataset.dir, cp = inp.dataset.campo, v = String(inp.value || '').trim(); S.dirs = S.dirs || {};
+    var r = clone(S.dirs[k] || {}); r[cp] = v; var x = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; r.cli = (x && x.n) || r.cli || k;
+    if (!r.calle && !r.loc && !r.zona) delete S.dirs[k]; else S.dirs[k] = r;
+    clearTimeout(timers.dir); timers.dir = setTimeout(function () { var doc = clone(S.dirs); delete doc.id; store.set('privado', 'direcciones', doc).then(function () { var g = $('g-dir'); if (g) g.textContent = 'Guardado'; }, function () { var g = $('g-dir'); if (g) g.textContent = 'No se pudo guardar'; }); }, 500);
   }
   /* Reporte de kilos por sucursal (pedido de Renzo para DINO): cada pedido cuyo cliente empieza con el nombre
      elegido es una sucursal; se suman los kilos de las entregas de la semana (lunes a domingo) y se ve cada día aparte. */
@@ -5356,6 +5385,7 @@
     else if (a === 'chof-agregar') { var nn = String(($('chof-nuevo') || {}).value || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!nn) return; guardarChoferes(function (ch) { if (ch.extra.map(norm).indexOf(norm(nn)) < 0) ch.extra.push(nn); ch.ocultos = ch.ocultos.filter(function (x) { return norm(x) !== norm(nn); }); }).then(function () { avisar('Agregado ' + nn + '.', 2500); var cn = $('chof-nuevo'); if (cn) cn.focus(); }); }
     else if (a === 'chof-quitar') { var nq = D.nom; guardarChoferes(function (ch) { ch.extra = ch.extra.filter(function (x) { return norm(x) !== norm(nq); }); if (ch.ocultos.map(norm).indexOf(norm(nq)) < 0) ch.ocultos.push(nq); if (norm(S.camChofer || '') === norm(nq)) { S.camChofer = ''; S.camNombre = ''; } }); }
     else if (a === 'chof-volver') { var nv = D.nom; guardarChoferes(function (ch) { ch.ocultos = ch.ocultos.filter(function (x) { return norm(x) !== norm(nv); }); }); }
+    else if (a === 'dir-todos') { S.dirTodos = true; renderClientes(); }
     else if (a === 'q-pegcortes') { S.pegCortes = +D.q; S.pegCortesTxt = ''; renderPedidos(); var pct = $('pc-txt'); if (pct) pct.focus(); }
     else if (a === 'q-pegcortes-no') { S.pegCortes = null; S.pegCortesTxt = ''; renderPedidos(); }
     else if (a === 'q-pegcortes-ok') {
@@ -5678,6 +5708,8 @@
     if (t.id === 'cam-nombre') { S.camNombre = t.value; return; }
     if (t.id === 'pc-txt') { S.pegCortesTxt = t.value; return; }
     if (t.dataset && t.dataset.intro) { introCambio(t); return; }
+    if (t.dataset && t.dataset.dir) { guardarDir(t); return; }
+    if (t.id === 'dir-q') { S.dirQ = t.value; var dp = document.querySelector('.dir-panel'); if (dp) { var tmp = document.createElement('div'); tmp.innerHTML = dirHTML(); dp.replaceWith(tmp.firstChild); var dq = $('dir-q'); if (dq) { dq.focus(); dq.setSelectionRange(dq.value.length, dq.value.length); } } return; }
     if (t.id === 'ic-tot' || t.id === 'ic-emb' || t.id === 'ic-libre') { S.introCalc = S.introCalc || {}; S.introCalc[t.id.slice(3)] = t.value; var co = $('ic-cor'); if (co) co.textContent = introCalcCortes(); var rs = $('ic-res'); if (rs) rs.textContent = introCuenta(S.introCalc.libre); return; }
     if (t.id === 'cam-chofer') { S.camChofer = t.value; S.camNombre = nombreArmado(); return; }
     if (t.id === 'cam-nota') { S.camNota = t.value; return; }
@@ -5841,6 +5873,7 @@
       if (t.value === '__admin') { S.chofAdmin = true; renderPedidos(); var cn = $('chof-nuevo'); if (cn) cn.focus(); return; }
       S.camChofer = t.value; S.camNombre = nombreArmado(); return;
     }
+    if (t.id === 'dir-solo') { S.dirSolo = t.checked; renderClientes(); return; }
     if (t.id === 'cam-viaje-sel') { S.camViaje = t.value; S.camNombre = nombreArmado(); return; }
     if (t.id === 'cam-hora-sel') {
       if (t.value === '__otra') { S.camHoraOtra = true; S.camNota = ''; renderPedidos(); var hi = $('cam-nota'); if (hi) hi.focus(); return; }
@@ -6321,6 +6354,7 @@
               var stk = l.filter(function (x) { return x.id === 'stock'; })[0], antesSt = S.stock ? S.stock.ts : null; S.stock = stk || null;
               if ((S.stock ? S.stock.ts : null) !== antesSt && S.tab === 'stock' && !escribiendo()) renderStock(); stkMandar();
               var pas = l.filter(function (x) { return x.id === 'pasados'; })[0], antesPa = JSON.stringify(S.pasados || {}); S.pasados = pas ? clone(pas) : {}; delete S.pasados.id; if (JSON.stringify(S.pasados) !== antesPa && S.tab === 'produccion' && !ocupado()) render();
+              var dir = l.filter(function (x) { return x.id === 'direcciones'; })[0], antesD = JSON.stringify(S.dirs || null); S.dirs = dir ? clone(dir) : {}; delete S.dirs.id; if (JSON.stringify(S.dirs) !== antesD && S.tab === 'clientes' && !escribiendo()) renderClientes();
               var itr = l.filter(function (x) { return x.id === 'intro'; })[0], antesI = JSON.stringify(S.intro || null); S.intro = itr || null; if (JSON.stringify(S.intro) !== antesI && S.tab === 'intro' && !escribiendo()) renderIntro();
               var cgs = l.filter(function (x) { return x.id === 'cargas'; })[0]; S.cargas = cgs ? clone(cgs) : {}; delete S.cargas.id;
               var chf = l.filter(function (x) { return x.id === 'choferes'; })[0], antesCh = JSON.stringify(S.choferes || null); S.choferes = chf || null;
