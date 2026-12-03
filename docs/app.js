@@ -2770,10 +2770,11 @@
       + 'EJEMPLOS DE ÓRDENES DE PRODUCCIÓN RECIENTES (solo para el vocabulario de cortes y presentaciones; en los pedidos el texto NO lleva el cliente entre comillas)\n' + ejemplos.join('\n\n');
   }
   function leerImagen(file) {
-    if (window.__mock && window.__mock.ia) return Promise.resolve(window.__mock.ia(file.name));
+    var cli = file && file._cli, conCli = function (j) { if (cli && j && j.pedidos) j.pedidos.forEach(function (q) { q.cliente = cli; }); return j; };
+    if (window.__mock && window.__mock.ia) return Promise.resolve(window.__mock.ia(file.name)).then(conCli);
     return achicar(file).then(function (b64) {
-      return pedirIA([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: 'Leé los pedidos de esta imagen y cargalos.' }]);
-    });
+      return pedirIA([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: 'Leé los pedidos de esta imagen y cargalos.' + (cli ? ' Todo lo de esta imagen es de un solo cliente: ' + cli + ' (la imagen no dice el nombre).' : '') }]);
+    }).then(conCli);
   }
   function leerB64(b64, extra) {
     if (window.__mock && window.__mock.ia) return Promise.resolve(window.__mock.ia('foto', extra || ''));
@@ -3023,13 +3024,15 @@
     var url = URL.createObjectURL(file), ov = document.createElement('div');
     ov.className = 'rec-ov';
     ov.innerHTML = '<div class="rec-caja"><p class="rec-tit">Recortá la foto' + (total > 1 ? ' ' + num + ' de ' + total : '') + '<span class="small"> · arrastrá el recuadro o sus esquinas</span></p>'
+      + '<label class="rec-cli"><span>Cliente</span><input type="text" class="rec-cli-in" placeholder="Si la foto no lo dice (ej.: ALTO VERDE)" autocomplete="off"></label>'
       + '<div class="rec-zona"><img class="rec-img" alt="Foto a recortar"><div class="rec-sel"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>'
       + '<div class="acciones rec-acc"><button class="btn pri" data-r="ok">✓ Usar recortada</button><button class="btn" data-r="entera">Usar entera</button><button class="btn lnk" data-r="no">Cancelar</button></div></div>';
     document.body.appendChild(ov);
     var img = ov.querySelector('.rec-img'), sel = ov.querySelector('.rec-sel'), r = { x: 0, y: 0, w: 0, h: 0 }, W = 0, H = 0;
     var pinta = function () { sel.style.left = r.x + 'px'; sel.style.top = r.y + 'px'; sel.style.width = r.w + 'px'; sel.style.height = r.h + 'px'; };
-    var cerrar = function (res) { URL.revokeObjectURL(url); ov.remove(); document.removeEventListener('keydown', tecla); fin(res); };
-    var tecla = function (e) { if (e.key === 'Escape') cerrar(null); else if (e.key === 'Enter') { e.preventDefault(); ov.querySelector('[data-r="ok"]').click(); } };
+    // Cliente escrito arriba (pedido de Renzo, 03/12/2026): cuando la foto no dice el nombre, todos sus pedidos van a ese cliente.
+    var cerrar = function (res) { var cl = String((ov.querySelector('.rec-cli-in') || {}).value || '').trim().toUpperCase(); if (res && cl) { try { res._cli = cl; } catch (er) {} } URL.revokeObjectURL(url); ov.remove(); document.removeEventListener('keydown', tecla); fin(res); };
+    var tecla = function (e) { if (e.key === 'Escape') cerrar(null); else if (e.key === 'Enter') { e.preventDefault(); ov.querySelector('[data-r="ok"]').click(); } };   // Enter en el casillero del cliente también usa la recortada
     document.addEventListener('keydown', tecla);
     img.onload = function () {
       W = img.clientWidth; H = img.clientHeight;
