@@ -519,3 +519,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (03/12/2026) Producción: todo lo de carré (cinta de lomo, carré con solomillo, costeleta) va en el ítem CARRE SIN SOLOMILLO; el renglón dice qué es. También lo que ya estaba sumado de hoy en adelante.
 - (03/12/2026) Armar camión: en la lista de choferes, "⚙ Agregar o quitar choferes…" (se guarda en privado/choferes: extra y ocultos).
 - (03/12/2026) Clientes > "📍 Direcciones de entrega": los clientes de los pedidos ordenados por los que más piden, con calle y número, localidad/barrio y zona (lista sugerida). Se guarda en privado/direcciones.
+- Insumos › Stock: en un mes que ya terminó muestra el stock al cierre de ese mes (conteos, compras y producción hasta el último día); en el mes actual, el de hoy.

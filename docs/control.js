@@ -919,9 +919,9 @@ async function asegurarInsumos() {
   x.ci = x.ci.filter(c => c.f >= desde); x.pr = x.pr.filter(c => c.f >= desde);
   SINS = x; SINSdesde = desde;
 }
-function ultimosConteos() {
+function ultimosConteos(hasta) {
   const u = {};
-  for (const c of (INS.conteos || [])) if (!u[c.id] || c.fecha > u[c.id].fecha || (c.fecha === u[c.id].fecha && c.ts > u[c.id].ts)) u[c.id] = c;
+  for (const c of (INS.conteos || [])) if ((!hasta || c.fecha <= hasta) && (!u[c.id] || c.fecha > u[c.id].fecha || (c.fecha === u[c.id].fecha && c.ts > u[c.id].ts))) u[c.id] = c;
   return u;
 }
 function listaInsumos() {
@@ -966,8 +966,11 @@ function comprasDe(id) {
   const m = (INS.compras || []).filter(c => c.id === id).map(c => ({ ...c, sistema: false }));
   return s.concat(m).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
 }
-function stockInsumos() {
-  const lista = listaInsumos(), ult = ultimosConteos();
+/* Fin del mes elegido si es un mes que ya pasó (stock al cierre); si es el mes actual, null = hasta hoy */
+const corteStock = () => { const d = fechaDe(mesSiguiente(M) + '-01'); d.setDate(0); const fin = isoDe(d); return fin < hoyIso() ? fin : null; };
+function stockInsumos(hasta) {
+  const lista = listaInsumos(), ult = ultimosConteos(hasta);
+  const ok = f => !hasta || f <= hasta;
   const usados = new Set();
   for (const g of GRUPOS) { const r = recetaDe(g.id); if (r) for (const l of r.lineas) if (usaLinea(l)) usados.add(l.ins); }
   const desdeMin = SINSdesde;
@@ -982,8 +985,8 @@ function stockInsumos() {
   return lista.filter(i => !(INS.lista && INS.lista[i.id] && INS.lista[i.id].oculto)).map(i => {
     const c = ult[i.id];
     const desde = c ? c.fecha : M + '-01';
-    const compras = comprasDe(i.id).filter(x => !x.anulada && (c ? x.fecha > c.fecha : x.fecha >= desde)).reduce((s, x) => s + x.cant, 0);
-    const consumo = Object.entries(cons[i.id] || {}).filter(([f]) => c ? f > c.fecha : f >= desde).reduce((s, [, q]) => s + q, 0);
+    const compras = comprasDe(i.id).filter(x => !x.anulada && ok(x.fecha) && (c ? x.fecha > c.fecha : x.fecha >= desde)).reduce((s, x) => s + x.cant, 0);
+    const consumo = Object.entries(cons[i.id] || {}).filter(([f]) => ok(f) && (c ? f > c.fecha : f >= desde)).reduce((s, [, q]) => s + q, 0);
     const stock = c ? c.cant + compras - consumo : null;
     const inf = info[i.id] || {}, manual = !!(INS.lista && INS.lista[i.id] && INS.lista[i.id].manual);
     return { ...i, conteo: c, compras, consumo, stock, min: Number((INS.lista && INS.lista[i.id] && INS.lista[i.id].min) || 0), manual, usado: usados.has(i.id) || !!(inf.usos && inf.usos.length) || manual, descuenta: usados.has(i.id), carlos: inf.carlos || '', orden: inf.orden == null ? 999 : inf.orden, usos: inf.usos || [] };
@@ -1002,7 +1005,7 @@ async function renderInsumos() {
   $('main').innerHTML = h;
 }
 function htmlStock() {
-  const st = stockInsumos();
+  const corte = corteStock(), st = stockInsumos(corte);
   const fila = s => {
     const est = s.stock == null ? '<span class="est-sin">' + (s.usado ? 'falta contar' : '—') + '</span>' : (s.min > 0 && s.stock < s.min ? '<span class="est-bajo">Bajo el límite</span>' : (s.stock < 0 ? '<span class="est-bajo">Negativo</span>' : '<span class="est-ok">OK</span>'));
     const nom = s.carlos && s.carlos.toLowerCase() !== s.nombre.toLowerCase() ? '<b>' + esc(s.carlos) + '</b><br><small class="muted">' + esc(s.nombre) + ' · ' + esc(s.id) + '</small>' : '<b>' + esc(s.nombre) + '</b> <small class="muted">' + esc(s.id) + '</small>';
@@ -1014,10 +1017,10 @@ function htmlStock() {
       '<td class="num ed' + (s.precioAMano ? ' aj' : '') + '" onclick="editarPrecio(\'' + esc(s.id) + '\')" data-v="' + r2(s.precio) + '" title="' + (s.precioAMano ? 'Precio escrito a mano · sistema: ' + pesos(s.precioSis || 0) : 'Precio del sistema · clic para cambiarlo') + '">' + (s.precio ? pesos(s.precio) : '') + '</td><td class="num" data-v="' + (valor == null ? '' : r2(valor)) + '">' + (valor == null ? '' : pesos(valor)) + '</td>' +
       '<td style="white-space:nowrap"><button class="small" onclick="detalleInsumo(\'' + esc(s.id) + '\')">Detalle</button></td></tr>';
   };
-  const cab = '<thead><tr><th>Insumo</th><th>Unidad</th><th class="num">Último conteo</th><th class="num">+ Compras</th><th class="num">− Usado (fórmula)</th><th class="num sep">Stock estimado</th><th class="num">Límite</th><th>Estado</th><th class="num">Precio</th><th class="num">Valor stock</th><th></th></tr></thead>';
+  const cab = '<thead><tr><th>Insumo</th><th>Unidad</th><th class="num">Último conteo</th><th class="num">+ Compras</th><th class="num">− Usado (fórmula)</th><th class="num sep">' + (corte ? 'Stock al ' + ddmm(corte) : 'Stock estimado') + '</th><th class="num">Límite</th><th>Estado</th><th class="num">Precio</th><th class="num">Valor stock</th><th></th></tr></thead>';
   const usados = st.filter(s => s.usado), otros = st.filter(s => !s.usado);
   const valorTot = usados.reduce((t, s) => t + (s.stock != null && s.precio ? s.stock * s.precio : 0), 0);
-  let h = '<section><h2>Stock de insumos de las fórmulas</h2><p class="sub">Los mismos ingredientes y en el mismo orden que la planilla de fórmulas de Carlos (chorizo, salchicha, morcilla y los especiales). Las compras salen solas de los remitos de compra del sistema y también se pueden cargar a mano. Para arrancar, contá lo que hay y cargalo con un clic en <b>Último conteo</b>; las compras, con un clic en <b>Compras</b>. Desde el conteo el stock baja solo con la producción.</p>' +
+  let h = '<section><h2>Stock de insumos de las fórmulas' + (corte ? ' · al cierre de ' + nombreMes(M) : '') + '</h2>' + (corte ? '<div class="alerta info">Estás viendo un mes que ya terminó: el stock es el del <b>' + ddmm(corte) + '</b> (conteos, compras y producción hasta ese día). Para ver el de hoy, pasá al mes actual.</div>' : '') + '<p class="sub">Los mismos ingredientes y en el mismo orden que la planilla de fórmulas de Carlos (chorizo, salchicha, morcilla y los especiales). Las compras salen solas de los remitos de compra del sistema y también se pueden cargar a mano. Para arrancar, contá lo que hay y cargalo con un clic en <b>Último conteo</b>; las compras, con un clic en <b>Compras</b>. Desde el conteo el stock baja solo con la producción.</p>' +
     '<div class="tw" style="max-height:none"><table class="planilla xl" data-hoja="Stock insumos">' + cab + '<tbody>' + usados.map(fila).join('') +
     '<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td><td class="sep"></td><td></td><td></td><td></td><td class="num">' + (valorTot ? pesos(valorTot) : '') + '</td><td></td></tr></tbody></table></div>' +
     '<div class="row" style="margin-top:10px"><button class="small" onclick="nuevoInsumo()">＋ Insumo que no está en el sistema</button></div></section>';
