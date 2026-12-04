@@ -4288,7 +4288,7 @@
   }
   function tuEditHTML() {
     var cl = S.tuEd.doc.clientes;
-    return '<datalist id="tu-grasas"><option value="479">Grasa 479</option><option value="482">Grasa 482</option></datalist><div class="panel tu-ed"><h3 class="tu-fecha">' + esc(tituloDe(S.tuEd.f).toUpperCase()) + '</h3>'
+    return '<datalist id="tu-grasas"><option value="479">Grasa 479</option><option value="482">Grasa 482</option></datalist><div class="panel tu-ed">'
       + cl.map(function (c, i) {
         return '<div class="tu-cli"><div class="tu-cli-cab"><input data-tuc="' + i + '" value="' + esc(c.nombre) + '" placeholder="CLIENTE" aria-label="Cliente"><span class="tu-gtc">(GUARDAR TÚNEL CONTENEDOR)</span><button class="btn sm" data-act="tu-cli-x" data-i="' + i + '" aria-label="Quitar cliente">Quitar cliente</button></div>'
           + c.items.map(function (it, j) {
