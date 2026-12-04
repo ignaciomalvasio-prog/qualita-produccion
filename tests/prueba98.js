@@ -14,7 +14,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:800
  for(let i=0;i<3;i++){ if((await p.locator('#view-pedidos .nav-ped .tit').innerText()).includes('26'))break; await p.click('#view-pedidos [data-act="pd"][data-d="1"]');await p.waitForTimeout(150);}
  await p.locator('input[data-sel="b"]').check();await p.waitForTimeout(100);
  await p.selectOption('#cam-a','nuevo').catch(()=>{});await p.waitForTimeout(100);
- await p.fill('#cam-nombre','FABRO ANIBAL (F');await p.fill('#cam-nota','13:00HS');
+ await p.fill('#cam-chofer','FABRO ANIBAL (F');await p.selectOption('#cam-hora-sel','13:00');
  const r=await Promise.race([p.click('[data-act="cam-crear"]').then(()=>p.clock.runFor(1500)).then(()=>'responde'),new Promise(r=>setTimeout(()=>r('COLGADA'),15000))]);
  console.log('=== ',w,'armar camión:',r);
  if(r==='COLGADA'){await b.close();process.exit(1);}

@@ -24,7 +24,7 @@ await tildar('ROVER');await p.selectOption('#cam-a',await p.$eval('#cam-a',s=>[.
 console.log(w,'al stock:',await cam(),'· camiones:',await p.$$eval('.cam>.cam-cab h2',x=>x.map(e=>e.textContent).join(' | ')));
 // 3) uno a un camión nuevo
 await tildar('DIGAR');await p.selectOption('#cam-a','nuevo');await p.waitForTimeout(150);
-await p.fill('#cam-nombre','SURFRIGO (RETIRA EN PLANTA)');await p.locator('#cam-nombre').dispatchEvent('input');await p.click('[data-act="cam-crear"]');await p.clock.runFor(1500);await p.waitForTimeout(300);
+await p.fill('#cam-chofer','SURFRIGO (RETIRA EN PLANTA)');await p.locator('#cam-chofer').dispatchEvent('input');await p.click('[data-act="cam-crear"]');await p.clock.runFor(1500);await p.waitForTimeout(300);
 console.log(w,'nuevo:',await cam(),'· camiones:',await p.$$eval('.cam>.cam-cab h2',x=>x.map(e=>e.textContent).join(' | ')),'· barra:',await p.locator('.log-barra').count());
 console.log(w,'desborde',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'· errores',errs.join('|')||'ninguno');}
 const q=await b.newPage({viewport:{width:1100,height:900}});await q.clock.install({time:new Date('2026-10-20T13:00:00-03:00')});

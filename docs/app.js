@@ -2526,6 +2526,8 @@
     if (!bases.length || S.camNomOtro || (v && bases.indexOf(v) < 0)) return '<input type="text" id="cam-chofer" value="' + esc(S.camChofer || '') + '" placeholder="Nombre del chofer" aria-label="Nombre del chofer">' + vi;
     return '<select id="cam-nom-sel" aria-label="Chofer"><option value="">Chofer…</option>' + bases.map(function (x) { return '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="__otro">✏ Escribir otro…</option><option value="__admin">⚙ Agregar o quitar choferes…</option></select>' + vi;
   }
+  function choferesVis(f) { var ocu = ((S.choferes || {}).ocultos || []).map(norm); return choferBases(f).filter(function (b) { return ocu.indexOf(norm(b)) < 0; }); }
+  function viajeSelHTML() { return '<select id="cam-viaje-sel" aria-label="Viaje"><option value="">Viaje…</option>' + [1, 2, 3, 4].map(function (k) { return '<option value="' + k + '"' + (+S.camViaje === k ? ' selected' : '') + '>' + VIAJE_NOM[k].charAt(0) + VIAJE_NOM[k].slice(1).toLowerCase() + '</option>'; }).join('') + '</select>'; }
   function choferBases(f) {
     var L = choferLista(f), cb = {}, bases = []; L.noms.forEach(function (x) { var b = choferBase(x.nom); if (b) cb[b] = (cb[b] || 0) + x.n; });
     Object.keys(cb).forEach(function (b) { if (cb[b] >= 2) bases.push(b); });
@@ -3774,12 +3776,16 @@
     var pesoT = tild.reduce(function (t, p) { return t + kgPedido(p).kg; }, 0);
     var libres = fl.filter(function (c) { return !cams.some(function (d) { return d.id === 'f' + c.id; }); }), escribir = S.camOtro || (!cams.length && !fl.length);
     var h = '<div class="cam-barra"><strong>' + tild.length + (tild.length === 1 ? ' tildado' : ' tildados') + ' · ≈ ' + n(pesoT) + ' kg</strong>';
-    if (cams.length || fl.length) h += '<select id="cam-a" aria-label="Elegir el camión"><option value="">Elegí el camión…</option>'
-      + cams.map(function (c) { var t = capTxt(c, cargaDe(pubs, c.id)); return '<option value="d:' + esc(c.id) + '">' + esc(nomCam(c)) + (t ? ' — ' + esc(t) : '') + '</option>'; }).join('')
-      + libres.map(function (c) { return '<option value="f:' + esc(c.id) + '">' + esc(nomLimpio(c.nombre)) + (+c.kg ? ' — ' + n(+c.kg) + ' kg libres' : '') + '</option>'; }).join('')
-      + '<option value="nuevo">Otro camión…</option></select>';
+    // Un solo desplegable (Renzo, 04/12/2026): los camiones ya armados del día y, abajo, todos los choferes para armar uno nuevo.
+    var chs = choferesVis(f), chSel = S.camOtro && !S.camNomOtro ? String(S.camChofer || '').toUpperCase() : '';
+    h += '<select id="cam-a" aria-label="Elegir el camión"><option value="">Elegí el camión…</option>'
+      + (cams.length || libres.length ? '<optgroup label="Camiones de este día">' + cams.map(function (c) { var t = capTxt(c, cargaDe(pubs, c.id)); return '<option value="d:' + esc(c.id) + '">' + esc(nomCam(c)) + (t ? ' — ' + esc(t) : '') + '</option>'; }).join('')
+        + libres.map(function (c) { return '<option value="f:' + esc(c.id) + '">' + esc(nomLimpio(c.nombre)) + (+c.kg ? ' — ' + n(+c.kg) + ' kg libres' : '') + '</option>'; }).join('') + '</optgroup>' : '')
+      + (chs.length ? '<optgroup label="Armar camión nuevo con…">' + chs.map(function (b) { return '<option value="c:' + esc(b) + '"' + (b === chSel ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</optgroup>' : '')
+      + '<option value="nuevo"' + (S.camOtro && S.camNomOtro ? ' selected' : '') + '>✏ Escribir otro chofer…</option><option value="__admin">⚙ Agregar o quitar choferes…</option></select>';
+    var sinNada = !cams.length && !libres.length && !chs.length; escribir = S.camOtro || sinNada;
     // Sin N°: el orden de los camiones lo da la numeración de Logística (1, 2, 3…).
-    if (escribir) h += choferSelHTML(S.selDia)
+    if (escribir) h += (S.camNomOtro || sinNada ? '<input type="text" id="cam-chofer" value="' + esc(S.camChofer || '') + '" placeholder="Nombre del chofer" aria-label="Nombre del chofer">' : '') + viajeSelHTML()
       + '<input type="number" inputmode="numeric" id="cam-kg" class="n" value="' + esc(S.camKg || '') + '" placeholder="Capacidad kg" aria-label="Capacidad en kilos">'
       + horaSelHTML(S.selDia)
       + '<button class="btn pri" data-act="cam-crear">Armar camión</button>' + (S.chofAdmin ? choferAdminHTML(S.selDia) : '');
@@ -5987,7 +5993,9 @@
         function () { S._ocup = false; S.msg.fotos = '!No se pudo cambiar de día. Revisá la conexión.'; renderPedidos(); });
     }
     else if (t.id === 'cam-a' && t.value) {
-      if (t.value === 'nuevo') { S.camOtro = true; renderPedidos(); var fnn = $('cam-nom-sel') || $('cam-chofer'); if (fnn) fnn.focus(); return; }
+      if (t.value === 'nuevo') { S.camOtro = true; S.camNomOtro = true; S.camChofer = ''; S.camNombre = ''; renderPedidos(); var fnn = $('cam-chofer'); if (fnn) fnn.focus(); return; }
+      if (t.value === '__admin') { S.chofAdmin = true; S.camOtro = true; renderPedidos(); var cnw = $('chof-nuevo'); if (cnw) cnw.focus(); return; }
+      if (t.value.slice(0, 2) === 'c:') { S.camOtro = true; S.camNomOtro = false; S.camChofer = t.value.slice(2); S.camNombre = nombreArmado(); renderPedidos(); return; }
       var ids = tildadosDe(S.selDia), v = t.value.slice(2), f = S.selDia;
       (t.value.charAt(0) === 'f' ? usarDeFlota(f, v, ids) : asignarCamion(f, ids, v).then(function () { return { id: v }; }))
         .then(function (cam) { S.msg.fotos = avisoCamion(f, cam.id, ids.length); S.sel = {}; S.camOtro = false; renderPedidos(); }, function (e) { S.msg.fotos = '!' + ((e && e.message) || 'No se pudo guardar. Revisá la conexión.'); renderPedidos(); });
