@@ -521,3 +521,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (03/12/2026) Clientes > "📍 Direcciones de entrega": los clientes de los pedidos ordenados por los que más piden, con calle y número, localidad/barrio y zona (lista sugerida). Se guarda en privado/direcciones.
 - Insumos › Stock: en un mes que ya terminó muestra el stock al cierre de ese mes (conteos, compras y producción hasta el último día); en el mes actual, el de hoy.
 - Insumos › Stock por mes: "Stock al cierre del mes anterior" (calculado; clic para ajustarlo = conteo con fecha del último día del mes anterior) + compras del mes − usado del mes = stock de hoy (o al cierre si el mes ya pasó). Clic en el stock para cargar un conteo.
+- (04/12/2026) Túnel: arriba solo la fecha; cada cliente con "(GUARDAR TÚNEL CONTENEDOR)" al lado, en mayúsculas y más grande (al editar, en la hoja, el PDF y el texto).

@@ -4268,8 +4268,8 @@
   function tuTotTxt(items) { var k = tuSuma(items, 'kg'), c = tuSuma(items, 'cajas'), pl = tuSuma(items, 'pallets'); return [k ? n(k) + ' kg' : '', c ? n(c) + ' cajas' : '', pl ? n(pl) + (pl === 1 ? ' pallet' : ' pallets') : ''].filter(Boolean).join(' + '); }
   function tuTexto(f) {
     var d = tuDoc(f); if (!d) return '';
-    return 'GUARDAR TÚNEL CONTENEDOR · ' + tituloDe(f).toUpperCase() + '\n' + d.clientes.map(function (c) {
-      return '\n*' + (String(c.nombre || 'SIN CLIENTE').toUpperCase()) + '* — PARA GUARDAR EN TÚNEL\n' + c.items.map(function (it) { return '- ' + tuRenglon(it); }).join('\n');
+    return tituloDe(f).toUpperCase() + '\n' + d.clientes.map(function (c) {
+      return '\n*' + (String(c.nombre || 'SIN CLIENTE').toUpperCase()) + '* (GUARDAR TÚNEL CONTENEDOR)\n' + c.items.map(function (it) { return '- ' + tuRenglon(it); }).join('\n');
     }).join('\n') + (tuTotTxt(tuTodos(d)) ? '\n\nTOTAL: ' + tuTotTxt(tuTodos(d)) : '');
   }
   function tuGuardar() {
@@ -4288,9 +4288,9 @@
   }
   function tuEditHTML() {
     var cl = S.tuEd.doc.clientes;
-    return '<datalist id="tu-grasas"><option value="479">Grasa 479</option><option value="482">Grasa 482</option></datalist><div class="panel tu-ed"><h3>Guardar túnel contenedor · ' + esc(tituloDe(S.tuEd.f)) + '</h3><p class="small muted">Un bloque por cliente; adentro, un renglón por corte. La cantidad va en kg o en cajas.</p>'
+    return '<datalist id="tu-grasas"><option value="479">Grasa 479</option><option value="482">Grasa 482</option></datalist><div class="panel tu-ed"><h3 class="tu-fecha">' + esc(tituloDe(S.tuEd.f).toUpperCase()) + '</h3>'
       + cl.map(function (c, i) {
-        return '<div class="tu-cli"><div class="tu-cli-cab"><input data-tuc="' + i + '" value="' + esc(c.nombre) + '" placeholder="Cliente (ej.: SWIFT)" aria-label="Cliente"><button class="btn sm" data-act="tu-cli-x" data-i="' + i + '" aria-label="Quitar cliente">Quitar cliente</button></div>'
+        return '<div class="tu-cli"><div class="tu-cli-cab"><input data-tuc="' + i + '" value="' + esc(c.nombre) + '" placeholder="CLIENTE" aria-label="Cliente"><span class="tu-gtc">(GUARDAR TÚNEL CONTENEDOR)</span><button class="btn sm" data-act="tu-cli-x" data-i="' + i + '" aria-label="Quitar cliente">Quitar cliente</button></div>'
           + c.items.map(function (it, j) {
             var k = i + '.' + j + '.';
             if (!it.cod && tuCodDe(it.corte)) { it.cod = tuCodDe(it.corte); it.codAuto = it.cod; }
@@ -4308,11 +4308,11 @@
   }
   function tuHojaHTML(d, f) {
     var tot = tuTotTxt(tuTodos(d));
-    return '<div class="panel hoja op-hoja tu-hoja"><header class="hoja-cab"><div><p class="hoja-sup">Guardar túnel contenedor</p><h2>TÚNEL · ' + esc(tituloDe(f).toUpperCase()) + '</h2></div>'
+    return '<div class="panel hoja op-hoja tu-hoja"><header class="hoja-cab"><div><h2>' + esc(tituloDe(f).toUpperCase()) + '</h2></div>'
       + (tuSuma(tuTodos(d), 'kg') ? '<div class="hoja-dato"><b>' + n(tuSuma(tuTodos(d), 'kg')) + '</b><span>kg</span></div>' : '') + '</header>'
       + '<div class="acciones hoja-acc"><button class="btn pri" data-act="tu-armar">Editar</button>' + tuFotoBtn() + '<button class="btn wa" data-act="tu-pdf">PDF por WhatsApp</button><button class="btn" data-act="imprimir">Imprimir</button><button class="btn" data-act="tu-texto">Copiar texto</button></div>'
       + '<div class="op-lista">' + d.clientes.map(function (c) {
-        return '<div class="op-c"><p class="tu-nom"><u class="op-corte">' + esc(String(c.nombre || 'SIN CLIENTE').toUpperCase()) + '</u> <span class="tu-guardar">PARA GUARDAR EN TÚNEL</span></p>'
+        return '<div class="op-c"><p class="tu-nom"><u class="op-corte">' + esc(String(c.nombre || 'SIN CLIENTE').toUpperCase()) + '</u> <span class="tu-guardar">(GUARDAR TÚNEL CONTENEDOR)</span></p>'
           + c.items.map(function (it) { return '<p class="op-sig">' + opLineaHTML(tuRenglon(it)) + '</p>'; }).join('') + '</div>';
       }).join('') + '</div>'
       + (tot ? '<p class="tu-tot"><b>TOTAL: ' + esc(tot.toUpperCase()) + '</b></p>' : '')
