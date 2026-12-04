@@ -993,10 +993,10 @@ function stockInsumos(hasta) {
   }).sort((a, b) => (b.usado - a.usado) || (a.orden - b.orden) || a.nombre.localeCompare(b.nombre, 'es'));
 }
 async function renderInsumos() {
-  $('main').innerHTML = cabecera('Insumos de Ciclo III', 'Stock estimado = último conteo + compras − lo que se usó según la producción y las fórmulas.', '') + '<div class="cargando"><span class="spin"></span> Leyendo insumos…</div>';
+  $('main').innerHTML = cabecera('Insumos de Ciclo III', 'Stock = cierre del mes anterior + compras del mes − lo usado según la producción y las fórmulas.', '') + '<div class="cargando"><span class="spin"></span> Leyendo insumos…</div>';
   try { await asegurarInsumos(); } catch (e) { $('main').innerHTML += '<div class="alerta bad">' + esc(e.message) + '</div>'; return; }
   if (TAB !== 'insumos') return;
-  let h = cabecera('Insumos de Ciclo III', 'Stock estimado = último conteo + compras − lo que se usó según la producción y las fórmulas.', '');
+  let h = cabecera('Insumos de Ciclo III', 'Stock = cierre del mes anterior + compras del mes − lo usado según la producción y las fórmulas.', '');
   h += '<div class="tabs2">' + [['consumo', 'Movimiento del mes'], ['stock', 'Stock'], ['formulas', 'Fórmulas']].map(([k, n]) => '<button class="' + (SUBINS === k ? 'on' : '') + '" onclick="SUBINS=\'' + k + '\';renderInsumos()">' + n + '</button>').join('') + '</div>';
   setTimeout(revisarLimites, 0);
   if (SUBINS === 'stock') h += htmlStock();
@@ -1004,23 +1004,55 @@ async function renderInsumos() {
   else h += htmlConsumo();
   $('main').innerHTML = h;
 }
+/* Stock del mes: al cierre del mes anterior + compras del mes − usado del mes = stock (hoy, o al cierre si el mes ya pasó) */
+function stockDelMes() {
+  const corte = corteStock(), hasta = corte || hoyIso(), finPrev = finMesAnterior(), ini = M + '-01';
+  const prev = {}; for (const x of stockInsumos(finPrev)) prev[x.id] = x;
+  const cons = consumos(SINSdesde);
+  return stockInsumos(corte).map(s => {
+    const p = prev[s.id] || {};
+    const comprasMes = comprasDe(s.id).filter(x => !x.anulada && x.fecha >= ini && x.fecha <= hasta).reduce((t, x) => t + x.cant, 0);
+    const usadoMes = Object.entries(cons[s.id] || {}).filter(([f]) => f >= ini && f <= hasta).reduce((t, [, q]) => t + q, 0);
+    const contadoEnMes = s.conteo && s.conteo.fecha > finPrev ? s.conteo : null;
+    return { ...s, inicial: p.stock != null ? p.stock : null, iniContado: !!(p.conteo && p.conteo.fecha === finPrev), comprasMes, usadoMes, contadoEnMes };
+  });
+}
+/* Ajustar el stock al cierre del mes anterior: queda como un conteo con fecha del último día de ese mes */
+function editarIniIns(id) {
+  const finPrev = finMesAnterior(), s = stockDelMes().find(x => x.id === id);
+  abrirDlg('Stock al ' + ddmm(finPrev) + ' · ' + esc(s.carlos || s.nombre),
+    '<div class="sis">' + (s.inicial != null ? 'Según el cálculo quedaron <b>' + fmtN(s.inicial, 2) + ' ' + esc(s.unidad) + '</b> al cierre de ' + nombreMes(mesAnterior(M)) + '.' : 'No hay stock calculado para el cierre de ' + nombreMes(mesAnterior(M)) + '.') + ' Si contaron otra cosa, escribila y el mes arranca desde ahí.</div>' +
+    '<div class="campos"><label>Stock al ' + ddmm(finPrev) + ' (' + esc(s.unidad) + ')</label><input id="ii-v" class="big-num" value="' + (s.iniContado ? fmtE(s.inicial, 2) : '') + '" placeholder="' + (s.inicial != null ? fmtE(s.inicial, 1) : '') + '"></div>' +
+    (s.iniContado ? '<p class="nota">Ya tiene un ajuste cargado: dejalo vacío para borrarlo y volver al cálculo.</p>' : ''),
+    [['Cancelar', cerrarDlg], ['Guardar', async () => {
+      const n = leerNum($('ii-v').value); if (Number.isNaN(n)) { toast('Número inválido', true); return; }
+      try {
+        INS = await cambiarDoc('insumos', d => {
+          d.conteos = (d.conteos || []).filter(c => !(c.id === id && c.fecha === finPrev));
+          if (n != null) d.conteos.push({ id, fecha: finPrev, cant: n, nota: 'Ajuste del stock al cierre de mes', por: quien(), ts: new Date().toISOString() });
+        }, 'Stock al ' + ddmm(finPrev) + ' de ' + (s.carlos || s.nombre) + ': ' + (n == null ? 'vuelve al cálculo' : fmtN(n, 2) + ' ' + s.unidad + (s.inicial != null ? ' (calculado ' + fmtN(s.inicial, 2) + ')' : '')));
+        cerrarDlg(); const y = window.scrollY; await renderInsumos(); window.scrollTo(0, y); toast('Guardado');
+      } catch (e) { toast(e.message, true); }
+    }, 'primary']]);
+  setTimeout(() => $('ii-v') && $('ii-v').focus(), 50);
+}
 function htmlStock() {
-  const corte = corteStock(), st = stockInsumos(corte);
+  const corte = corteStock(), st = stockDelMes(), finPrev = finMesAnterior();
   const fila = s => {
     const est = s.stock == null ? '<span class="est-sin">' + (s.usado ? 'falta contar' : '—') + '</span>' : (s.min > 0 && s.stock < s.min ? '<span class="est-bajo">Bajo el límite</span>' : (s.stock < 0 ? '<span class="est-bajo">Negativo</span>' : '<span class="est-ok">OK</span>'));
     const nom = s.carlos && s.carlos.toLowerCase() !== s.nombre.toLowerCase() ? '<b>' + esc(s.carlos) + '</b><br><small class="muted">' + esc(s.nombre) + ' · ' + esc(s.id) + '</small>' : '<b>' + esc(s.nombre) + '</b> <small class="muted">' + esc(s.id) + '</small>';
     const valor = s.stock != null && s.precio ? s.stock * s.precio : null;
     return '<tr><td class="ed nom" onclick="dondeSeUsa(\'' + esc(s.id) + '\')" title="Clic para ver en qué productos se usa">' + nom + (s.manual ? '<br><span class="chip sm info">consumo a mano</span>' : s.usado && !s.descuenta ? '<br><span class="chip sm mut">no descuenta</span>' : '') + '</td><td>' + esc(s.unidad) + '</td>' +
-      '<td class="num ed" onclick="verConteo(\'' + esc(s.id) + '\')" title="Clic para cambiar o borrar el último conteo" data-v="' + (s.conteo ? r2(s.conteo.cant) : '') + '">' + (s.conteo ? fmtN(s.conteo.cant, 2) + '<br><small class="muted">' + ddmm(s.conteo.fecha) + '</small>' : '<span class="muted">contar</span>') + '</td>' +
-      '<td class="num ed" onclick="compraInsumo(\'' + esc(s.id) + '\')" title="Clic para cargar una compra" data-v="' + r2(s.compras) + '">' + (s.compras ? fmtN(s.compras, 2) : '<span class="muted">＋</span>') + '</td><td class="num" data-v="' + r2(s.consumo) + '">' + (s.consumo ? fmtN(s.consumo, 2) : '') + '</td>' +
-      '<td class="num sep" data-v="' + (s.stock == null ? '' : r2(s.stock)) + '"><b style="font-size:16px">' + (s.stock == null ? '' : fmtN(s.stock, 2)) + '</b></td><td class="num ed" onclick="editarLimite(\'' + esc(s.id) + '\')" data-v="' + r2(s.min) + '" title="Clic para cambiar el límite">' + (s.min ? fmtN(s.min, 2) : '<span class="muted">poner</span>') + '</td><td>' + est + '</td>' +
+      '<td class="num ed' + (s.iniContado ? ' aj' : '') + '" onclick="editarIniIns(\'' + esc(s.id) + '\')" title="Stock al cierre del mes anterior · clic para ajustarlo" data-v="' + (s.inicial == null ? '' : r2(s.inicial)) + '">' + (s.inicial != null ? fmtN(s.inicial, 2) : '<span class="muted">cargar</span>') + '</td>' +
+      '<td class="num ed" onclick="compraInsumo(\'' + esc(s.id) + '\')" title="Compras de este mes · clic para cargar una" data-v="' + r2(s.comprasMes) + '">' + (s.comprasMes ? fmtN(s.comprasMes, 2) : '<span class="muted">＋</span>') + '</td><td class="num" data-v="' + r2(s.usadoMes) + '">' + (s.usadoMes ? fmtN(s.usadoMes, 2) : '') + '</td>' +
+      '<td class="num sep ed" onclick="contarInsumo(\'' + esc(s.id) + '\')" title="Clic para cargar un conteo de hoy" data-v="' + (s.stock == null ? '' : r2(s.stock)) + '"><b style="font-size:16px">' + (s.stock == null ? '' : fmtN(s.stock, 2)) + '</b>' + (s.contadoEnMes ? '<br><small class="muted">contado el ' + ddmm(s.contadoEnMes.fecha) + '</small>' : '') + '</td><td class="num ed" onclick="editarLimite(\'' + esc(s.id) + '\')" data-v="' + r2(s.min) + '" title="Clic para cambiar el límite">' + (s.min ? fmtN(s.min, 2) : '<span class="muted">poner</span>') + '</td><td>' + est + '</td>' +
       '<td class="num ed' + (s.precioAMano ? ' aj' : '') + '" onclick="editarPrecio(\'' + esc(s.id) + '\')" data-v="' + r2(s.precio) + '" title="' + (s.precioAMano ? 'Precio escrito a mano · sistema: ' + pesos(s.precioSis || 0) : 'Precio del sistema · clic para cambiarlo') + '">' + (s.precio ? pesos(s.precio) : '') + '</td><td class="num" data-v="' + (valor == null ? '' : r2(valor)) + '">' + (valor == null ? '' : pesos(valor)) + '</td>' +
       '<td style="white-space:nowrap"><button class="small" onclick="detalleInsumo(\'' + esc(s.id) + '\')">Detalle</button></td></tr>';
   };
-  const cab = '<thead><tr><th>Insumo</th><th>Unidad</th><th class="num">Último conteo</th><th class="num">+ Compras</th><th class="num">− Usado (fórmula)</th><th class="num sep">' + (corte ? 'Stock al ' + ddmm(corte) : 'Stock estimado') + '</th><th class="num">Límite</th><th>Estado</th><th class="num">Precio</th><th class="num">Valor stock</th><th></th></tr></thead>';
+  const cab = '<thead><tr><th>Insumo</th><th>Unidad</th><th class="num">Stock al ' + ddmm(finPrev) + '<br><small style="font-weight:400">(cierre del mes anterior · clic para ajustar)</small></th><th class="num">+ Compras del mes</th><th class="num">− Usado del mes (fórmula)</th><th class="num sep">' + (corte ? 'Stock al ' + ddmm(corte) : 'Stock hoy') + '</th><th class="num">Límite</th><th>Estado</th><th class="num">Precio</th><th class="num">Valor stock</th><th></th></tr></thead>';
   const usados = st.filter(s => s.usado), otros = st.filter(s => !s.usado);
   const valorTot = usados.reduce((t, s) => t + (s.stock != null && s.precio ? s.stock * s.precio : 0), 0);
-  let h = '<section><h2>Stock de insumos de las fórmulas' + (corte ? ' · al cierre de ' + nombreMes(M) : '') + '</h2>' + (corte ? '<div class="alerta info">Estás viendo un mes que ya terminó: el stock es el del <b>' + ddmm(corte) + '</b> (conteos, compras y producción hasta ese día). Para ver el de hoy, pasá al mes actual.</div>' : '') + '<p class="sub">Los mismos ingredientes y en el mismo orden que la planilla de fórmulas de Carlos (chorizo, salchicha, morcilla y los especiales). Las compras salen solas de los remitos de compra del sistema y también se pueden cargar a mano. Para arrancar, contá lo que hay y cargalo con un clic en <b>Último conteo</b>; las compras, con un clic en <b>Compras</b>. Desde el conteo el stock baja solo con la producción.</p>' +
+  let h = '<section><h2>Stock de insumos de las fórmulas' + (corte ? ' · al cierre de ' + nombreMes(M) : '') + '</h2>' + (corte ? '<div class="alerta info">Estás viendo un mes que ya terminó: el stock es el del <b>' + ddmm(corte) + '</b> (conteos, compras y producción hasta ese día). Para ver el de hoy, pasá al mes actual.</div>' : '') + '<p class="sub">Los mismos ingredientes y en el mismo orden que la planilla de fórmulas de Carlos (chorizo, salchicha, morcilla y los especiales). Las compras salen solas de los remitos de compra del sistema y también se pueden cargar a mano. El mes arranca con el stock del cierre del mes anterior (clic para ajustarlo si contaron otra cosa), suma las compras del mes y resta lo usado según la producción. Clic en <b>Compras</b> para cargar una compra y en el <b>stock</b> para cargar un conteo.</p>' +
     '<div class="tw" style="max-height:none"><table class="planilla xl" data-hoja="Stock insumos">' + cab + '<tbody>' + usados.map(fila).join('') +
     '<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td><td class="sep"></td><td></td><td></td><td></td><td class="num">' + (valorTot ? pesos(valorTot) : '') + '</td><td></td></tr></tbody></table></div>' +
     '<div class="row" style="margin-top:10px"><button class="small" onclick="nuevoInsumo()">＋ Insumo que no está en el sistema</button></div></section>';
