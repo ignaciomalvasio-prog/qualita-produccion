@@ -526,3 +526,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (04/12/2026) Armar camión: "Elegí el camión…" trae los camiones del día y todos los choferes (más "Escribir otro" y "Agregar o quitar choferes"); se sacó el desplegable Chofer aparte.
 - (04/12/2026) Choferes: se comparan escritos exactamente (MAXIMO y MÁXIMO son dos); quitar uno no saca al otro.
 - (06/12/2026) Editar camión (Pedidos y Logística): chofer y viaje en listas desplegables, como al armarlo ("Escribir otro…" para un nombre libre).
+- (07/12/2026) Papada pasa a ser CHURRASCO DE PAPADA (COD 245) CONGELADO: en la lista de cortes, al cargar, en los pedidos ya cargados y en producción.
