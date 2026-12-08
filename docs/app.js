@@ -2968,7 +2968,7 @@
      rotulado SUR. Los códigos de cada corte se agregan en SUR_COD cuando Renzo los pase. */
   // Cortes del sur con su nombre y código (pasados por Renzo, 26/11/2026). Los que no están acá van "ROTULADO SUR".
   var SUR = [[/^PECHO/, 'PECHO SUR', '305'], [/^CARRE/, 'CARRE SUR', '307'], [/^BONDIOLA/, 'BONDIOLA SUR', '109'], [/^MATAMBRE/, 'MATAMBRE SUR', '240'],
-    [/^RECORTE/, 'RECORTE 80/20 SUR', '372'], [/^CHURRASCO/, 'CHURRASCO SUR', '248']];
+    [/^RECORTE/, 'RECORTE 80/20 SUR', '372'], [/^CHURRASCO$/, 'CHURRASCO SUR', '248']];
   function textoSur(c) {
     var t = String(c.texto || '').trim(), s = SUR.filter(function (x) { return x[0].test(norm(c.corte || '')); })[0];
     if (!s) return t.replace(/\s*ROTULADO SUR\b/i, '').trim() + ' ROTULADO SUR';
@@ -2980,6 +2980,17 @@
     var l = S.repPend || []; if (!l.length || !S.editor) return '';
     return '<div class="rep-pend"><span>⚠ ' + (l.length === 1 ? 'Este pedido ya estaba cargado igual' : 'Estos pedidos ya estaban cargados iguales') + ' y no se repitió: <b>' + esc(l.map(function (q) { return (q.cliente || '') + (+q.medias ? ' ' + q.medias + ' medias' : '') + ' (' + diaCorto(q.entrega).toLowerCase() + ')'; }).join(', ')) + '</b>.</span> '
       + '<button class="btn sm pri" data-act="rep-cargar">Cargar' + (l.length === 1 ? 'lo' : 'los') + ' igual</button> <button class="btn sm lnk" data-act="rep-no">Está bien así</button></div>';
+  }
+  // Pasar pedidos ya cargados a cortes del sur (Renzo, 08/12/2026: "me confundí, eran todos del sur").
+  function pasarASur(ids) {
+    var l = ids.map(pedidoDe).filter(Boolean);
+    return l.reduce(function (cad, p) {
+      return cad.then(function () {
+        var cs = clone(cortesDe(p)).map(function (c) { if (c.texto && !/\bSUR\b/.test(c.texto)) { [codDe(c.corte, true), codDe(c.corte, false)].forEach(function (x) { if (x) c.texto = c.texto.split(' (COD ' + x + ')').join(''); }); c.texto = textoSur(c); } return c; });
+        return guardarPropuesta({ editaId: p.id, cliente: p.cliente, entrega: p.entrega, medias: String(+p.medias || (p.medias0 ? 0 : '')), peso: p.peso, frio: p.frio || '', cuenta: p.cuenta || '', nota: p.nota, kg: p.kg, origen: p.origen,
+          precioMedias: p.precioMedias === 0 || p.precioMedias ? p.precioMedias : '', ivaMedias: p.ivaMedias || '', cortes: cs }, true);
+      });
+    }, Promise.resolve()).then(function () { return l.length; });
   }
   function ctxCarga() {
     // Sin fecha en el pedido: va al día hábil siguiente.
@@ -3740,7 +3751,7 @@
   function pedidosAgrupadosHTML(f, lista, m) {
     var cams = camionesDe(f), hay = {}; cams.forEach(function (c) { hay[c.id] = c; });
     if (!cams.length) return '<div class="peds">' + ultimosArriba(lista).map(function (p) { return pedidoHTML(p, m); }).join('') + '</div>';
-    var grupo = function (tit, extra, l, cls, camId, tot) { return '<div class="grupo-cam' + (cls ? ' ' + cls : '') + '" data-gcam="' + esc(camId || '') + '"><h3 class="grupo-tit">' + tit + ' <span class="small muted">' + esc(extra) + '</span>' + (tot || '') + (camId && S.editor && !S.solo ? '<span class="pcam-acc">' + menuHTML('pcam-' + camId, '⋯', '<button class="btn sm" data-act="ver-carga" data-src="ped" data-id="' + esc(camId) + '">📦 Ver carga</button>' + '<button class="btn sm" data-act="pcam-editar" data-id="' + esc(camId) + '">Editar camión</button>' + camDiaSelHTML(camId) + botonBorrar('pcam-borrar', camId, 'Borrar camión'), 'Opciones del camión') + '</span>' : '') + '</h3>' + (camId && S.pec === camId ? pcamEdHTML() : '') + '<div class="peds">' + l.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div></div>'; };
+    var grupo = function (tit, extra, l, cls, camId, tot) { return '<div class="grupo-cam' + (cls ? ' ' + cls : '') + '" data-gcam="' + esc(camId || '') + '"><h3 class="grupo-tit">' + tit + ' <span class="small muted">' + esc(extra) + '</span>' + (tot || '') + (camId && S.editor && !S.solo ? '<span class="pcam-acc">' + menuHTML('pcam-' + camId, '⋯', '<button class="btn sm" data-act="ver-carga" data-src="ped" data-id="' + esc(camId) + '">📦 Ver carga</button>' + '<button class="btn sm" data-act="pcam-editar" data-id="' + esc(camId) + '">Editar camión</button>' + '<button class="btn sm" data-act="sur-cam" data-id="' + esc(camId) + '">❄ Pasar todo a cortes de sur</button>' + camDiaSelHTML(camId) + botonBorrar('pcam-borrar', camId, 'Borrar camión'), 'Opciones del camión') + '</span>' : '') + '</h3>' + (camId && S.pec === camId ? pcamEdHTML() : '') + '<div class="peds">' + l.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div></div>'; };
     var h = '<p class="cam-cuenta">🚚 <b>' + cams.length + '</b> ' + (cams.length === 1 ? 'camión' : 'camiones') + '</p>', sin = ultimosArriba(lista.filter(function (p) { return !(p.camion && hay[p.camion]); }));
     if (sin.length) h += grupo('Sin camión', resumenLog(sin), sin, 'sin-cam', '');
     cams.forEach(function (c, kc) {
@@ -3837,7 +3848,7 @@
       + ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + '</option>'; }).join('')
       + '<option value="otra">Otra fecha…</option></select>' + (S.selOtra ? '<input type="date" id="sel-mover-otra" aria-label="Otra fecha para los tildados">' : '');
     return h + (tild.some(function (p) { return p.camion; }) ? '<button class="btn" data-act="cam-sacar">Sacar del camión</button>' : '')
-      + '<span class="barra-sep"></span>' + mover + '<button class="btn" data-act="sel-copiar" title="Copiar los tildados para pegarlos como pedidos nuevos en otro día">📋 Copiar</button>' + botonBorrar('sel-borrar', null, 'Borrar tildados', '')
+      + '<span class="barra-sep"></span>' + mover + '<button class="btn" data-act="sel-sur" title="Pasar los tildados a cortes del sur (código y rotulado SUR)">❄ A cortes de sur</button><button class="btn" data-act="sel-copiar" title="Copiar los tildados para pegarlos como pedidos nuevos en otro día">📋 Copiar</button>' + botonBorrar('sel-borrar', null, 'Borrar tildados', '')
       + '<button class="btn lnk" data-act="sel-nada">Destildar</button></div>';
   }
   function renderPedidos() {
@@ -5477,6 +5488,11 @@
     }
     else if (a === 'ped-editar') editarPedido(D.id);
     else if (a === 'ped-dup') duplicarPedido(D.id);
+    else if (a === 'sel-sur' || a === 'sur-cam') {
+      var ids = a === 'sel-sur' ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : (S.pedidos || []).filter(function (p) { return p.entrega === S.pd && p.camion === D.id; }).map(function (p) { return p.id; });
+      if (!ids.length) return; S.menu = null;
+      pasarASur(ids).then(function (nn) { if (a === 'sel-sur') S.sel = {}; avisar('Listo: ' + nn + (nn === 1 ? ' pedido pasado' : ' pedidos pasados') + ' a cortes de sur.', 5000); renderPedidos(); }, function (e) { avisar('!' + (e.message || 'No se pudo guardar.'), 6000); renderPedidos(); });
+    }
     else if (a === 'sel-copiar') { S.copiados = Object.keys(S.sel || {}).filter(function (k) { return S.sel[k] && pedidoDe(k); }); S.sel = {}; avisar('Copiados ' + S.copiados.length + '. Andá al día que quieras y tocá "Pegar".', 6000); renderPedidos(); }
     else if (a === 'pegar-cancelar') { S.copiados = []; renderPedidos(); }
     else if (a === 'pegar-dia') { var fpg = S.pd; if (S._pegando) return; S._pegando = true; pegarCopiados(fpg).then(function (nn) { S._pegando = false; S.copiados = []; avisar('Listo: ' + nn + (nn === 1 ? ' pedido pegado' : ' pedidos pegados') + ' en ' + diaCorto(fpg).toLowerCase() + '. Modificalos como quieras.', 6000); renderPedidos(); }, function () { S._pegando = false; avisar('!No se pudo pegar. Revisá la conexión.', 6000); renderPedidos(); }); }
