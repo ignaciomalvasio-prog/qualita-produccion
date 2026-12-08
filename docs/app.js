@@ -30,7 +30,7 @@
   var TABS = ['inicio', 'pedidos', 'produccion', 'ciclo3', 'logistica', 'medias', 'rendering', 'stock', 'clientes', 'camara', 'tunel', 'fichas', 'intro'];
   // Artículos que solo se eligen a mano (no los usa la IA al leer pedidos): "CORTES", para casos eventuales (pedido de Renzo).
   var CORTES_A_MANO = ['CORTES'];
-  var CORTES_BASE = ['JAMON', 'PALETA', 'PECHO', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'VACIO', 'BONDIOLA', 'RECORTE', 'GRASA', 'CUERO', 'TAPA DE PALETA', 'TAPA DE JAMON', 'TORTUGA', 'GARRON', 'TOCINO', 'CHURRASCO', 'CHURRASCO DE PAPADA', 'HUESITOS', 'UNTO', 'CABEZA', 'RECORTE DE CABEZA', 'OREJAS', 'HOCICO', 'PULMON', 'HIGADO', 'ENTRAÑA', 'PERICARDIO', 'PATAS Y MANOS', 'LENGUA', 'CORAZON', 'CHINCHULIN', 'RIÑON', 'RABO', 'MENUDENCIAS', 'EMBUTIDOS', 'CHORIZO', 'MORCILLA', 'SALCHICHA'];
+  var CORTES_BASE = ['JAMON', 'PALETA', 'PECHO', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'VACIO', 'BONDIOLA', 'RECORTE', 'GRASA', 'CUERO', 'TAPA DE PALETA', 'TAPA DE JAMON', 'TORTUGA', 'GARRON', 'TOCINO', 'CHURRASCO', 'CHURRASCO P', 'HUESITOS', 'UNTO', 'CABEZA', 'RECORTE DE CABEZA', 'OREJAS', 'HOCICO', 'PULMON', 'HIGADO', 'ENTRAÑA', 'PERICARDIO', 'PATAS Y MANOS', 'LENGUA', 'CORAZON', 'CHINCHULIN', 'RIÑON', 'RABO', 'MENUDENCIAS', 'EMBUTIDOS', 'CHORIZO', 'MORCILLA', 'SALCHICHA'];
 
   var S = {
     faena: null, prod: null, pedidos: null, config: {}, ia: {}, status: 'loading', fuente: '',
@@ -425,31 +425,31 @@
   // Costilla es pecho (Renzo, 03/12/2026): por el corte o porque el renglón dice "costilla" (al cargar; después se cambia a mano si hace falta).
   function esCostilla(c, t) { var n = norm(c || ''); return /^COSTILL/.test(n) || (!!t && /\bCOSTILL/.test(norm(t)) && !/^PECHO/.test(n)); }
   // No se vende papada: lo que se vende es churrasco de papada (COD 245) (Renzo, 07/12/2026).
-  function esPapada(c, t) { var n = norm(c || ''); return n === 'PAPADA' || (/^CHURRASCO$/.test(n) && !!t && /\bCHURR?(ASCO|ASQUITO)?S?\.?\s*(P\b|DE PAPADA\b|PAPADA\b)|\(PAPADA\)/.test(norm(t))); }
-  function rubroBien(corte, texto) { return esPapada(corte, texto) ? 'CHURRASCO DE PAPADA' : esRecCabeza(corte, texto) ? 'RECORTE DE CABEZA' : esEntrana(corte, texto) ? 'ENTRAÑA' : esCosteleta(corte, texto) ? 'CARRE SIN SOLOMILLO' : esPechoViejo(corte) || esCostilla(corte, texto) ? 'PECHO' : esGrasaVieja(corte) ? 'GRASA' : esDeJamon5(corte, texto) ? 'JAMON' : norm(corte); }
+  function esPapada(c, t) { var n = norm(c || ''); return n === 'PAPADA' || n === 'CHURRASCO DE PAPADA' || (/^CHURRASCO$/.test(n) && !!t && /\bCHURR?(ASCO|ASQUITO)?S?\.?\s*(P\b|DE PAPADA\b|PAPADA\b)|\(PAPADA\)/.test(norm(t))); }
+  function rubroBien(corte, texto) { return esPapada(corte, texto) ? 'CHURRASCO P' : esRecCabeza(corte, texto) ? 'RECORTE DE CABEZA' : esEntrana(corte, texto) ? 'ENTRAÑA' : esCosteleta(corte, texto) ? 'CARRE SIN SOLOMILLO' : esPechoViejo(corte) || esCostilla(corte, texto) ? 'PECHO' : esGrasaVieja(corte) ? 'GRASA' : esDeJamon5(corte, texto) ? 'JAMON' : norm(corte); }
   var migrandoPecho = {};
   function migrarPecho() {
     if (!S.editor) return;
     var fechas = {}, t = [];
     (S.pedidos || []).forEach(function (p) {
-      if (migrandoPecho['p' + p.id] || !(p.cortes || []).some(function (c) { return norm(c.corte || '') === 'PAPADA' || esRecCabeza(c.corte, c.texto) || esEntrana(c.corte, c.texto) || esCosteleta(c.corte) || esPechoViejo(c.corte) || esGrasaVieja(c.corte) || esDeJamon5(c.corte, c.texto); })) return;
+      if (migrandoPecho['p' + p.id] || !(p.cortes || []).some(function (c) { return /^(PAPADA|CHURRASCO DE PAPADA)$/.test(norm(c.corte || '')) || esRecCabeza(c.corte, c.texto) || esEntrana(c.corte, c.texto) || esCosteleta(c.corte) || esPechoViejo(c.corte) || esGrasaVieja(c.corte) || esDeJamon5(c.corte, c.texto); })) return;
       migrandoPecho['p' + p.id] = 1;
       var doc = clone(p), id = doc.id; delete doc.id;
-      doc.cortes = doc.cortes.map(function (c) { if (norm(c.corte || '') === 'PAPADA') { c.corte = 'CHURRASCO DE PAPADA'; c.texto = conCodigoP(c.corte, c.texto); } else if (esRecCabeza(c.corte, c.texto) || esEntrana(c.corte, c.texto) || esCosteleta(c.corte) || esPechoViejo(c.corte) || esGrasaVieja(c.corte) || esDeJamon5(c.corte, c.texto)) c.corte = rubroBien(c.corte, c.texto); return c; });
+      doc.cortes = doc.cortes.map(function (c) { if (/^(PAPADA|CHURRASCO DE PAPADA)$/.test(norm(c.corte || ''))) { c.corte = 'CHURRASCO P'; c.texto = String(c.texto || '').replace(/(\(COD\.?\s*245\))\s*CONGELADO\b/i, '$1').replace(/CHURRASCO\s+(DE\s+)?PAPADA/i, 'CHURRASCO P'); } else if (esRecCabeza(c.corte, c.texto) || esEntrana(c.corte, c.texto) || esCosteleta(c.corte) || esPechoViejo(c.corte) || esGrasaVieja(c.corte) || esDeJamon5(c.corte, c.texto)) c.corte = rubroBien(c.corte, c.texto); return c; });
       S.pedidos = poner(S.pedidos, id, doc); t.push(store.set('pedidos', id, doc)); if (doc.entrega) fechas[doc.entrega] = 1;
     });
     (S.prod || []).forEach(function (o) {
-      if (migrandoPecho['o' + o.id] || !(o.cortes || []).some(function (c) { return (esCarreProd(c.corte) && (c.lineas || []).length && !esOP(o.id) && !esC3(o.id) && diaProd(o.id) >= hoy()) || (norm(c.corte) === 'PAPADA' && (c.lineas || []).length) || esPechoViejo(c.corte) || (c.lineas || []).some(function (l) { return esDeJamon5(c.corte, l.t) || esEntrana(c.corte, l.t) || esRecCabeza(c.corte, l.t); }); })) return;
+      if (migrandoPecho['o' + o.id] || !(o.cortes || []).some(function (c) { return (esCarreProd(c.corte) && (c.lineas || []).length && !esOP(o.id) && !esC3(o.id) && diaProd(o.id) >= hoy()) || (/^(PAPADA|CHURRASCO DE PAPADA)$/.test(norm(c.corte)) && (c.lineas || []).length) || esPechoViejo(c.corte) || (c.lineas || []).some(function (l) { return esDeJamon5(c.corte, l.t) || esEntrana(c.corte, l.t) || esRecCabeza(c.corte, l.t); }); })) return;
       migrandoPecho['o' + o.id] = 1;
       var x = clone(o), id = x.id, pe = x.cortes.filter(function (c) { return norm(c.corte) === 'PECHO'; })[0];
       x.cortes.forEach(function (c) { if (!esPechoViejo(c.corte)) return; if (pe) { pe.lineas = pe.lineas.concat(c.lineas); c.lineas = []; } else { c.corte = 'PECHO'; pe = c; } });
       var tj = x.cortes.filter(function (c) { return norm(c.corte) === 'TAPA DE JAMON'; })[0];
       if (tj) { var pasan = tj.lineas.filter(function (l) { return esDeJamon5(tj.corte, l.t); }); if (pasan.length) { var ja = x.cortes.filter(function (c) { return norm(c.corte) === 'JAMON'; })[0]; if (!ja) { ja = { corte: 'JAMON', lineas: [] }; x.cortes.unshift(ja); } ja.lineas = ja.lineas.concat(pasan); tj.lineas = tj.lineas.filter(function (l) { return pasan.indexOf(l) < 0; }); } }
       if (!esOP(id) && !esC3(id) && diaProd(id) >= hoy()) x.cortes.slice().forEach(function (cc) { if (!esCarreProd(cc.corte)) return; var dst = x.cortes.filter(function (c) { return norm(c.corte) === 'CARRE SIN SOLOMILLO'; })[0]; if (!dst) { dst = { corte: 'CARRE SIN SOLOMILLO', lineas: [] }; x.cortes.splice(x.cortes.indexOf(cc), 0, dst); } dst.lineas = dst.lineas.concat(cc.lineas.map(function (l) { var l2 = clone(l); l2.t = textoCarre(cc.corte, l.t).replace(/\s+/g, ' ').trim(); return l2; })); cc.lineas = []; });
-      [[/^MENUDENCIAS?$/, esEntrana, 'ENTRAÑA'], [/^RECORTES?$/, esRecCabeza, 'RECORTE DE CABEZA'], [/^PAPADA$/, function () { return true; }, 'CHURRASCO DE PAPADA']].forEach(function (q) {
+      [[/^MENUDENCIAS?$/, esEntrana, 'ENTRAÑA'], [/^RECORTES?$/, esRecCabeza, 'RECORTE DE CABEZA'], [/^(PAPADA|CHURRASCO DE PAPADA)$/, function () { return true; }, 'CHURRASCO P']].forEach(function (q) {
         x.cortes.slice().forEach(function (me) { if (!q[0].test(norm(me.corte))) return; var pasan = me.lineas.filter(function (l) { return q[1](me.corte, l.t); }); if (!pasan.length) return; var en = x.cortes.filter(function (c) { return norm(c.corte) === norm(q[2]); })[0]; if (!en) { en = { corte: q[2], lineas: [] }; x.cortes.splice(x.cortes.indexOf(me), 0, en); } en.lineas = en.lineas.concat(pasan); me.lineas = me.lineas.filter(function (l) { return pasan.indexOf(l) < 0; }); });
       });
-      x.cortes = x.cortes.filter(function (c) { return !(esPechoViejo(c.corte) || norm(c.corte) === 'TAPA DE JAMON' || /^MENUDENCIAS?$/.test(norm(c.corte)) || /^RECORTES?$/.test(norm(c.corte)) || norm(c.corte) === 'PAPADA' || esCarreProd(c.corte)) || c.lineas.length; });
+      x.cortes = x.cortes.filter(function (c) { return !(esPechoViejo(c.corte) || norm(c.corte) === 'TAPA DE JAMON' || /^MENUDENCIAS?$/.test(norm(c.corte)) || /^RECORTES?$/.test(norm(c.corte)) || /^(PAPADA|CHURRASCO DE PAPADA)$/.test(norm(c.corte)) || esCarreProd(c.corte)) || c.lineas.length; });
       var dl = limpiarOrden(x); S.prod = poner(S.prod, id, dl); t.push(store.set('produccion', id, dl));
     });
     if (!t.length) return;
@@ -2631,11 +2631,12 @@
   }
   document.addEventListener('focusout', function (e) { var t = e.target; if (t && t.id === 'cam-nota') { var hv = horaEnNota(t.value); if (hv) { t.value = hv; S.camNota = hv; } } }, true);
   ['focusout', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { var t = e.target; if (t && t.dataset && t.dataset.h24 && t.value) { var v = h24(t.value); if (!v) { avisar('!Hora no válida: escribila como 14:30.', 3500); t.value = ''; } else t.value = v; } }, true); });
-  var CC_CORTES = ['PECHO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'BONDIOLA', 'JAMON', 'PALETA', 'CHURRASCO', 'RECORTE', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'VACIO', 'TAPA DE JAMON', 'TAPA DE PALETA', 'TORTUGA', 'GARRON', 'TOCINO', 'GRASA', 'CUERO', 'HUESITOS'];
+  var CC_CORTES = ['PECHO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'BONDIOLA', 'JAMON', 'PALETA', 'CHURRASCO', 'RECORTE', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'VACIO', 'TAPA DE JAMON', 'TAPA DE PALETA', 'TORTUGA', 'GARRON', 'TOCINO', 'GRASA', 'CUERO', 'HUESITOS', 'CHURRASCO P'];
   function codCongHTML() {
-    var m = codCongMapa();
-    return '<div class="cod-cong"><p><b>❄ Códigos de congelados</b> <span class="small muted">Escribí el código de cada corte congelado. Cuando un pedido sea CONGELADO, se agrega solo al lado del corte.</span></p><div class="cc-grid">'
-      + CC_CORTES.map(function (c) { return '<label class="cc-l"><span>' + esc(c) + '</span><input type="text" inputmode="numeric" data-cc="' + esc(c) + '" value="' + esc(m[norm(c)] || '') + '" placeholder="COD"></label>'; }).join('')
+    var mf = codMapa(true), mg = codMapa(false);
+    return '<div class="cod-cong"><p><b>Códigos por corte</b> <span class="small muted">Ej.: 5 CAJAS PECHO (COD 216) si es fresco · 5 CAJAS PECHO (COD 30216) si es congelado.</span></p>'
+      + '<div class="cc-grid"><span class="cc-h"></span><span class="cc-h">Fresco</span><span class="cc-h">❄ Congelado</span>'
+      + CC_CORTES.map(function (c) { return '<span class="cc-n">' + esc(c) + '</span><input type="text" inputmode="numeric" data-cc="' + esc(c) + '" data-fr="1" value="' + esc(mf[norm(c)] || '') + '" placeholder="ej. 216" aria-label="Código fresco ' + esc(c) + '"><input type="text" inputmode="numeric" data-cc="' + esc(c) + '" value="' + esc(mg[norm(c)] || '') + '" placeholder="ej. 30216" aria-label="Código congelado ' + esc(c) + '">'; }).join('')
       + '</div><span class="guardado" id="g-cc"></span></div>';
   }
   function guardarConfig(ya) {
@@ -2748,23 +2749,28 @@
   // Churrasco P (de papada): se anota como venga (cajas, unidades…) y se le agrega "(COD 245) CONGELADO" (pedido de Renzo, 02/12/2026).
   /* Códigos de congelados (pedido de Renzo, 02/12/2026): se cargan en Pedidos > Configuración > "Códigos de congelados".
      Si el pedido (o el corte) es CONGELADO, se agrega "(COD …)" al corte; si deja de ser congelado, se saca. Los del sur no se tocan. */
-  // Códigos de congelado que ya vienen puestos (se pueden cambiar en Configuración; si se borra el casillero, vuelve este).
-  var COD_CONG_BASE = { BONDIOLA: '30105' };   // bondiola congelada 30105 (Renzo, 02/12/2026)
-  function codCongMapa() { var m = clone(COD_CONG_BASE), c = (S.config && S.config.codCong) || {}; Object.keys(c).forEach(function (k) { if (c[k]) m[k] = c[k]; }); return m; }
-  function codCong(corte) {
-    var m = codCongMapa(), k = norm(corte || ''); if (m[k]) return m[k];
+  // Códigos por corte, uno para FRESCO y otro para CONGELADO (Renzo, 08/12/2026: fresco 216, 271…; congelado 30216, 30236…).
+  // Se cargan en Pedidos > Configuración; estos ya vienen puestos (si se borra el casillero, vuelve este).
+  var COD_CONG_BASE = { BONDIOLA: '30105', 'CHURRASCO P': '245' }, COD_FRES_BASE = { 'CHURRASCO P': '245' };
+  function codMapa(fr) { var m = clone(fr ? COD_FRES_BASE : COD_CONG_BASE), c = (S.config && S.config[fr ? 'codFresco' : 'codCong']) || {}; Object.keys(c).forEach(function (k) { if (c[k]) m[k] = c[k]; }); return m; }
+  function codCongMapa() { return codMapa(false); }
+  function codDe(corte, fr) {
+    var m = codMapa(fr), k = norm(corte || ''); if (m[k]) return m[k];
     var ks = Object.keys(m).filter(function (x) { return m[x] && k.indexOf(x) === 0; }).sort(function (a, b) { return b.length - a.length; }); return ks.length ? m[ks[0]] : '';
   }
+  function codCong(corte) { return codDe(corte, false); }
   function conCodigo(corte, t, frio) {
-    t = conCodigoP(corte, t); var cod = codCong(corte); if (!cod || /\bSUR\b/.test(t)) return t;
-    var marca = ' (COD ' + cod + ')';
-    if (frio === 'CONGELADO') return /\bCOD\b/.test(t) ? t : t + marca;
-    return t.split(marca).join('').trim();
+    t = conCodigoP(corte, t); if (/\bSUR\b/.test(t)) return t;
+    var cf = codDe(corte, true), cg = codDe(corte, false), quiero = frio === 'CONGELADO' ? cg : frio === 'FRESCO' ? cf : '';
+    // Saca el código puesto por la app del otro estado y pone el que va; si el pedido ya traía otro código, se respeta.
+    [cf, cg].forEach(function (c) { if (c && c !== quiero) t = t.split(' (COD ' + c + ')').join('').trim(); });
+    if (quiero && !/\bCOD\b/.test(t)) t = t + ' (COD ' + quiero + ')';
+    return t;
   }
   function conCodigoP(corte, t) {
     var cn = norm(corte || '');
     if (/COD\.?\s*245/.test(t)) return t;
-    if (cn === 'CHURRASCO DE PAPADA' || cn === 'PAPADA' || (/^CHURRASCO/.test(cn) && /\bCHURR?(ASCO|ASQUITO)?S?\.?\s*(P\b|DE PAPADA\b|PAPADA\b)|\(PAPADA\)/.test(norm(t)))) return t + ' (COD 245) CONGELADO';
+    if (cn === 'CHURRASCO P' || cn === 'CHURRASCO DE PAPADA' || cn === 'PAPADA' || (/^CHURRASCO/.test(cn) && /\bCHURR?(ASCO|ASQUITO)?S?\.?\s*(P\b|DE PAPADA\b|PAPADA\b)|\(PAPADA\)/.test(norm(t)))) return t + ' (COD 245)';
     return t;
   }
   function guardarPropuesta(q, auto) {
@@ -5882,8 +5888,8 @@
       return;
     }
     if (t.dataset && t.dataset.cc) {
-      var cc = clone((S.config && S.config.codCong) || {}), kc = norm(t.dataset.cc), vc = String(t.value || '').replace(/[^\d\-–]/g, '').trim();
-      if (vc) cc[kc] = vc; else delete cc[kc]; t.value = vc; S.config.codCong = cc;
+      var campo = t.dataset.fr ? 'codFresco' : 'codCong', cc = clone((S.config && S.config[campo]) || {}), kc = norm(t.dataset.cc), vc = String(t.value || '').replace(/[^\d\-–]/g, '').trim();
+      if (vc) cc[kc] = vc; else delete cc[kc]; t.value = vc; S.config[campo] = cc;
       var c0 = clone(S.config); delete c0.id; c0.actualizado = ahoraTxt();
       store.set('config', 'general', c0).then(function () { S.msg.cc = 'Guardado ' + ahoraTxt().split(', ')[1]; pintarMsg('cc'); }, function () { S.msg.cc = '!No se pudo guardar. Revisá la conexión.'; pintarMsg('cc'); });
       return;

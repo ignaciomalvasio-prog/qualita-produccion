@@ -6,8 +6,9 @@ await p.clock.install({time:new Date('2026-12-02T16:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#pedidos');await p.clock.runFor(2000);await p.waitForTimeout(300);
 await p.evaluate(()=>{const d=[...document.querySelectorAll('summary')].find(x=>/Configuraci/.test(x.textContent));d.click();});await p.waitForTimeout(200);
-for(const [c,v] of [['PECHO','215'],['CARRE SIN SOLOMILLO','275'],['MATAMBRE','235']]){await p.fill('[data-cc="'+c+'"]',v);await p.dispatchEvent('[data-cc="'+c+'"]','change');}
-await p.clock.runFor(500);console.log('config:',await p.evaluate(()=>JSON.stringify(window.__mock.data.config.general.codCong)));
+for(const [c,v] of [['PECHO','30216'],['CARRE SIN SOLOMILLO','30276'],['MATAMBRE','30236']]){await p.fill('[data-cc="'+c+'"]:not([data-fr])',v);await p.dispatchEvent('[data-cc="'+c+'"]:not([data-fr])','change');}
+for(const [c,v] of [['PECHO','216'],['CARRE SIN SOLOMILLO','271']]){await p.fill('[data-cc="'+c+'"][data-fr]',v);await p.dispatchEvent('[data-cc="'+c+'"][data-fr]','change');}
+await p.clock.runFor(500);console.log('config:',await p.evaluate(()=>JSON.stringify([window.__mock.data.config.general.codCong,window.__mock.data.config.general.codFresco])));
 await p.screenshot({path:'/home/claude/sp/cc.png'});
 const txt=()=>p.evaluate(()=>window.__mock.data.pedidos.a.cortes.map(c=>c.texto).join(' | '));
 await p.evaluate(()=>document.querySelector('[data-act=frio-menu][data-id=a]').click());await p.waitForTimeout(150);
