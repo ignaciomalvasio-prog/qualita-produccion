@@ -1371,6 +1371,20 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
 .tu-cli-cab input[data-tuc]{font-size:22px!important;font-weight:800;text-transform:uppercase}
 .tu-hoja .tu-guardar{font-size:1em;font-weight:800}
 @media (max-width:560px){.tu-cli-cab{flex-wrap:wrap}.tu-cli-cab input[data-tuc]{flex:1 1 100%;font-size:18px!important}.tu-gtc{font-size:14px;margin-left:0;border-radius:6px;padding:5px 10px;flex:1}}
+/* Renglón del pedido alineado en la compu (Renzo, 08/12/2026): todo en una línea, cada cosa en su columna fija. */
+@media (min-width:901px){
+  .ped-tit{flex-wrap:nowrap}
+  .ped-tit .nom{flex:0 0 auto;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ped-tit .res,.ped-tit:has(.rec-chip) .res{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ped-tit .rec-chip{flex:0 0 190px;max-width:190px;margin:0;text-align:center}
+  .ped-tit .col-cam{flex:0 0 230px;min-width:0;margin-left:0;justify-content:flex-start}
+  .ped-tit .col-kg{flex:0 0 110px;margin-left:0}
+  .ped-tit .col-prod{flex:0 0 40px}
+  .ped-tit .chev,.ped-tit .marcas{flex-shrink:0}.ped-tit .chev{flex-basis:16px}
+  .ped-tit .cta{flex-shrink:0}
+  .ped-tit .nom{flex:0 1 auto;min-width:90px}
+}
+@media (min-width:901px) and (max-width:1250px){ .ped-tit .rec-chip{flex-basis:130px;max-width:130px} .ped-tit .col-cam{flex-basis:190px} .ped-tit .col-kg{flex-basis:95px} }
 </style>
 </head>
 <body>
