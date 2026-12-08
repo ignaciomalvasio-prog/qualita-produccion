@@ -529,3 +529,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (07/12/2026) Papada pasa a ser CHURRASCO DE PAPADA (COD 245) CONGELADO: en la lista de cortes, al cargar, en los pedidos ya cargados y en producción.
 - (08/12/2026) Churrasco de papada pasa a llamarse CHURRASCO P (COD 245, sin "congelado"). Configuración: "Códigos por corte" con dos columnas, Fresco y Congelado; el pedido lleva el código según sea fresco o congelado (y cambia si se cambia).
 - (08/12/2026) Los nombres que son lo mismo que el corte (pechito de cerdo, costeletas, matambrito, churrasquito, solomillo o lomo, "de cerdo", "x kg") se sacan del renglón: queda la cantidad y el código al costado. Lo que aclara algo (en tiras, parrilleros…) queda. También en los pedidos ya cargados de hoy en adelante.
+- (08/12/2026) Cortes nuevos: NALGA, CUADRIL, CUADRADA, BOLA DE LOMO y PECETO (en la lista, en la lectura de pedidos, en los códigos por corte).
