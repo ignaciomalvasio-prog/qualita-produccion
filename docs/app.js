@@ -426,11 +426,27 @@
   function esCostilla(c, t) { var n = norm(c || ''); return /^COSTILL/.test(n) || (!!t && /\bCOSTILL/.test(norm(t)) && !/^PECHO/.test(n)); }
   // No se vende papada: lo que se vende es churrasco de papada (COD 245) (Renzo, 07/12/2026).
   function esPapada(c, t) { var n = norm(c || ''); return n === 'PAPADA' || n === 'CHURRASCO DE PAPADA' || (/^CHURRASCO$/.test(n) && !!t && /\bCHURR?(ASCO|ASQUITO)?S?\.?\s*(P\b|DE PAPADA\b|PAPADA\b)|\(PAPADA\)/.test(norm(t))); }
+  /* Nombres que son lo mismo que el corte (pechito de cerdo = pecho, costeletas = carré…): se sacan del renglón y queda
+     la cantidad y el código al costado (Renzo, 08/12/2026). Lo que aclara algo (en tiras, parrilleros, 4 músculos…) queda. */
+  var SINONIMOS = [[/^PECHO/, /\bPECHIT[OA]S?\b|\bPECHOS?\b|\bCOSTILLAS?\b/g], [/^CARRE/, /\bCOSTELET[AO]S?\b|\bCARR[EÉ]S?\b/g], [/^MATAMBRE/, /\bMATAMBRIT[OA]S?\b|\bMATAMBRES?\b|\bASISTID[AO]S?\b/g],
+    [/^CHURRASCO$/, /\bCHURRASQUIT[OA]S?\b|\bCHURRASCOS?\b/g], [/^SOLOMILLO/, /\bSOLOMILLOS?\b|\bO\s+LOMO\b|\bLOMOS?\b/g], [/^BONDIOLA/, /\bBONDIOLAS?\b/g]];
+  function limpiarSinon(corte, t) {
+    var n = norm(corte || ''), r = SINONIMOS.filter(function (x) { return x[0].test(n); })[0]; t = String(t || ''); if (!r || /\bSUR\b/.test(t)) return t;
+    var u = t.replace(r[1], ' ').replace(/\bDE\s+CERDO\b/g, ' ').replace(/\bX\s*KG\b\.?/g, ' ').replace(/\s+/g, ' ').replace(/\(\s*\)/g, '').trim();
+    return u.replace(/^(\d[\d.,]*\s*\S*)\s*[-–,]\s*/, '$1 ').trim() || t;
+  }
   function rubroBien(corte, texto) { return esPapada(corte, texto) ? 'CHURRASCO P' : esRecCabeza(corte, texto) ? 'RECORTE DE CABEZA' : esEntrana(corte, texto) ? 'ENTRAÑA' : esCosteleta(corte, texto) ? 'CARRE SIN SOLOMILLO' : esPechoViejo(corte) || esCostilla(corte, texto) ? 'PECHO' : esGrasaVieja(corte) ? 'GRASA' : esDeJamon5(corte, texto) ? 'JAMON' : norm(corte); }
   var migrandoPecho = {};
   function migrarPecho() {
     if (!S.editor) return;
     var fechas = {}, t = [];
+    (S.pedidos || []).forEach(function (p) {
+      if (migrandoPecho['s' + p.id] || !esFechaOk(p.entrega) || p.entrega < hoy() || !(p.cortes || []).some(function (c) { return limpiarSinon(c.corte, c.texto) !== String(c.texto || ''); })) return;
+      migrandoPecho['s' + p.id] = 1; var antesS = clone(p), docS = clone(p), idS = docS.id; delete docS.id;
+      docS.cortes = docS.cortes.map(function (c) { c.texto = limpiarSinon(c.corte, c.texto); return c; });
+      var nuS = clone(docS); nuS.id = idS; S.pedidos = poner(S.pedidos, idS, docS);
+      t.push(store.set('pedidos', idS, docS).then(function () { return revincularProduccion(nuS, antesS); })); fechas[docS.entrega] = 1;
+    });
     (S.pedidos || []).forEach(function (p) {
       if (migrandoPecho['p' + p.id] || !(p.cortes || []).some(function (c) { return /^(PAPADA|CHURRASCO DE PAPADA)$/.test(norm(c.corte || '')) || esRecCabeza(c.corte, c.texto) || esEntrana(c.corte, c.texto) || esCosteleta(c.corte) || esPechoViejo(c.corte) || esGrasaVieja(c.corte) || esDeJamon5(c.corte, c.texto); })) return;
       migrandoPecho['p' + p.id] = 1;
@@ -2778,7 +2794,7 @@
     var p = { cliente: String(q.cliente || '').toUpperCase().trim(), entrega: entrega, medias: +q.medias || 0, peso: q.peso || '', frio: frioDe(q.frio), cuenta: String(q.cuenta || '').trim(), nota: q.nota || '', origen: q.origen || 'manual',
       creado: previo && previo.creado ? previo.creado : ahoraTxt(), alta: previo ? (previo.alta || '') : Date.now(), kg: +q.kg > 0 ? +q.kg : '',
       camion: previo && previo.entrega === entrega ? (previo.camion || '') : '',
-      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente), frioDe(c.frio) || frioDe(q.frio)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
+      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, limpiarSinon(rubroBien(c.corte, c.texto), sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente)), frioDe(c.frio) || frioDe(q.frio)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
     // El día de la Orden de producción elegido en cada corte no se pierde al editar o agregar cortes (Renzo, 02/12/2026).
     var opAntes = {}; (previo ? cortesDe(previo) : []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
     (q.cortes || []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
