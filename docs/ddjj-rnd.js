@@ -379,7 +379,7 @@ function filaAnexo(nom) {   // según lo que dijo Sabi; lo que no entra en ningu
   if (/^HUESO CABEZA|^CABEZA/.test(n)) return 'huesosMat';
   if (/^DESPOJO DE FAENA/.test(n)) return 'otrosMat';
   if (/^HUESO\b/.test(n)) return 'huesosDesp';
-  if (/^DESPOJO DE DESPOSTADA|^CUERO/.test(n)) return 'sebosDesp';
+  if (/^DESPOJO DE DESPOSTADA|^CUERO|^DESPOJO$/.test(n)) return 'sebosDesp';   // DESPOJO a secas (443, Don Pedro) también (Sabi 09/12)
   return '';
 }
 function datosAnexo(mes) {

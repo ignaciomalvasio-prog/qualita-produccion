@@ -14,7 +14,7 @@ for(const w of [1300,400]){const p=await b.newPage({viewport:{width:w,height:900
  const t=(await p.textContent('main')).replace(/\s+/g,' ');
  const sec=t.split('Don Pedro (de terceros)');if(w===1300)console.log(sec[0].slice(-700));
  ok(/Sebos y otros desechos blandos de matanza ?1000\.0/.test(sec[0])&&/Huesos y otros desechos duros de matanza ?1940\.2/.test(sec[0])&&/Otros desechos de matanza ?9757\.0/.test(sec[0])&&/Huesos de despostada ?2144\.0/.test(sec[0])&&/Sebos de despostada ?3394\.5/.test(sec[0]),w+' propio agrupado');
- ok(/Sebos y otros desechos blandos de matanza ?120\.8/.test(sec[1])&&/Huesos de despostada ?1493\.2/.test(sec[1])&&/Sin fila asignada.*DESPOJO 1[.,]?283,80/.test(sec[1]),w+' Don Pedro aparte, DESPOJO sin asignar');
+ ok(/Sebos y otros desechos blandos de matanza ?120\.8/.test(sec[1])&&/Huesos de despostada ?1493\.2/.test(sec[1])&&/Sebos de despostada ?1283\.8/.test(sec[1])&&!/Sin fila asignada/.test(t),w+' Don Pedro aparte, DESPOJO en sebos de despostada');
  await p.click('.dj-dia >> nth=1');await p.waitForTimeout(300);ok(/Rendering ·/.test(await p.textContent('main')),w+' vuelve a un día');
  ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0,w+' sin desborde');ok(!errs.length,w+' errores: '+(errs.join('|')||'ninguno'));await p.close();}
 await b.close();console.log(mal?'FALLARON '+mal:'todo bien');process.exit(mal?1:0);})();
