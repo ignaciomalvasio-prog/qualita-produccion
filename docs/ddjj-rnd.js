@@ -135,10 +135,11 @@ function renderRd() {
     const pend = dias.filter(f => f < hoyIso() && !diaRd(f).impreso);
     S.fechaRd = pend.length ? pend[pend.length - 1] : (dias[dias.length - 1] || '');
   }
-  let h = '<div class="dj-wrap"><aside class="dj-dias"><div class="dj-dias-t">Días con producción</div>';
+  let h = '<div class="dj-wrap"><aside class="dj-dias"><a href="#" class="dj-dia' + (S.rdAnexo ? ' on' : '') + '" onclick="S.rdAnexo=true;render();window.scrollTo(0,0);return false"><b>📋 Anexo I SENASA</b><span class="chip">mes</span></a><div class="dj-dias-t">Días con producción</div>';
   if (!dias.length) h += '<p class="muted" style="padding:8px">No hay producción de rendering cargada en ' + esc(nombreMes(S.mes)) + '.</p>';
   h += dias.slice().reverse().map(f => '<a href="#" class="dj-dia' + (f === S.fechaRd ? ' on' : '') + '" onclick="irDiaRd(\'' + f + '\');return false"><b>' + DIAS3[diaSem(f)] + ' ' + ddmm(f) + '</b>' + chipDiaRd(f) + '</a>').join('');
   h += '</aside><div class="dj-cont">';
+  if (S.rdAnexo) { $('main').innerHTML = h + anexoRd() + '</div></div>'; return; }
   if (!S.fechaRd) { $('main').innerHTML = h + '<section><p class="muted">Elegí un día.</p></section></div></div>'; return; }
   const f = S.fechaRd, P = planillaRd(f), x = P.x;
   h += '<section class="dj-top"><div><h2>Rendering · ' + esc(fechaLarga(f)) + '</h2><p class="sub" style="margin:0">' + fmt2(P.tot) + ' kg producidos · Lote <a href="#" onclick="editarLoteRd();return false"><b>' + esc(P.lote) + '</b></a>' +
@@ -192,7 +193,7 @@ function selectMoverRd(art, actual, nuevo) {
     eqRd().lineas.filter(l => l.n !== actual).map(l => '<option value="L:' + esc(l.n) + '">' + esc(l.n) + '</option>').join('') + '<option value="I">No va en la declaración</option></select>';
 }
 
-function irDiaRd(f) { S.fechaRd = f; S.abierto = {}; render(); window.scrollTo(0, 0); }
+function irDiaRd(f) { S.rdAnexo = false; S.fechaRd = f; S.abierto = {}; render(); window.scrollTo(0, 0); }
 async function cambiarDiaRd(fn, desc) {
   const f = S.fechaRd, m = f.slice(0, 7);
   try {
@@ -363,4 +364,42 @@ function excel3(mes) {
   const dias = mes ? Object.keys(S.sis.c3).filter(f => f.slice(0, 7) === S.mes).sort() : [S.fecha3];
   excelHojaDJ({ dias, planilla: planilla3, estab: eq3().estab, km: '748', titulo: 'Producción Fábrica de Chacinados FRIGORIFICO QUALITA S.A.', hoja: 'CHACINADOS',
     nombre: mes ? 'DDJJ chacinados ' + nombreMes(S.mes) + '.xlsx' : 'DDJJ chacinados ' + ddmmaaaa(S.fecha3).replace(/\//g, '-') + '.xlsx' });
+}
+
+/* ---------- Anexo I de SENASA (SIGICA · SUBPOA): ingreso de materia prima del mes agrupado en las filas de SENASA (Sabi 09/12) ----------
+   Una tabla para lo propio y otra para Don Pedro (terceros). Usa los kilos de cada día tal como quedaron (con las correcciones a mano). */
+const ANEXO_FILAS = [
+  ['sebosMat', 'Sebos y otros desechos blandos de matanza'], ['huesosMat', 'Huesos y otros desechos duros de matanza'], ['otrosMat', 'Otros desechos de matanza'],
+  ['huesosDesp', 'Huesos de despostada'], ['sebosDesp', 'Sebos de despostada'], ['otrosProc', 'Otros desechos de procesos (chacinados, conservas etc)'],
+  ['plumas', 'Plumas'], ['sangreMam', 'Sangre de Mamífero'], ['sangreAves', 'Sangre de Aves'], ['viscAves', 'Vísceras y otros desechos de aves'],
+  ['viscPesc', 'Vísceras y otros desechos de Pescados y Mariscos'], ['destruccion', 'Material destinado a destrucción (no al rendering)']];
+function filaAnexo(nom) {   // según lo que dijo Sabi; lo que no entra en ninguna queda "sin asignar" para que se vea
+  const n = String(nom || '').toUpperCase().replace(/\s+/g, ' ').trim();
+  if (/^GRASA EN RAMA/.test(n)) return 'sebosMat';
+  if (/^HUESO CABEZA|^CABEZA/.test(n)) return 'huesosMat';
+  if (/^DESPOJO DE FAENA/.test(n)) return 'otrosMat';
+  if (/^HUESO\b/.test(n)) return 'huesosDesp';
+  if (/^DESPOJO DE DESPOSTADA|^CUERO/.test(n)) return 'sebosDesp';
+  return '';
+}
+function datosAnexo(mes) {
+  const g = { pro: {}, ter: {} }, sin = { pro: {}, ter: {} };
+  for (const f of Object.keys(sisRd()).filter(d => d.slice(0, 7) === mes)) for (const r of planillaRd(f).ingreso) {
+    const q = r.obs && r.obs !== 'Propia' ? 'ter' : 'pro', k = filaAnexo(r.nom), kg = Number(r.kg) || 0;
+    if (k) g[q][k] = r2((g[q][k] || 0) + kg); else sin[q][r.nom] = r2((sin[q][r.nom] || 0) + kg);
+  }
+  return { g, sin };
+}
+function anexoRd() {
+  const D = datosAnexo(S.mes), E = eqRd(), m = +S.mes.slice(5, 7);
+  const tabla = (q, tit) => {
+    const tot = r2(Object.values(D.g[q]).reduce((a, b) => a + b, 0)), sin = Object.entries(D.sin[q]);
+    return '<section><h2>' + tit + '</h2><div class="tw"><table class="planilla dj-tab"><thead><tr><th>Desechos</th><th class="num">KG</th></tr></thead><tbody>' +
+      ANEXO_FILAS.map(([k, t]) => '<tr' + (D.g[q][k] ? '' : ' class="muted"') + '><td>' + esc(t) + '</td><td class="num"><b>' + (D.g[q][k] || 0).toFixed(1) + '</b></td></tr>').join('') +
+      '<tr class="tot"><td>Total</td><td class="num">' + tot.toFixed(1) + '</td></tr></tbody></table></div>' +
+      (sin.length ? '<p class="sub" style="color:#b42318;overflow-wrap:anywhere">⚠ Sin fila asignada (no se suman arriba): ' + sin.map(([n, kg]) => '<b>' + esc(n) + '</b> ' + fmt2(kg) + ' kg').join(' · ') + '.</p>' : '') + '</section>';
+  };
+  return '<section class="dj-top"><div><h2>Anexo I SENASA · ' + esc(nombreMes(S.mes)) + '</h2><p class="sub" style="margin:0">N.º Oficial ' + esc(E.estab || '') + ' · Año ' + S.mes.slice(0, 4) + ' · Mes ' + m +
+    ' · Ingreso de materia prima del mes, agrupado como lo pide SIGICA. Los kilos van con punto decimal, como en la página de SENASA.</p></div></section>' +
+    tabla('pro', 'Frigorífico Qualita (propio)') + tabla('ter', 'Don Pedro (de terceros)');
 }
