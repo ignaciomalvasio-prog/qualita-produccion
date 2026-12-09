@@ -15,6 +15,9 @@ for(const w of [1300,400]){const p=await b.newPage({viewport:{width:w,height:900
  const sec=t.split('Don Pedro (de terceros)');if(w===1300)console.log(sec[0].slice(-700));
  ok(/Sebos y otros desechos blandos de matanza ?1000\.0/.test(sec[0])&&/Huesos y otros desechos duros de matanza ?1940\.2/.test(sec[0])&&/Otros desechos de matanza ?9757\.0/.test(sec[0])&&/Huesos de despostada ?2144\.0/.test(sec[0])&&/Sebos de despostada ?3394\.5/.test(sec[0]),w+' propio agrupado');
  ok(/Sebos y otros desechos blandos de matanza ?120\.8/.test(sec[1])&&/Huesos de despostada ?1493\.2/.test(sec[1])&&/Sebos de despostada ?1283\.8/.test(sec[1])&&!/Sin fila asignada/.test(t),w+' Don Pedro aparte, DESPOJO en sebos de despostada');
+ if(w===1300){const hh=await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=hojaAnexoRd();document.body.appendChild(d);const H=d.querySelector('.hoja'),f=d.querySelector('.h3-firma');const r={tablas:d.querySelectorAll('.h3-tab').length,filas:d.querySelectorAll('tr.fi').length,abajo:Math.round(f.getBoundingClientRect().bottom-H.getBoundingClientRect().top),alto:H.clientHeight,txt:H.textContent};d.remove();return r;});
+   ok(hh.tablas===1&&hh.filas===12&&hh.abajo<=hh.alto-40&&/9757\.0/.test(hh.txt)&&/1283\.8/.test(hh.txt),'hoja impresa del anexo entra en una hoja '+hh.abajo+'/'+hh.alto);
+   await p.evaluate(()=>{window.print=()=>{window.__imp=1;};});await p.click('button:has-text("Imprimir")');ok(await p.evaluate(()=>window.__imp===1&&/ANEXO I/.test(document.getElementById('impresion').textContent)),'botón Imprimir');}
  await p.click('.dj-dia >> nth=1');await p.waitForTimeout(300);ok(/Rendering ·/.test(await p.textContent('main')),w+' vuelve a un día');
  ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0,w+' sin desborde');ok(!errs.length,w+' errores: '+(errs.join('|')||'ninguno'));await p.close();}
 await b.close();console.log(mal?'FALLARON '+mal:'todo bien');process.exit(mal?1:0);})();

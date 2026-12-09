@@ -400,6 +400,29 @@ function anexoRd() {
       (sin.length ? '<p class="sub" style="color:#b42318;overflow-wrap:anywhere">⚠ Sin fila asignada (no se suman arriba): ' + sin.map(([n, kg]) => '<b>' + esc(n) + '</b> ' + fmt2(kg) + ' kg').join(' · ') + '.</p>' : '') + '</section>';
   };
   return '<section class="dj-top"><div><h2>Anexo I SENASA · ' + esc(nombreMes(S.mes)) + '</h2><p class="sub" style="margin:0">N.º Oficial ' + esc(E.estab || '') + ' · Año ' + S.mes.slice(0, 4) + ' · Mes ' + m +
-    ' · Ingreso de materia prima del mes, agrupado como lo pide SIGICA. Los kilos van con punto decimal, como en la página de SENASA.</p></div></section>' +
+    ' · Ingreso de materia prima del mes, agrupado como lo pide SIGICA. Los kilos van con punto decimal, como en la página de SENASA.</p></div>' +
+    '<div class="row"><button onclick="verAnexoRd()">👁 Ver cómo sale</button><button class="primary big" onclick="imprimirAnexoRd()">🖨 Imprimir</button></div></section>' +
     tabla('pro', 'Frigorífico Qualita (propio)') + tabla('ter', 'Don Pedro (de terceros)');
+}
+
+/* hoja impresa del Anexo I (mismo estilo que la DDJJ de rendering): una tabla propia y otra de Don Pedro (Sabi 09/12) */
+function hojaAnexoRd() {   // una sola tabla con dos columnas de kilos (propio y Don Pedro) para que entre en una hoja
+  const D = datosAnexo(S.mes), E = eqRd(), m = +S.mes.slice(5, 7);
+  const tot = q => r2(Object.values(D.g[q]).reduce((a, b) => a + b, 0)), c = 'class="r" style="text-align:center"';
+  return '<div class="hoja h3 h3-rd"><div class="h3-cab"><img src="/logo.png" alt=""><div><div class="h3-t">FRIGORÍFICO QUALITA S.A.</div><div class="h3-s">Ruta Nacional N.º 9 Norte, Km. 745 · Colonia Caroya · Córdoba · Argentina</div><div class="h3-s">Establecimiento N.º Oficial ' + esc(E.estab || '') + '</div></div></div>' +
+    '<div class="h3-c b">SIGICA · SUBPOA — ANEXO I</div><div class="h3-c b2">DESECHOS INGRESADOS AL RENDERING</div>' +
+    '<div class="h3-f"><span><b>N.º Oficial:</b> ' + esc(E.estab || '') + '</span><span><b>Año:</b> ' + S.mes.slice(0, 4) + '</span><span><b>Mes:</b> ' + m + ' (' + esc(nombreMes(S.mes).split(' ')[0]) + ')</span></div>' +
+    '<table class="h3-tab h3-ing h3-anexo"><colgroup><col style="width:56%"><col style="width:22%"><col style="width:22%"></colgroup>' +
+    '<tr class="th"><td>DESECHOS</td><td>PROPIO<br>(KG)</td><td>DON PEDRO<br>(KG)</td></tr>' +
+    ANEXO_FILAS.map(([k, t]) => '<tr class="fi"><td class="l">' + esc(t) + '</td><td ' + c + '>' + (D.g.pro[k] || 0).toFixed(1) + '</td><td ' + c + '>' + (D.g.ter[k] || 0).toFixed(1) + '</td></tr>').join('') +
+    '<tr class="tt"><td>TOTAL</td><td ' + c + '>' + tot('pro').toFixed(1) + ' kg</td><td ' + c + '>' + tot('ter').toFixed(1) + ' kg</td></tr></table>' +
+    '<div class="h3-firma"><div class="h3-linea"></div>Firma del responsable de la Empresa</div></div>';
+}
+function imprimirAnexoRd() { $('impresion').innerHTML = hojaAnexoRd(); window.print(); }
+function verAnexoRd() {
+  const w = window.open('', '_blank');
+  if (!w) { toast('El navegador bloqueó la ventana. Usá Imprimir directamente.', true); return; }
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Anexo I SENASA ' + esc(nombreMes(S.mes)) + '</title><base href="' + location.origin + '/"><link rel="stylesheet" href="' + location.origin + '/ddjj.css?v=' + Date.now() + '"></head><body class="vista">' +
+    '<div class="vista-bar">Así sale impreso el Anexo I de ' + esc(nombreMes(S.mes)) + '.</div>' + hojaAnexoRd() + '</body></html>');
+  w.document.close();
 }
