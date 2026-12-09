@@ -2879,7 +2879,7 @@
       + 'EJEMPLOS DE ÓRDENES DE PRODUCCIÓN RECIENTES (solo para el vocabulario de cortes y presentaciones; en los pedidos el texto NO lleva el cliente entre comillas)\n' + ejemplos.join('\n\n');
   }
   function leerImagen(file) {
-    var cli = file && file._cli, conCli = function (j) { if (cli && j && j.pedidos) j.pedidos.forEach(function (q) { q.cliente = cli; }); return j; };
+    var cli = file && file._cli, sur = file && file._sur, conCli = function (j) { if (j && j.pedidos) j.pedidos.forEach(function (q) { if (cli) q.cliente = cli; if (sur) q._sur = true; }); return j; };
     if (window.__mock && window.__mock.ia) return Promise.resolve(window.__mock.ia(file.name)).then(conCli);
     return achicar(file).then(function (b64) {
       return pedirIA([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: 'Leé los pedidos de esta imagen y cargalos.' + (cli ? ' Todo lo de esta imagen es de un solo cliente: ' + cli + ' (la imagen no dice el nombre).' : '') }]);
@@ -3025,13 +3025,14 @@
     asentarEdicion();
     leidos.forEach(function (x) {
       (x.j.pedidos || []).forEach(function (p) {
-        nuevos.push({ k: uid(), cliente: p.cliente || '', entrega: ctx.dia || (/^\d{4}-\d{2}-\d{2}$/.test(p.entrega || '') ? p.entrega : ctx.porDefecto), medias: +p.medias || '', peso: p.peso || '', frio: frioDe(p.frio), nota: p.nota || '', origen: x.origen, foto: x.nombre,
+        nuevos.push({ k: uid(), _sur: !!p._sur, cliente: p.cliente || '', entrega: ctx.dia || (/^\d{4}-\d{2}-\d{2}$/.test(p.entrega || '') ? p.entrega : ctx.porDefecto), medias: +p.medias || '', peso: p.peso || '', frio: frioDe(p.frio), nota: p.nota || '', origen: x.origen, foto: x.nombre,
           dudas: (p.dudas || []).filter(Boolean), precioMedias: +p.precioMedias > 0 ? +p.precioMedias : '', ivaMedias: +p.precioMedias > 0 && /^(iva|final)$/.test(p.ivaMedias || '') ? p.ivaMedias : '',
           cortes: (p.cortes || []).map(function (c) { var pr = +c.precio > 0 ? +c.precio : ''; return { corte: rubroBien(c.corte, c.texto), texto: c.texto || '', orden: c.orden !== false, precio: pr, iva: pr && /^(iva|final)$/.test(c.iva || '') ? c.iva : '' }; }) });
       });
       if (x.j.planilla && x.j.planilla.length) planillas.push(x.j.planilla);
     });
-    if (ctx.sur) nuevos.forEach(function (q) { q.cortes = (q.cortes || []).map(function (c) { if (c.texto) c.texto = textoSur(c); return c; }); });
+    // Sur: con el botón, con la casilla de la foto, o si el cliente se escribió con "(SUR)" (Renzo, 09/12/2026).
+    nuevos.forEach(function (q) { if (!(ctx.sur || q._sur || /\(\s*SUR\s*\)/i.test(q.cliente || ''))) return; delete q._sur; q.cortes = (q.cortes || []).map(function (c) { if (c.texto && !/\bSUR\b/.test(c.texto)) c.texto = textoSur(c); return c; }); });
     if (ctx.vendedor) nuevos.forEach(function (q) { q.vendedor = ctx.vendedor.email; q.vendedorNombre = ctx.vendedor.nombre; q.origen = 'vendedor'; });
     nuevos = nuevos.filter(function (q) {
       var prev = (S.pedidos || []).filter(function (x) { return x.entrega === q.entrega && norm(x.cliente) === norm(q.cliente) && norm(q.cliente); });
@@ -3145,13 +3146,14 @@
     ov.className = 'rec-ov';
     ov.innerHTML = '<div class="rec-caja"><p class="rec-tit">Recortá la foto' + (total > 1 ? ' ' + num + ' de ' + total : '') + '<span class="small"> · arrastrá el recuadro o sus esquinas</span></p>'
       + '<label class="rec-cli"><span>Cliente</span><input type="text" class="rec-cli-in" placeholder="Si la foto no lo dice (ej.: ALTO VERDE)" autocomplete="off"></label>'
+      + '<label class="rec-sur"><input type="checkbox" class="rec-sur-in"' + (S.cargaSur ? ' checked' : '') + '> ❄ Son cortes del sur</label>'
       + '<div class="rec-zona"><img class="rec-img" alt="Foto a recortar"><div class="rec-sel"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>'
       + '<div class="acciones rec-acc"><button class="btn pri" data-r="ok">✓ Usar recortada</button><button class="btn" data-r="entera">Usar entera</button><button class="btn lnk" data-r="no">Cancelar</button></div></div>';
     document.body.appendChild(ov);
     var img = ov.querySelector('.rec-img'), sel = ov.querySelector('.rec-sel'), r = { x: 0, y: 0, w: 0, h: 0 }, W = 0, H = 0;
     var pinta = function () { sel.style.left = r.x + 'px'; sel.style.top = r.y + 'px'; sel.style.width = r.w + 'px'; sel.style.height = r.h + 'px'; };
     // Cliente escrito arriba (pedido de Renzo, 03/12/2026): cuando la foto no dice el nombre, todos sus pedidos van a ese cliente.
-    var cerrar = function (res) { var cl = String((ov.querySelector('.rec-cli-in') || {}).value || '').trim().toUpperCase(); if (res && cl) { try { res._cli = cl; } catch (er) {} } URL.revokeObjectURL(url); ov.remove(); document.removeEventListener('keydown', tecla); fin(res); };
+    var cerrar = function (res) { var cl = String((ov.querySelector('.rec-cli-in') || {}).value || '').trim().toUpperCase(); if (res && cl) { try { res._cli = cl; } catch (er) {} } var su = (ov.querySelector('.rec-sur-in') || {}).checked; if (res && su) { try { res._sur = true; } catch (er) {} } URL.revokeObjectURL(url); ov.remove(); document.removeEventListener('keydown', tecla); fin(res); };
     var tecla = function (e) { if (e.key === 'Escape') cerrar(null); else if (e.key === 'Enter') { e.preventDefault(); ov.querySelector('[data-r="ok"]').click(); } };   // Enter en el casillero del cliente también usa la recortada
     document.addEventListener('keydown', tecla);
     img.onload = function () {

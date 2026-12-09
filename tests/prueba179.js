@@ -11,6 +11,6 @@ await p.evaluate(async()=>{const c=document.createElement('canvas');c.width=800;
  const i=document.getElementById('fotos');i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));});
 await p.waitForSelector('.rec-ov');await p.waitForTimeout(200);
 await p.screenshot({path:'/home/claude/sp/rec'+w+'.png'});
-await p.fill('.rec-cli-in','alto verde');await p.click('.rec-ov [data-r="ok"]');await p.clock.runFor(2000);await p.waitForTimeout(500);
+await p.fill('.rec-cli-in','alto verde');await p.check('.rec-sur-in');await p.click('.rec-ov [data-r="ok"]');await p.clock.runFor(2000);await p.waitForTimeout(500);
 console.log(w,'pedidos:',await p.evaluate(()=>Object.values(window.__mock.data.pedidos).map(x=>x.cliente+': '+x.cortes.map(c=>c.texto).join(', ')).join(' | ')),'errores:',errs);await p.close();}
 await b.close();})();
