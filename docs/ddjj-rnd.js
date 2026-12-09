@@ -113,7 +113,15 @@ function planillaRd(f) {
   const ingreso = Object.values(ingSis).map(r => ({ art: r.art, n: r.n + (ter[r.art] ? ' (DE TERCEROS: ' + ter[r.art] + ')' : ''), nom: r.n, obs: ter[r.art] ? 'De terceros (' + ter[r.art].replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase()) + ')' : 'Propia', kgSis: r.kg, kg: oi[r.art] !== undefined ? oi[r.art] : r.kg, aj: oi[r.art] !== undefined }))
     .filter(r => r.kg !== null && r.kg !== '').sort((a, b) => b.kg - a.kg);
   const totIng = r2(ingreso.reduce((a, r) => a + (Number(r.kg) || 0), 0));
-  return { c, filas, tot, lote, x, ingreso, totIng };
+  /* agrupado como el Anexo I de SENASA (Sabi 09/12): un renglón por fila de SENASA y origen (propia / Don Pedro); lo que no tiene fila queda con su nombre */
+  const ag = {};
+  for (const r of ingreso) {
+    const k = filaAnexo(r.nom), cl = (k || 'x:' + r.nom) + '|' + r.obs;
+    const g = ag[cl] = ag[cl] || { k, n: k ? ANEXO_FILAS.find(z => z[0] === k)[1].toUpperCase() : r.nom, obs: r.obs, kg: 0, arts: [], ord: k ? ANEXO_FILAS.findIndex(z => z[0] === k) : 99 };
+    g.kg = r2(g.kg + (Number(r.kg) || 0)); g.arts.push(r);
+  }
+  const ingAgr = Object.values(ag).sort((a, b) => a.ord - b.ord || (a.obs === 'Propia' ? 0 : 1) - (b.obs === 'Propia' ? 0 : 1) || a.n.localeCompare(b.n));
+  return { c, filas, tot, lote, x, ingreso, totIng, ingAgr };
 }
 function editarIngRd(art) {
   const P = planillaRd(S.fechaRd), r = P.ingreso.find(z => z.art === art) || {};
@@ -151,9 +159,9 @@ function renderRd() {
   }
   h += '<section><h2>Ingreso de materia prima</h2>';
   if (!P.ingreso.length) h += '<p class="muted">El sistema no tiene ingresos de materia prima al rendering este día' + (S.sis && S.sis.mi && S.sis.mi.length ? '' : ' (o todavía no llegaron: se traen con "Traer datos nuevos")') + '.</p>';
-  else h += '<p class="sub">Tocá un peso para corregirlo.</p><div class="tw"><table class="planilla dj-tab"><thead><tr><th>Materia prima</th><th class="num">Kilogramos</th></tr></thead><tbody>' +
-    P.ingreso.map(r => '<tr><td>' + esc(r.n) + '</td><td class="ed num' + (r.aj ? ' aj' : '') + '" onclick="editarIngRd(' + r.art + ')">' + fmt2(r.kg) + (r.aj ? '<small class="dj-sis">' + fmt2(r.kgSis) + '</small>' : '') + '</td></tr>').join('') +
-    '<tr class="tot"><td>Total ingresado</td><td class="num">' + fmt2(P.totIng) + ' kg</td></tr></tbody></table></div>';
+  else h += '<p class="sub">Agrupado como el Anexo I de SENASA. Abajo de cada renglón están los artículos del sistema: tocá uno para corregir su peso.</p><div class="tw"><table class="planilla dj-tab"><thead><tr><th>Materia prima</th><th class="num">Kilogramos</th><th>Observaciones</th></tr></thead><tbody>' +
+    P.ingAgr.map(g => '<tr><td><b>' + esc(g.n) + '</b><div style="font-size:12.5px;margin-top:3px">' + g.arts.map(r => '<a href="#" class="' + (r.aj ? 'aj' : '') + '" onclick="editarIngRd(' + r.art + ');return false">' + esc(r.nom) + ' ' + fmt2(r.kg) + (r.aj ? ' (sistema ' + fmt2(r.kgSis) + ')' : '') + '</a>').join(' · ') + '</div></td><td class="num">' + fmt2(g.kg) + '</td><td>' + esc(g.obs) + '</td></tr>').join('') +
+    '<tr class="tot"><td>Total ingresado</td><td class="num">' + fmt2(P.totIng) + ' kg</td><td></td></tr></tbody></table></div>';
   h += '</section>';
   h += '<section><h2>Producción de rendering</h2><p class="sub">Tocá un número o un texto para corregirlo. Tocá el nombre del producto para ver de qué artículos del sistema sale y mandar alguno a otro renglón.</p>';
   h += '<div class="tw"><table class="planilla dj-tab"><thead><tr><th>Nombre del producto</th><th>Marca</th><th class="num">Total de kg producidos</th><th>Observaciones / destino</th><th></th></tr></thead><tbody>';
@@ -289,7 +297,7 @@ function hojaRd(f) {
     '<div class="h3-leg">La presente planilla reviste el carácter de <b>Declaración Jurada</b> y está sujeta al Artículo 293 Primera Parte del Código Penal.</div>' +
     '<div class="h3-f"><span><b>Fecha:</b> ' + f.slice(8, 10) + '.' + f.slice(5, 7) + '.' + f.slice(0, 4) + '</span><span><b>N.º de Lote:</b> ' + esc(P.lote) + '</span></div>';
   if (conIng) h += '<div class="h3-sec">1. Ingreso de materia prima</div><table class="h3-tab h3-ing">' + COLS + '<tr class="th"><td colspan="2">MATERIA PRIMA</td><td>KILOGRAMOS</td><td>OBSERVACIONES</td></tr>' +
-    P.ingreso.map(r => '<tr class="fi"><td colspan="2" class="l">' + esc(r.nom) + '</td><td class="r" style="text-align:center">' + kg(r.kg) + '</td><td>' + esc(r.obs) + '</td></tr>').join('') +
+    P.ingAgr.map(r => '<tr class="fi"><td colspan="2" class="l">' + esc(r.n) + '</td><td class="r" style="text-align:center">' + kg(r.kg) + '</td><td>' + esc(r.obs) + '</td></tr>').join('') +
     '<tr class="tt"><td colspan="2">TOTAL INGRESADO</td><td class="r" style="text-align:center">' + kg(P.totIng) + ' kg</td><td></td></tr></table>' +
     '<div class="h3-sec">2. Producción</div>';
   h += '<table class="h3-tab' + (conIng ? ' h3-prod' : '') + '">' + COLS +
@@ -336,8 +344,8 @@ function excelHojaDJ(o) {
     if (conIng) {
       const i0 = 11; h.op.altos[i0] = 24;
       h.set('B' + i0, 'INGRESO DE MATERIA PRIMA', cab).set('C' + i0, null, cab).set('D' + i0, 'KILOGRAMOS', cab).set('E' + i0, 'OBSERVACIONES', cab).merge('B' + i0 + ':C' + i0);
-      P.ingreso.forEach((r, k) => { const fi = i0 + 1 + k; h.op.altos[fi] = 20; h.set('B' + fi, r.nom || r.n, cel).set('C' + fi, null, cel).merge('B' + fi + ':C' + fi).set('D' + fi, Number(r.kg), Object.assign({ h: 'center', fmt: '#,##0.00' }, cel)).set('E' + fi, r.obs || '', Object.assign({ h: 'center' }, cel)); });
-      const fz = i0 + 1 + P.ingreso.length; h.op.altos[fz] = 22;
+      P.ingAgr.forEach((r, k) => { const fi = i0 + 1 + k; h.op.altos[fi] = 20; h.set('B' + fi, r.n, cel).set('C' + fi, null, cel).merge('B' + fi + ':C' + fi).set('D' + fi, Number(r.kg), Object.assign({ h: 'center', fmt: '#,##0.00' }, cel)).set('E' + fi, r.obs || '', Object.assign({ h: 'center' }, cel)); });
+      const fz = i0 + 1 + P.ingAgr.length; h.op.altos[fz] = 22;
       h.set('B' + fz, 'TOTAL INGRESADO', Object.assign({ b: 1 }, cel)).set('C' + fz, null, cel).merge('B' + fz + ':C' + fz).set('D' + fz, { f: 'SUM(D' + (i0 + 1) + ':D' + (fz - 1) + ')', v: P.totIng }, Object.assign({ b: 1, h: 'center', fmt: '#,##0.00' }, cel)).set('E' + fz, null, cel);
       p0 = fz + 2; h.op.altos[p0] = 36;
     }
