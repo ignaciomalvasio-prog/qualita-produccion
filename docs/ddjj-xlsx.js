@@ -172,7 +172,7 @@ function libroDJ(dias) {
     hp.set('E' + rT, { f: 'SUM(E' + ini + ':E' + fin + ')', v: P.tot.exp }, et('center', { fmt: '0.00' }));
     hp.set('F' + rT, { f: 'SUM(F' + ini + ':F' + fin + ')', v: P.tot.cons }, et('center', { fmt: '0.00' }));
     hp.estilo('G' + rT, et('center')).estilo('H' + rT, et('center')).merge('G' + rT + ':H' + rT);
-    const obs = ' Observaciones:  ' + (P.obs || '');
+    const obs = ' Observaciones:  ' + String(P.obs || '').replace(/^\s*Observaciones:\s*/i, '');   // el texto ya puede traer "Observaciones:" (no repetirlo, Sabi 10/12)
     hp.op.altos[rO] = Math.max(36, Math.ceil(obs.length / 150) * 20 + 8);
     hp.set('B' + rO, obs, et('left', { v: 'top', wrap: 1, bd: { l: M, r: M, t: M, b: M } }));
     ['C', 'D', 'E', 'F', 'G', 'H'].forEach(c => hp.estilo(c + rO, et('left', { bd: { l: M, r: M, t: M, b: M } })));
