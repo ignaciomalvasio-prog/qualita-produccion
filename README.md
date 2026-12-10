@@ -539,3 +539,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (09/12/2026) Cortes de sur también: casilla "❄ Son cortes del sur" al recortar la foto, y si el cliente se escribe con "(SUR)".
 - Centro de desposte › DDJJ desposte (Sabi 10/12): en el Excel (hoja PROD) "Observaciones:" salía dos veces; ahora una sola. Prueba: tests/prueba906.js.
 - (10/12/2026) Túnel: pulmón toma solo el código 612.
+- (10/12/2026) Cortes de sur: CINTA DE LOMO SUR (COD 297).

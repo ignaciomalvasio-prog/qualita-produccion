@@ -2968,7 +2968,7 @@
      rotulado SUR. Los códigos de cada corte se agregan en SUR_COD cuando Renzo los pase. */
   // Cortes del sur con su nombre y código (pasados por Renzo, 26/11/2026). Los que no están acá van "ROTULADO SUR".
   var SUR = [[/^PECHO/, 'PECHO SUR', '305'], [/^CARRE/, 'CARRE SUR', '307'], [/^BONDIOLA/, 'BONDIOLA SUR', '109'], [/^MATAMBRE/, 'MATAMBRE SUR', '240'],
-    [/^RECORTE/, 'RECORTE 80/20 SUR', '372'], [/^CHURRASCO$/, 'CHURRASCO SUR', '248']];
+    [/^RECORTE/, 'RECORTE 80/20 SUR', '372'], [/^CHURRASCO$/, 'CHURRASCO SUR', '248'], [/^CINTA/, 'CINTA DE LOMO SUR', '297']];
   function textoSur(c) {
     var t = String(c.texto || '').trim(), s = SUR.filter(function (x) { return x[0].test(norm(c.corte || '')); })[0];
     if (!s) return t.replace(/\s*ROTULADO SUR\b/i, '').trim() + ' ROTULADO SUR';
