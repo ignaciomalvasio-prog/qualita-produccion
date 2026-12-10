@@ -538,3 +538,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › DDJJ Rendering (Sabi 09/12): el ingreso de materia prima de cada día se agrupa como el Anexo I de SENASA (un renglón por fila de SENASA y por origen, propio / Don Pedro; P.ingAgr), en pantalla (con los artículos abajo para corregir pesos), hoja impresa y Excel; mismo formato de planilla. Prueba: tests/prueba918.js.
 - (09/12/2026) Cortes de sur también: casilla "❄ Son cortes del sur" al recortar la foto, y si el cliente se escribe con "(SUR)".
 - Centro de desposte › DDJJ desposte (Sabi 10/12): en el Excel (hoja PROD) "Observaciones:" salía dos veces; ahora una sola. Prueba: tests/prueba906.js.
+- (10/12/2026) Túnel: pulmón toma solo el código 612.
