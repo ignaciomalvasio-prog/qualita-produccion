@@ -5469,7 +5469,14 @@
       if (a === 'q-todos') { var nv = S.prop.length; S.prop = S.prop.filter(function (x) { return x.editaId || !pedidoVacio2(x); }); if (S.prop.length < nv) avisar('Descarté ' + (nv - S.prop.length) + (nv - S.prop.length === 1 ? ' pedido vacío' : ' pedidos vacíos') + ' (sin medias ni cantidades).', 5000); }
       var cuales = a === 'q-todos' ? S.prop.filter(function (x) { return !x.editaId; }) : [S.prop[+D.q]];
       S.msg.fotos = 'Guardando…'; pintarMsg('fotos');
-      guardarVarios(cuales, false).then(function () { S.msg.fotos = S.prop.some(function (x) { return x.error; }) ? '!Quedaron pedidos sin guardar: revisalos.' : 'Guardado.'; renderPedidos(); });
+      // Al guardar cambios de un pedido la pantalla queda en ese pedido (abierto), no vuelve arriba (pedido de Renzo, 10/12/2026).
+      var edId = a === 'q-guardar' && cuales[0] && cuales[0].editaId, yAnt = window.scrollY;
+      guardarVarios(cuales, false).then(function (ok) {
+        S.msg.fotos = S.prop.some(function (x) { return x.error; }) ? '!Quedaron pedidos sin guardar: revisalos.' : 'Guardado.';
+        if (edId && ok.length) { S.abierto = {}; S.abierto[edId] = true; }
+        renderPedidos();
+        if (edId) { var cb = document.querySelector('[data-act="ped-abrir"][data-id="' + edId + '"]'), tp = cb && cb.closest('.ped'); if (tp && tp.scrollIntoView) tp.scrollIntoView({ block: 'center' }); else window.scrollTo(0, yAnt); }
+      });
     }
 
     // pedidos: listado
