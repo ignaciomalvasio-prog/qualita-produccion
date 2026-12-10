@@ -2408,6 +2408,14 @@
     var hn = horaEnNota(c.nota); if (hn) { c.hora = hn; c.nota = ''; }
     return c;
   }
+  /* Nota del camión (pedido de Renzo, 10/12/2026: "carga primero por ciclo 3"): franja amarilla debajo del título del camión,
+     en Pedidos y Logística. Se pone desde ⋯ → "📝 Nota del camión" y se cambia tocándola (se guarda al salir o con Enter). */
+  function camNotaHTML(c) {
+    if (!c) return '';
+    if (S.editor && !S.solo && (c.nota || S.notaCam === c.id)) return '<div class="cam-nota-band"><span aria-hidden="true">📝</span><input type="text" class="cam-nota-in" data-nota-cam="' + esc(c.id) + '" value="' + esc(c.nota || '') + '" placeholder="Nota del camión (ej.: carga primero por Ciclo 3)" aria-label="Nota del camión ' + esc(nomCam(c)) + '"></div>' + (c.nota ? '<div class="cam-nota-band solo-print"><span aria-hidden="true">📝</span> ' + esc(c.nota) + '</div>' : '');
+    return c.nota ? '<div class="cam-nota-band"><span aria-hidden="true">📝</span> ' + esc(c.nota) + '</div>' : '';
+  }
+  function camNotaBtn(id) { return '<button class="btn sm" data-act="nota-cam-abrir" data-id="' + esc(id) + '">📝 Nota del camión</button>'; }
   function nombreCamion(f, id) { var c = camionesDe(f).filter(function (x) { return x.id === id; })[0]; return c ? nomCam(c) : ''; }
   function publicarLog(f, camiones) {
     if (!f) return Promise.resolve();
@@ -3753,7 +3761,7 @@
   function pedidosAgrupadosHTML(f, lista, m) {
     var cams = camionesDe(f), hay = {}; cams.forEach(function (c) { hay[c.id] = c; });
     if (!cams.length) return '<div class="peds">' + ultimosArriba(lista).map(function (p) { return pedidoHTML(p, m); }).join('') + '</div>';
-    var grupo = function (tit, extra, l, cls, camId, tot) { return '<div class="grupo-cam' + (cls ? ' ' + cls : '') + '" data-gcam="' + esc(camId || '') + '"><h3 class="grupo-tit">' + tit + ' <span class="small muted">' + esc(extra) + '</span>' + (tot || '') + (camId && S.editor && !S.solo ? '<span class="pcam-acc">' + menuHTML('pcam-' + camId, '⋯', '<button class="btn sm" data-act="ver-carga" data-src="ped" data-id="' + esc(camId) + '">📦 Ver carga</button>' + '<button class="btn sm" data-act="pcam-editar" data-id="' + esc(camId) + '">Editar camión</button>' + '<button class="btn sm" data-act="sur-cam" data-id="' + esc(camId) + '">❄ Pasar todo a cortes de sur</button>' + camDiaSelHTML(camId) + botonBorrar('pcam-borrar', camId, 'Borrar camión'), 'Opciones del camión') + '</span>' : '') + '</h3>' + (camId && S.pec === camId ? pcamEdHTML() : '') + '<div class="peds">' + l.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div></div>'; };
+    var grupo = function (tit, extra, l, cls, camId, tot) { return '<div class="grupo-cam' + (cls ? ' ' + cls : '') + '" data-gcam="' + esc(camId || '') + '"><h3 class="grupo-tit">' + tit + ' <span class="small muted">' + esc(extra) + '</span>' + (tot || '') + (camId && S.editor && !S.solo ? '<span class="pcam-acc">' + menuHTML('pcam-' + camId, '⋯', '<button class="btn sm" data-act="ver-carga" data-src="ped" data-id="' + esc(camId) + '">📦 Ver carga</button>' + '<button class="btn sm" data-act="pcam-editar" data-id="' + esc(camId) + '">Editar camión</button>' + camNotaBtn(camId) + '<button class="btn sm" data-act="sur-cam" data-id="' + esc(camId) + '">❄ Pasar todo a cortes de sur</button>' + camDiaSelHTML(camId) + botonBorrar('pcam-borrar', camId, 'Borrar camión'), 'Opciones del camión') + '</span>' : '') + '</h3>' + (camId && S.pec !== camId ? camNotaHTML(camionesDe(S.pd).filter(function (x) { return x.id === camId; })[0]) : '') + (camId && S.pec === camId ? pcamEdHTML() : '') + '<div class="peds">' + l.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div></div>'; };
     var h = '<p class="cam-cuenta">🚚 <b>' + cams.length + '</b> ' + (cams.length === 1 ? 'camión' : 'camiones') + '</p>', sin = ultimosArriba(lista.filter(function (p) { return !(p.camion && hay[p.camion]); }));
     if (sin.length) h += grupo('Sin camión', resumenLog(sin), sin, 'sin-cam', '');
     cams.forEach(function (c, kc) {
@@ -4205,11 +4213,10 @@
       var car = cargaDe(peds, cam.id), ct = capTxt(cam, car), pasa = +cam.kg > 0 && car > +cam.kg;
       h += '<section class="cam' + (pasa ? ' pasa' : '') + '" data-cam="' + esc(cam.id) + '"><header class="cam-cab">'
         + '<span class="cam-n" title="Camión ' + (k + 1) + ' de ' + cams.length + '">' + (k + 1) + '</span><h2>' + esc(nomCam(cam)) + '</h2>' + (S.editor && !S.solo && !ed ? (cam.hora || S.horaAbierta === cam.id ? '<input type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" autocomplete="off" data-h24="1" class="cam-hora cam-hora-in" data-hora-cam="' + esc(cam.id) + '" value="' + esc(cam.hora || '') + '" aria-label="Horario de salida de ' + esc(nomCam(cam)) + '" title="Tocá para cambiar el horario">' + (cam.hora ? '<span class="cam-hora solo-print">' + esc(cam.hora) + ' hs</span>' : '') : '<button class="btn sm cam-hora-mas" data-act="hora-abrir" data-id="' + esc(cam.id) + '">+ Horario</button>') : cam.hora ? '<span class="cam-hora">' + esc(cam.hora) + ' hs</span>' : '')
-        + (cam.nota && !ed ? '<span class="cam-nota">' + esc(cam.nota) + '</span>' : '')
         + (!ed ? '<span class="log-acc">' + menuHTML('cam-' + cam.id, '⋯', (S.editor && cams.length > 1 ? '<button class="btn sm" data-act="camion-subir" data-id="' + esc(cam.id) + '"' + (k === 0 ? ' disabled' : '') + '>↑ Subir el camión</button><button class="btn sm" data-act="camion-bajar" data-id="' + esc(cam.id) + '"' + (k === cams.length - 1 ? ' disabled' : '') + '>↓ Bajar el camión</button>' : '') + '<button class="btn sm" data-act="ver-carga" data-src="log" data-f="' + esc(f) + '" data-id="' + esc(cam.id) + '">📦 Ver carga</button>' + '<button class="btn sm" data-act="cam-imprimir" data-id="' + esc(cam.id) + '">Imprimir este camión</button>'
           // Mandar un solo camión por WhatsApp (pedido de Renzo, 12/11/2026).
           + '<button class="btn sm" data-act="cam-pdf" data-f="' + esc(f) + '" data-id="' + esc(cam.id) + '">📄 Mandar este camión por WhatsApp (PDF)</button>'
-          + (S.editor ? '<button class="btn sm" data-act="cam-editar" data-id="' + esc(cam.id) + '">Editar camión</button>' + botonBorrar('cam-borrar', cam.id, 'Borrar camión') : ''), 'Opciones del camión ' + nomCam(cam)) + '</span>' : '') + '</header>';
+          + (S.editor ? '<button class="btn sm" data-act="cam-editar" data-id="' + esc(cam.id) + '">Editar camión</button>' + camNotaBtn(cam.id) + botonBorrar('cam-borrar', cam.id, 'Borrar camión') : ''), 'Opciones del camión ' + nomCam(cam)) + '</span>' : '') + '</header>' + (!ed ? camNotaHTML(cam) : '');
       var tMed = 0, tCaj = 0;
       suyos.forEach(function (p) { tMed += +p.medias || 0; (p.cortes || []).forEach(function (c) { var mc = String(c.texto || '').match(/^\s*([\d.,½]+)\s*(?:CAJAS?|CJS?|C)\b/i); if (mc) tCaj += numero(mc[1].replace('½', '.5')); }); });
       h += '<div class="cam-datos"><div class="cam-res"><b>' + suyos.length + '</b><span>' + (suyos.length === 1 ? 'pedido' : 'pedidos') + '</span></div>'
@@ -5517,6 +5524,7 @@
       var lv = D.ped ? document.querySelector('#view-logistica .log-ped[data-lp="' + D.ped + '"]') : document.querySelector('#view-logistica section.cam[data-cam="' + D.cam + '"]');
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
+    else if (a === 'nota-cam-abrir') { S.menu = null; cerrarMenus(); S.notaCam = D.id; render(); var na = document.querySelector('input[data-nota-cam="' + D.id + '"]'); if (na) { na.focus(); if (na.scrollIntoView) na.scrollIntoView({ block: 'nearest' }); } }
     else if (a === 'hora-abrir') { S.horaAbierta = D.id; render(); var ha = document.querySelector('input[data-hora-cam="' + D.id + '"]'); if (ha) ha.focus(); }
     else if (a === 'cam-sheet') { S.camSheetAbierto = !S.camSheetAbierto; S.camSheetErr = ''; renderCamara(); var cu = $('cam-sheet-url'); if (cu) cu.focus(); }
     else if (a === 'cam-sheet-copiar') { fetch('camara-sheet.txt', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { return navigator.clipboard.writeText(t); }).then(function () { S.camCopiado = true; renderCamara(); }, function () { window.open('camara-sheet.txt', '_blank'); }); }
@@ -5753,6 +5761,14 @@
     if (!c || v === (c.hora || '')) { if (!v) setTimeout(render, 0); return; }
     cambiarCamion(f, idh, c.nombre, c.nota, c.kg, null, v).then(function () { avisar(v ? nomCam(c) + ': sale a las ' + v + ' hs.' : nomCam(c) + ': sin horario.', 2500); render(); }, function () { avisar('!No se pudo guardar el horario. Revisá la conexión.', 6000); render(); });
   });
+  document.addEventListener('focusout', function (e) {
+    var t = e.target; if (!t || !t.dataset || !t.dataset.notaCam) return;
+    var idn = t.dataset.notaCam, f = S.tab === 'logistica' ? S.fl : S.pd, c = camionesDe(f).filter(function (x) { return x.id === idn; })[0], v = String(t.value || '').trim();
+    if (S.notaCam === idn) S.notaCam = null;
+    if (!c || v === (c.nota || '')) { if (!v) setTimeout(render, 0); return; }
+    cambiarCamion(f, idn, c.nombre, v, c.kg, null, null).then(function () { avisar(v ? nomCam(c) + ': nota guardada.' : nomCam(c) + ': sin nota.', 2500); render(); }, function () { avisar('!No se pudo guardar la nota. Revisá la conexión.', 6000); render(); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.notaCam) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.horaCam) { e.preventDefault(); e.target.blur(); } });
   function guardarResHora(t) {
     var idr = t.dataset.hora, f = S.fl, c = camionesDe(f).filter(function (x) { return x.id === idr; })[0], v = t.value || '';
