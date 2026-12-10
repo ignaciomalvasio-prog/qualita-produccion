@@ -542,3 +542,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (10/12/2026) Cortes de sur: CINTA DE LOMO SUR (COD 297).
 - (10/12/2026) Pedidos: al tocar "Guardar cambios" la pantalla queda en ese pedido (abierto), no vuelve arriba.
 - (10/12/2026) Nota del camión: ⋯ → "📝 Nota del camión" (Pedidos y Logística); queda como franja amarilla debajo del título, se cambia tocándola; sale también en el PDF y en el link.
+- (10/12/2026) Orden de producción sin repetidos: lo copiado del día anterior o escrito a mano del mismo cliente (con cantidad, en el mismo corte) se saca cuando está el renglón del pedido; agregar texto a un renglón del pedido no lo desvincula; al lado de cada renglón de pedido el día que sale y "¿REPETIDO?" si un cliente está dos veces; carré no repite "CON SOLOMILLO".

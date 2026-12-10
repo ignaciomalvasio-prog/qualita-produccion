@@ -540,7 +540,7 @@
   function opNueva(f, desde) {
     var ant = desde === 'ant' ? opAnterior(f) : null, o = opVacia(f);
     var emp = prodGuardada(f);
-    if (ant) { o.medias = emp && +emp.medias ? +emp.medias : ant.medias; o.mercado = ant.mercado || 'CONSUMO'; o.cortes = clone(ant.cortes || []).map(function (c) { c.lineas = (c.lineas || []).filter(function (l) { return !l.op; }); return c; }); return o; }
+    if (ant) { o.medias = emp && +emp.medias ? +emp.medias : ant.medias; o.mercado = ant.mercado || 'CONSUMO'; o.cortes = clone(ant.cortes || []).map(function (c) { c.lineas = (c.lineas || []).filter(function (l) { return !l.op && !l.p; }); return c; }); return o; }
     return parsearOrden(opBaseTxt(), o);
   }
   function opTexto(o) { return [diaDe(o.fecha).toUpperCase() + ' ' + fechaCorta(o.fecha), docDeOrden(o)].join('\n\n'); }
@@ -562,7 +562,10 @@
     h += '<div class="acciones hoja-acc">' + (S.editor ? '<button class="btn pri" data-act="p-editar" data-id="op-' + f + '">Editar la orden</button>' : '') + '<button class="btn" data-act="copiar" data-t="op">Copiar como texto</button><button class="btn wa" data-act="wa-pdf">PDF por WhatsApp</button><span class="small muted" id="copiado-op" aria-live="polite"></span></div>';
     h += '<div class="op-lista">' + (o.cortes || []).map(function (c) {
       var ls = c.lineas.length ? c.lineas : [{ t: '' }];
-      return '<div class="op-c"><p><u class="op-corte">' + esc(c.corte || '') + '</u>: ' + opLineaHTML(ls[0].t) + '</p>' + ls.slice(1).map(function (l) { return '<p class="op-sig">' + opLineaHTML(l.t) + '</p>'; }).join('') + '</div>';
+      // Al lado: el día que sale (si viene de un pedido) y "¿REPETIDO?" si el mismo cliente está dos veces en el corte (pedido de Renzo, 10/12/2026).
+      var vistos = {}; ls.forEach(function (l) { var k = cliLinea(l.t); if (k) vistos[k] = (vistos[k] || 0) + 1; });
+      var marca = function (l) { return (l.p && l.op ? saleTagHTML(l) : '') + (cliLinea(l.t) && vistos[cliLinea(l.t)] > 1 && S.editor && !S.solo ? ' <span class="badge rep-tag no-print">¿REPETIDO?</span>' : ''); };
+      return '<div class="op-c"><p><u class="op-corte">' + esc(c.corte || '') + '</u>: ' + opLineaHTML(ls[0].t) + marca(ls[0]) + '</p>' + ls.slice(1).map(function (l) { return '<p class="op-sig">' + opLineaHTML(l.t) + marca(l) + '</p>'; }).join('') + '</div>';
     }).join('') + '</div>';
     h += '<textarea id="txt-op" class="txt" readonly hidden aria-label="Orden en texto">' + esc(opTexto(o)) + '</textarea></div>';
     return h;
@@ -586,8 +589,12 @@
   function textoCarre(corte, texto) {
     var n = norm(corte || ''), t = String(texto || ''); if (!esCarreProd(n)) return t;
     var pal = n === 'CINTA' ? 'CINTA DE LOMO' : n === 'COSTELETAS' ? 'COSTELETA' : n; if (norm(t).indexOf(pal.split(' ')[0]) >= 0) return t;
+    // Si el texto ya dice el resto ("CON SOLOMILLO"), se agrega solo la palabra que falta: no "CARRE CON SOLOMILLO CON SOLOMILLO".
+    var resto = pal.split(' ').slice(1).join(' '); if (resto && norm(t).indexOf(resto) >= 0) pal = pal.split(' ')[0];
     var m = t.match(RE_CANT); return m ? t.slice(0, m[0].length).trim() + ' ' + pal + ' ' + t.slice(m[0].length).trim() : pal + ' ' + t;
   }
+  // Cliente entre comillas de un renglón ("…“SCIAN ASOCIADOS”"), para comparar sin puntos ni S.A./S.R.L.
+  function cliLinea(t) { var m = String(t || '').match(/[“"]([^”"]+)[”"]/); return m ? norm(m[1]).replace(/\b(S\.?\s?A\.?|S\.?\s?R\.?\s?L\.?|SRL|SA)\b/g, ' ').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim() : ''; }
   function insertarLinea(o, corte, texto, pid, ck, frio, entrega) {
     if (esCarreProd(corte)) { texto = textoCarre(corte, texto).replace(/\s+/g, ' ').trim(); corte = 'CARRE SIN SOLOMILLO'; }
     var c = corteDe(o, corte);
@@ -677,7 +684,10 @@
     if (mover.length) { Promise.all(mover.map(function (p) { return revincularProduccion(p, p); })).then(opSyncLuego, function () {}); return; }
     (S.pedidos || []).forEach(function (p) {
       if (!p.entrega) return;
-      cortesDe(p).forEach(function (c) { var dia = c.texto && c.op; if (!dia || dia < h) return; quiero[p.id + '|' + c.k] = { dia: dia, corte: opLineaDe(c), t: String(textoProd(p, c)).toUpperCase().replace(/\s+/g, ' ').trim(), p: p.id, ck: c.k }; });
+      cortesDe(p).forEach(function (c) { var dia = c.texto && c.op; if (!dia || dia < h) return; var co = opLineaDe(c), tq = String(textoProd(p, c)).toUpperCase().replace(/\s+/g, ' ').trim();
+        // Igual que al insertar: lo de carré va a CARRE SIN SOLOMILLO (si no, en cada pasada se sacaba y se volvía a poner).
+        if (esCarreProd(co)) { tq = textoCarre(co, tq).replace(/\s+/g, ' ').trim(); co = 'CARRE SIN SOLOMILLO'; }
+        quiero[p.id + '|' + c.k] = { dia: dia, corte: co, t: tq, p: p.id, ck: c.k }; });
     });
     var doc = function (f) { var id = 'op-' + f; if (docs[id]) return docs[id]; var o = prodGuardada(id); if (o) return (docs[id] = clone(o));
       var ant = opAnterior(f), d = opNueva(f, ant ? 'ant' : ''); if (ant) d.copiadaDe = ant.id.slice(3); d.estado = 'borrador'; S.opAuto = S.opAuto || {}; S.opAuto[f] = true; return (docs[id] = d); };
@@ -689,6 +699,9 @@
         if (!l.op) return; var k = l.p + '|' + l.ck, q = quiero[k];
         if (!q || q.dia !== o.id.slice(3) || norm(c.corte) !== q.corte) { var d = doc(o.id.slice(3)); d.cortes.forEach(function (cc) { cc.lineas = cc.lineas.filter(function (x) { return !(x.op && x.p === l.p && x.ck === l.ck); }); }); d.cortes = d.cortes.filter(function (cc) { return cc.lineas.length || (prodGuardada(o.id).cortes || []).some(function (z) { return z.corte === cc.corte && z.lineas.some(function (y) { return !y.op; }); }); }); cambio[o.id] = 1; return; }
         hay[k] = 1;
+        // Lo que ya estaba repetido: renglón suelto con cantidad, del mismo cliente y en el mismo corte que el del pedido → se saca.
+        var cl = cliLinea(l.t);
+        if (cl && c.lineas.some(function (x) { return !x.op && !x.p && cliLinea(x.t) === cl && RE_CANT.test(x.t); })) { var d4 = doc(o.id.slice(3)); d4.cortes.forEach(function (cc) { if (norm(cc.corte) === norm(c.corte)) cc.lineas = cc.lineas.filter(function (x) { return x.op || x.p || cliLinea(x.t) !== cl || !RE_CANT.test(x.t); }); }); cambio[o.id] = 1; }
         if (norm(l.ot || '') !== norm(q.t) && norm(l.t) === norm(l.ot || '')) { var d2 = doc(o.id.slice(3)); d2.cortes.forEach(function (cc) { cc.lineas.forEach(function (x) { if (x.op && x.p === l.p && x.ck === l.ck) { x.t = q.t; x.ot = q.t; } }); }); cambio[o.id] = 1; }
         else if (norm(l.ot || '') !== norm(q.t)) { var d3 = doc(o.id.slice(3)); d3.cortes.forEach(function (cc) { cc.lineas.forEach(function (x) { if (x.op && x.p === l.p && x.ck === l.ck) x.ot = q.t; }); }); cambio[o.id] = 1; }
       }); });
@@ -698,6 +711,10 @@
       if (hay[k]) return; var q = quiero[k], g = prodGuardada('op-' + q.dia);
       if (g && g.opNo && g.opNo[k]) return;
       var d = doc(q.dia); if (d.opNo && d.opNo[k]) return;
+      /* Renglón repetido (pedido de Renzo, 10/12/2026): si en ese corte ya hay un renglón suelto (copiado del día anterior o escrito a mano)
+         del mismo cliente, es lo mismo que se está pidiendo: se saca y queda solo el del pedido. */
+      var cq = cliLinea(q.t);
+      if (cq) d.cortes.forEach(function (cc) { if (norm(cc.corte) !== norm(q.corte)) return; cc.lineas = cc.lineas.filter(function (x) { return x.op || x.p || cliLinea(x.t) !== cq || !RE_CANT.test(x.t); }); });
       insertarLinea(d, q.corte, q.t, q.p, q.ck);
       d.cortes.forEach(function (cc) { cc.lineas.forEach(function (x) { if (x.p === q.p && x.ck === q.ck && !x.op) { x.op = 1; x.ot = q.t; } }); });
       cambio['op-' + q.dia] = 1;
@@ -952,7 +969,7 @@
           r.push({ t: t, b: !!p.closest('b,strong,h3,.op-corte,.badge'), u: !!p.closest('u'), azul: !!p.closest('.op-cli,.h-cli'), gris: !!p.closest('.muted,.op-resto,.hoja-tot span') });
           return;
         }
-        if (nd.nodeType !== 1 || /^(BUTTON|SELECT|TEXTAREA|SCRIPT)$/.test(nd.tagName) || nd.hidden || nd.classList.contains('solo-print') || nd.classList.contains('solo-cel')) return;
+        if (nd.nodeType !== 1 || /^(BUTTON|SELECT|TEXTAREA|SCRIPT)$/.test(nd.tagName) || nd.hidden || nd.classList.contains('solo-print') || nd.classList.contains('solo-cel') || nd.classList.contains('no-print')) return;
         if (nd.classList.contains('h-cli') && !nd.classList.contains('vacio')) { r.push({ t: nd.textContent.trim(), b: true, azul: true }); r.push({ t: '  ' }); return; }
         if (r.length && /^(P|DIV|H3|LI)$/.test(nd.tagName)) r.push({ t: ' ' });
         for (var k = nd.firstChild; k; k = k.nextSibling) ir(k);
@@ -1357,13 +1374,19 @@
       if (!cur) { cur = { corte: '', lineas: [] }; cortes.push(cur); }
       cur.lineas.push({ t: l });
     });
-    var usados = {}, lleva = function (de, a) { if (de.p) a.p = de.p; if (de.ck) a.ck = de.ck; if (de.f) a.f = de.f; if (de.op) { a.op = 1; a.ot = de.ot; } };
+    var usados = {}, lleva = function (de, a) { if (de.p) a.p = de.p; if (de.ck) a.ck = de.ck; if (de.f) a.f = de.f; if (de.e) a.e = de.e; if (de.op) { a.op = 1; a.ot = de.ot; } };
     cortes.forEach(function (c) {
       var k = norm(c.corte), prev = (base.cortes || []).filter(function (x, i) { return norm(x.corte) === k && !usados[i]; })[0];
       if (!prev) return;
       usados[base.cortes.indexOf(prev)] = 1;
       if (prev.lineas.length === c.lineas.length) c.lineas.forEach(function (l, i) { lleva(prev.lineas[i], l); });
-      else { var ya = {}; c.lineas.forEach(function (l) { var mm = prev.lineas.filter(function (x, i) { return x.p && !ya[i] && norm(x.t) === norm(l.t); })[0]; if (mm) { ya[prev.lineas.indexOf(mm)] = 1; lleva(mm, l); } }); }
+      else {
+        var ya = {}, pega = function (l, ok) { var mm = prev.lineas.filter(function (x, i) { return x.p && !ya[i] && ok(x); })[0]; if (mm) { ya[prev.lineas.indexOf(mm)] = 1; lleva(mm, l); } };
+        c.lineas.forEach(function (l) { pega(l, function (x) { return norm(x.t) === norm(l.t); }); });
+        // Si se le agregó algo al renglón ("… SALEN LUNES"), sigue siendo el del pedido: mismo cliente y misma cantidad (antes se perdía y se duplicaba).
+        var cant = function (t) { var q = String(t || '').match(RE_CANT); return q ? norm(q[0]).replace(/\s+/g, '') : ''; };
+        c.lineas.forEach(function (l) { if (l.p || !cliLinea(l.t)) return; pega(l, function (x) { return cliLinea(x.t) === cliLinea(l.t) && cant(x.t) === cant(l.t); }); });
+      }
     });
     o.cortes = cortes;
     // Renglones que pasaron solos a la Orden de producción y se borraron a mano: no vuelven a aparecer.
