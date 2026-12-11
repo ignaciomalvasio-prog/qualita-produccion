@@ -1758,7 +1758,81 @@
   }
   /* Direcciones de entrega (Renzo, 03/12/2026): los clientes más frecuentes de los pedidos, para cargarles calle y número,
      localidad y zona. Se guarda en privado/direcciones (no en el repositorio). */
-  var ZONAS = ['Capital Centro', 'Capital Norte', 'Capital Sur', 'Capital Este', 'Capital Oeste', 'Gran Córdoba', 'Sierras Chicas', 'Punilla / Carlos Paz', 'Alta Gracia / Paravachasca', 'Interior', 'Otra provincia', 'Retira en planta'];
+  var ZONAS = ['Capital', 'Capital Norte', 'Capital Sur', 'Caroya / Jesús María', 'Colonia Tirolesa', 'Quilino / Deán Funes', 'Sierras Chicas', 'Punilla / Carlos Paz', 'Alta Gracia / Paravachasca', 'Interior', 'Mendoza', 'San Juan', 'La Rioja', 'Otra provincia', 'Retira en planta'];
+  /* Importar el Excel de direcciones (Renzo, 11/12/2026: N° de cuenta, Denominación, Dirección de entrega, Localidad[, Zona]).
+     Se une cada fila con los clientes de los pedidos por N° de cuenta (las sucursales "21493-1" por el nombre entre paréntesis)
+     y, si no, por nombre. La zona sale de la localidad. Antes de guardar se muestra cómo quedó; solo completa lo vacío. */
+  function zonaDeLoc(loc, calle) {
+    var l = norm(loc || ''), c = norm(calle || '');
+    if (/^Q EXP/.test(c)) return 'Retira en planta';
+    if (/CORDOBA NORTE|ALTA CORDOBA/.test(l)) return 'Capital Norte';
+    if (/CORDOBA SUR/.test(l)) return 'Capital Sur';
+    if (/^(CIUDAD DE )?CORDOBA$/.test(l)) return 'Capital';
+    if (/COLONIA TIROLESA/.test(l)) return 'Colonia Tirolesa';
+    if (/CAROYA|JESUS MARIA|JUAREZ CELMAN|TOTORAL|SARMIENTO|GENERAL PAZ|AVELLANEDA/.test(l)) return 'Caroya / Jesús María';
+    if (/QUILINO|DEAN FUNES/.test(l)) return 'Quilino / Deán Funes';
+    if (/UNQUILLO|VILLA ALLENDE|RIO CEBALLOS|LA CALERA|LA GRANJA|MENDIOLAZA|SALDAN/.test(l)) return 'Sierras Chicas';
+    if (/CARLOS PAZ|COSQUIN|PUNILLA|LA FALDA|BIALET/.test(l)) return 'Punilla / Carlos Paz';
+    if (/ALTA GRACIA|ANISACATE|PARAVACHASCA/.test(l)) return 'Alta Gracia / Paravachasca';
+    if (/MENDOZA/.test(l)) return 'Mendoza';
+    if (/SAN JUAN/.test(l)) return 'San Juan';
+    if (/LA RIOJA/.test(l)) return 'La Rioja';
+    if (/CATAMARCA|SANTIAGO|BS AS|BUENOS AIRES|CORRIENTES|TUCUMAN|SALTA|SANTA FE|ROSARIO/.test(l)) return 'Otra provincia';
+    return l ? 'Interior' : '';
+  }
+  function nomDir(t) { return norm(t || '').replace(/\(.*?\)/g, ' ').replace(/\b(S\.?\s?A\.?\s?S|S\.?\s?R\.?\s?L|S\.?\s?A|SAS|SRL|SA|SOC(IEDAD)?( POR A(CCIONES)?)?|S C)\b\.?/g, ' ').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function dirUnir(filas) {
+    var fr = dirFrecuentes(), ctas = {};
+    (S.pedidos || []).forEach(function (p) { var k = norm(String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim()), c = String(p.cuenta || '').trim(); if (c) (ctas[k] = ctas[k] || {})[c] = 1; });
+    fr.forEach(function (x) { var c = cuentaDe(x.n); if (c) (ctas[x.k] = ctas[x.k] || {})[String(c).trim()] = 1; });
+    var usadas = {}, unidos = [], sin = [];
+    fr.forEach(function (x) {
+      var cs = Object.keys(ctas[x.k] || {}), cand = filas.filter(function (f) { return cs.indexOf(f.base) >= 0; }), f = null;
+      if (cand.length > 1) f = cand.filter(function (y) { return y.suc && (' ' + nomDir(x.n) + ' ').indexOf(' ' + nomDir(y.suc) + ' ') >= 0; })[0] || cand.filter(function (y) { return /-0$/.test(y.c); })[0] || cand[0];
+      else f = cand[0];
+      if (!f) { var nl = nomDir(x.n); if (nl.length >= 4) f = filas.filter(function (y) { var yl = nomDir(y.n); return yl === nl || (' ' + yl + ' ').indexOf(' ' + nl + ' ') === 0 || (nl.length >= 5 && (' ' + yl + ' ').indexOf(' ' + nl + ' ') >= 0); })[0]; }
+      if (f) { usadas[f.i] = 1; unidos.push({ k: x.k, n: x.n, f: f }); } else sin.push(x);
+    });
+    return { unidos: unidos, sobran: filas.filter(function (f) { return !usadas[f.i]; }), sin: sin };
+  }
+  function dirLeerExcel(file) {
+    var url = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    var lib = window.XLSX ? Promise.resolve() : new Promise(function (ok, mal) { var sc = document.createElement('script'); sc.src = url; sc.onload = ok; sc.onerror = function () { sc.remove(); mal(new Error('sin conexión')); }; document.head.appendChild(sc); });
+    return lib.then(function () { return file.arrayBuffer(); }).then(function (buf) {
+      var wb = XLSX.read(buf, { type: 'array' }), filas = [];
+      wb.SheetNames.forEach(function (nm) {
+        var aoa = XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: false, defval: '' }), hi = -1, col = {};
+        aoa.some(function (r, i) { var h = r.map(function (x) { return norm(x); }); var ci = h.findIndex(function (x) { return /CUENTA/.test(x); }), di = h.findIndex(function (x) { return /DIRECC|CALLE|DOMICILIO/.test(x); }); if (ci >= 0 && di >= 0) { hi = i; col = { c: ci, d: di, n: h.findIndex(function (x) { return /DENOMIN|CLIENTE|NOMBRE|RAZON/.test(x); }), l: h.findIndex(function (x) { return /LOCALIDAD|CIUDAD/.test(x); }), z: h.findIndex(function (x) { return /^ZONA/.test(x); }) }; return true; } return false; });
+        if (hi < 0) return;
+        aoa.slice(hi + 1).forEach(function (r) {
+          var c = String(r[col.c] || '').trim(), d = String(r[col.d] || '').replace(/\s+/g, ' ').trim(); if (!c || !d) return;
+          var n = col.n >= 0 ? String(r[col.n] || '').replace(/\s+/g, ' ').trim() : '', l = col.l >= 0 ? String(r[col.l] || '').replace(/\s+/g, ' ').trim() : '';
+          var sm = n.match(/\(([^)]+)\)/);
+          filas.push({ i: filas.length, c: c, base: c.split('-')[0].trim(), n: n, suc: sm ? sm[1] : '', calle: d, loc: l, zona: (col.z >= 0 && String(r[col.z] || '').trim()) || zonaDeLoc(l, d) });
+        });
+      });
+      return filas;
+    });
+  }
+  function dirImpHTML() {
+    var m = S.dirImp; if (!m) return '';
+    var d = S.dirs || {}, fila = function (f) { return '<span class="small">' + esc(f.c) + ' · ' + esc(f.n) + '</span><br><b>' + esc(f.calle) + '</b> · ' + esc(f.loc) + ' · <span class="badge">' + esc(f.zona) + '</span>'; };
+    return '<div class="dir-imp"><h3>Revisá antes de guardar</h3><p class="small">' + m.unidos.length + ' clientes de los pedidos encontrados en el Excel · ' + m.sin.length + ' sin encontrar · ' + m.sobran.length + ' filas del Excel que no están en los pedidos (se guardan igual, con su nombre del Excel). Solo se completa lo que está vacío: lo que ya cargaste a mano no se pisa.</p>'
+      + '<div class="acciones"><button class="btn pri" data-act="dir-imp-ok">Guardar las direcciones</button><button class="btn" data-act="dir-imp-no">Cancelar</button></div>'
+      + '<details open><summary>Encontrados (' + m.unidos.length + ')</summary><table class="pl dir-tab"><thead><tr><th>Cliente en pedidos</th><th>Fila del Excel</th></tr></thead><tbody>'
+      + m.unidos.map(function (u) { var ya = d[u.k] && d[u.k].calle; return '<tr><td><b>' + esc(u.n) + '</b>' + (ya ? '<br><span class="small muted">ya tenía: ' + esc(d[u.k].calle) + '</span>' : '') + '</td><td>' + fila(u.f) + '</td></tr>'; }).join('') + '</tbody></table></details>'
+      + (m.sin.length ? '<details><summary>Sin encontrar en el Excel (' + m.sin.length + ')</summary><p class="small">' + m.sin.map(function (x) { return esc(x.n); }).join(' · ') + '</p></details>' : '')
+      + (m.sobran.length ? '<details><summary>Del Excel, sin pedidos (' + m.sobran.length + ')</summary><p class="small">' + m.sobran.map(function (f) { return esc(f.n || f.c); }).join(' · ') + '</p></details>' : '') + '</div>';
+  }
+  function dirImpGuardar() {
+    var m = S.dirImp; if (!m) return;
+    var d = clone(S.dirs || {}); delete d.id;
+    var poner = function (k, cli, f) { var r = d[k] || {}; r.cli = r.cli || cli; if (!r.calle) r.calle = f.calle; if (!r.loc) r.loc = f.loc; if (!r.zona) r.zona = f.zona; if (!r.c) r.c = f.c; d[k] = r; };
+    m.unidos.forEach(function (u) { poner(u.k, u.n, u.f); });
+    m.sobran.forEach(function (f) { var n = String(f.n || f.c).toUpperCase(); poner(norm(n), n, f); });
+    S.dirs = d; S.dirImp = null; $('g-dir') && ($('g-dir').textContent = 'Guardando…');
+    store.set('privado', 'direcciones', d).then(function () { avisar('Direcciones guardadas.', 3000); renderClientes(); }, function () { avisar('!No se pudieron guardar las direcciones. Revisá la conexión.', 6000); renderClientes(); });
+  }
   function dirFrecuentes() {
     var cnt = {}, ult = {};
     (S.pedidos || []).forEach(function (p) { var n = String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!n || !esFechaOk(p.entrega)) return; var k = norm(n); cnt[k] = (cnt[k] || 0) + 1; if (!ult[k] || p.entrega > ult[k].f) ult[k] = { f: p.entrega, n: n }; });
@@ -1769,7 +1843,7 @@
     var l = dirFrecuentes(), d = S.dirs || {}, q = norm(S.dirQ || ''), conDir = l.filter(function (x) { return d[x.k] && d[x.k].calle; }).length;
     var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)); }).slice(0, S.dirTodos ? 9999 : 60);
     return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
-      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><span class="guardado" id="g-dir"></span></div>'
+      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
       + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
       + '<table class="pl dir-tab"><thead><tr><th>Cliente</th><th>Calle y número</th><th>Localidad / barrio</th><th>Zona</th></tr></thead><tbody>'
       + vis.map(function (x) { var r = d[x.k] || {}; return '<tr><td><b>' + esc(x.n) + '</b> <span class="small muted">' + x.veces + '</span></td>'
@@ -5476,6 +5550,8 @@
     else if (a === 'chof-agregar') { var nn = String(($('chof-nuevo') || {}).value || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!nn) return; guardarChoferes(function (ch) { if (ch.extra.map(chU).indexOf(chU(nn)) < 0) ch.extra.push(nn); ch.ocultos = ch.ocultos.filter(function (x) { return chU(x) !== chU(nn); }); }).then(function () { avisar('Agregado ' + nn + '.', 2500); var cn = $('chof-nuevo'); if (cn) cn.focus(); }); }
     else if (a === 'chof-quitar') { var nq = D.nom; guardarChoferes(function (ch) { ch.extra = ch.extra.filter(function (x) { return chU(x) !== chU(nq); }); if (ch.ocultos.map(chU).indexOf(chU(nq)) < 0) ch.ocultos.push(nq); if (chU(S.camChofer || '') === chU(nq)) { S.camChofer = ''; S.camNombre = ''; } }); }
     else if (a === 'chof-volver') { var nv = D.nom; guardarChoferes(function (ch) { ch.ocultos = ch.ocultos.filter(function (x) { return chU(x) !== chU(nv); }); }); }
+    else if (a === 'dir-imp-ok') dirImpGuardar();
+    else if (a === 'dir-imp-no') { S.dirImp = null; renderClientes(); }
     else if (a === 'dir-todos') { S.dirTodos = true; renderClientes(); }
     else if (a === 'q-pegcortes') { S.pegCortes = +D.q; S.pegCortesTxt = ''; renderPedidos(); var pct = $('pc-txt'); if (pct) pct.focus(); }
     else if (a === 'q-pegcortes-no') { S.pegCortes = null; S.pegCortesTxt = ''; renderPedidos(); }
@@ -6016,6 +6092,13 @@
     else if (t.id === 'e-fecha' && t.value) { S.entrega = t.value; S.sel = {}; renderPedidos(); }
     else if (t.id === 'pd-fecha' && t.value) { S.pd = t.value; S.abierto = {}; renderPedidos(); }
     else if (t.id === 'l-fecha' && t.value) { S.fl = t.value; S.ec = null; render(); }
+    else if (t.id === 'dir-archivo' && t.files && t.files.length) {
+      var g0 = $('g-dir'); if (g0) g0.textContent = 'Leyendo el Excel…';
+      dirLeerExcel(t.files[0]).then(function (filas) {
+        if (!filas.length) { avisar('!No encontré filas con N° de cuenta y dirección en ese archivo.', 6000); renderClientes(); return; }
+        S.dirImp = dirUnir(filas); renderClientes(); var di = document.querySelector('.dir-imp'); if (di && di.scrollIntoView) di.scrollIntoView({ block: 'start' });
+      }, function () { avisar('!No pude leer el Excel (¿sin internet?).', 6000); renderClientes(); });
+    }
     else if (t.id === 'cli-archivo' && t.files && t.files.length) {
       var lector = new FileReader();
       lector.onload = function () {
