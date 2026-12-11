@@ -1781,16 +1781,38 @@
     return l ? 'Interior' : '';
   }
   function nomDir(t) { return norm(t || '').replace(/\(.*?\)/g, ' ').replace(/\b(S\.?\s?A\.?\s?S|S\.?\s?R\.?\s?L|S\.?\s?A|SAS|SRL|SA|SOC(IEDAD)?( POR A(CCIONES)?)?|S C)\b\.?/g, ' ').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  // Nombre para comparar con el Excel, dejando lo que está entre paréntesis ("LA GANADERA (TRIANGULO)" → "LA GANADERA TRIANGULO").
+  function nomPedDir(t) { return nomDir(String(t || '').replace(/[()]/g, ' ')); }
   function dirUnir(filas) {
-    var fr = dirFrecuentes(), ctas = {};
+    // Los que vinieron de una carga anterior del Excel sin pedidos (tienen N° de cuenta y ningún pedido) no compiten por las filas.
+    var fr = dirFrecuentes().filter(function (x) { return x.veces || !(S.dirs && S.dirs[x.k] && S.dirs[x.k].c); }), ctas = {};
     (S.pedidos || []).forEach(function (p) { var k = norm(String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim()), c = String(p.cuenta || '').trim(); if (c) (ctas[k] = ctas[k] || {})[c] = 1; });
     fr.forEach(function (x) { var c = cuentaDe(x.n); if (c) (ctas[x.k] = ctas[x.k] || {})[String(c).trim()] = 1; });
     var usadas = {}, unidos = [], sin = [];
+    /* Puntaje de una fila del Excel para un cliente de los pedidos (Renzo, 11/12/2026: "URCA", "INTERCANTRI" no se tomaban).
+       Cuenta lo de los paréntesis (sucursal o nombre de fantasía) y la razón social, sin palabras comunes (CARNES, LA, EL…). */
+    var COMUN = { CARNES: 1, CARNE: 1, CARNICERIA: 1, LA: 1, EL: 1, LOS: 1, LAS: 1, DE: 1, DEL: 1, Y: 1, E: 1, SUCURSAL: 1, SUC: 1 };
+    var pals = function (t) { return nomDir(t).split(' ').filter(function (w) { return w.length >= 2 && !COMUN[w]; }); };
+    var puntos = function (pn, y) {
+      var pw = pals(pn), sw = pals(y.suc), nw = pals(String(y.n || '').replace(/\(.*?\)/g, ' ')), en = function (w) { return pw.indexOf(w) >= 0; }, sc = 0;
+      if (!pw.length) return 0;
+      if (sw.length && sw.every(en)) sc += 10; else sw.forEach(function (w) { if (en(w)) sc += 3; });
+      if (nw.length && nw.every(en)) sc += 5; else nw.forEach(function (w) { if (w.length >= 3 && en(w)) sc += 2; });
+      if (pw.every(function (w) { return nw.indexOf(w) >= 0 || sw.indexOf(w) >= 0; })) sc += 5;
+      return sc;
+    };
+    var mejor = function (pn, ls, min) {
+      var b = null, bs = -1;
+      ls.forEach(function (y) { var sc = puntos(pn, y) - (usadas[y.i] ? 1 : 0) + (/-0$/.test(y.c) ? 0.5 : 0); if (sc > bs) { bs = sc; b = y; } });
+      return bs >= min ? b : null;
+    };
     fr.forEach(function (x) {
-      var cs = Object.keys(ctas[x.k] || {}), cand = filas.filter(function (f) { return cs.indexOf(f.base) >= 0; }), f = null;
-      if (cand.length > 1) f = cand.filter(function (y) { return y.suc && (' ' + nomDir(x.n) + ' ').indexOf(' ' + nomDir(y.suc) + ' ') >= 0; })[0] || cand.filter(function (y) { return /-0$/.test(y.c); })[0] || cand[0];
-      else f = cand[0];
-      if (!f) { var nl = nomDir(x.n); if (nl.length >= 4) f = filas.filter(function (y) { var yl = nomDir(y.n); return yl === nl || (' ' + yl + ' ').indexOf(' ' + nl + ' ') === 0 || (nl.length >= 5 && (' ' + yl + ' ').indexOf(' ' + nl + ' ') >= 0); })[0]; }
+      var pn = nomPedDir(x.n), cs = Object.keys(ctas[x.k] || {}), f = null;
+      // 1) Cuenta exacta (también "21493-1"); 2) misma cuenta base → la sucursal por el nombre; 3) sin cuenta → por nombre.
+      var exacta = filas.filter(function (y) { return cs.indexOf(y.c) >= 0; }), cand = filas.filter(function (y) { return cs.some(function (c) { return c.split('-')[0].trim() === y.base; }); });
+      if (exacta.length === 1) f = exacta[0];
+      else if (cand.length) f = cand.length === 1 ? cand[0] : mejor(pn, cand, -5);
+      if (!f) f = mejor(pn, filas, 5);
       if (f) { usadas[f.i] = 1; unidos.push({ k: x.k, n: x.n, f: f }); } else sin.push(x);
     });
     return { unidos: unidos, sobran: filas.filter(function (f) { return !usadas[f.i]; }), sin: sin };
@@ -1828,7 +1850,8 @@
     var m = S.dirImp; if (!m) return;
     var d = clone(S.dirs || {}); delete d.id;
     var poner = function (k, cli, f) { var r = d[k] || {}; r.cli = r.cli || cli; if (!r.calle) r.calle = f.calle; if (!r.loc) r.loc = f.loc; if (!r.zona) r.zona = f.zona; if (!r.c) r.c = f.c; d[k] = r; };
-    m.unidos.forEach(function (u) { poner(u.k, u.n, u.f); });
+    // Si una carga anterior guardó la fila con el nombre del Excel (sin pedidos) y ahora se unió con un cliente de los pedidos, se saca esa copia.
+    m.unidos.forEach(function (u) { var ke = norm(String(u.f.n || u.f.c).toUpperCase()); if (ke !== u.k && d[ke] && d[ke].c === u.f.c && !d[ke].mapa) delete d[ke]; poner(u.k, u.n, u.f); });
     m.sobran.forEach(function (f) { var n = String(f.n || f.c).toUpperCase(); poner(norm(n), n, f); });
     S.dirs = d; S.dirImp = null; $('g-dir') && ($('g-dir').textContent = 'Guardando…');
     store.set('privado', 'direcciones', d).then(function () { avisar('Direcciones guardadas.', 3000); renderClientes(); }, function () { avisar('!No se pudieron guardar las direcciones. Revisá la conexión.', 6000); renderClientes(); });
