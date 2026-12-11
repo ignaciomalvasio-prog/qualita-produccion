@@ -1195,19 +1195,12 @@
       // donde aparece WhatsApp y se elige el contacto.
       var puede = false; try { puede = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
       if (window.__mock && window.__mock.compartirArchivos) { window.__mock.compartirArchivos(nombre); return ''; }
-      // En la compu el "Compartir" de Windows a veces no aparece ni hace nada (Renzo, 11/12/2026): ahí se baja el PDF y se abre WhatsApp.
-      var cel = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-      if (puede && cel) {
+      if (puede && (wa || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))) {
         return navigator.share({ files: [file] }).then(function () { return ''; }, function (e) { if (e && e.name === 'AbortError') { salio = false; return ''; } bajar(blob, nombre); return 'PDF descargado: ' + nombre; });
       }
       bajar(blob, nombre);
       // En la compu WhatsApp no deja adjuntar desde una página: se baja el PDF y se abre WhatsApp Web para arrastrarlo al chat.
-      // Se abre la app de WhatsApp de la compu (si no está instalada, WhatsApp Web).
-      if (wa) {
-        if (window.__mock) window.__mock.abrioWA = true;
-        else { var fue = false, mira = function () { fue = true; }; window.addEventListener('blur', mira, { once: true }); location.href = 'whatsapp://'; setTimeout(function () { window.removeEventListener('blur', mira); if (!fue && !document.hidden) window.open('https://web.whatsapp.com/', 'qualita-whatsapp'); }, 1500); }
-        return 'PDF bajado a Descargas: ' + nombre + '. En WhatsApp elegí el chat, tocá el clip 📎 y adjuntalo (o arrastralo desde Descargas).';
-      }
+      if (wa) { if (window.__mock) window.__mock.abrioWA = true; else window.open('https://web.whatsapp.com/', 'qualita-whatsapp'); return 'PDF descargado: ' + nombre + '. Se abrió WhatsApp: elegí el chat y arrastrá el PDF (o tocá el clip y adjuntalo).'; }
       return 'PDF descargado: ' + nombre + '. Adjuntalo en WhatsApp o en el mail.';
     }).then(function (m) { fin(m); return salio; }, function () { fin('!No se pudo armar el PDF. Revisá la conexión y probá de nuevo.'); return false; });
   }
