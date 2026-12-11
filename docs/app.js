@@ -1845,17 +1845,20 @@
     return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
       + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
       + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
-      + '<table class="pl dir-tab"><thead><tr><th>Cliente</th><th>Calle y número</th><th>Localidad / barrio</th><th>Zona</th></tr></thead><tbody>'
+      // Cliente nuevo que todavía no está en la lista (Renzo, 11/12/2026): se busca y se agrega.
+      + (q && !l.some(function (x) { return x.k === q; }) ? '<p><button class="btn sm pri" data-act="dir-agregar">+ Agregar «' + esc(String(S.dirQ || '').toUpperCase().trim()) + '» a la lista</button></p>' : '')
+      + '<table class="pl dir-tab"><thead><tr><th>Cliente</th><th>Calle y número</th><th>Localidad / barrio</th><th>Zona</th><th>Link de Google Maps</th></tr></thead><tbody>'
       + vis.map(function (x) { var r = d[x.k] || {}; return '<tr><td><b>' + esc(x.n) + '</b> <span class="small muted">' + x.veces + '</span></td>'
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="calle" value="' + esc(r.calle || '') + '" placeholder="Ej.: Av. Colón 1234" autocomplete="off"></td>'
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: Alberdi" autocomplete="off"></td>'
-        + '<td><input type="text" list="dir-zonas" data-dir="' + esc(x.k) + '" data-campo="zona" value="' + esc(r.zona || '') + '" placeholder="Elegí la zona" autocomplete="off"></td></tr>'; }).join('')
+        + '<td><input type="text" list="dir-zonas" data-dir="' + esc(x.k) + '" data-campo="zona" value="' + esc(r.zona || '') + '" placeholder="Elegí la zona" autocomplete="off"></td>'
+        + '<td class="dir-mapa"><input type="url" data-dir="' + esc(x.k) + '" data-campo="mapa" value="' + esc(r.mapa || '') + '" placeholder="Pegá el link" autocomplete="off">' + (/^https?:\/\//.test(r.mapa || '') ? '<a href="' + esc(r.mapa) + '" target="_blank" rel="noopener" title="Abrir en el mapa">🗺</a>' : '') + '</td></tr>'; }).join('')
       + '</tbody></table>' + (!S.dirTodos && l.length > 60 && vis.length === 60 ? '<p><button class="btn sm" data-act="dir-todos">Ver los ' + l.length + ' clientes</button></p>' : '') + '</div>';
   }
   function guardarDir(inp) {
     var k = inp.dataset.dir, cp = inp.dataset.campo, v = String(inp.value || '').trim(); S.dirs = S.dirs || {};
     var r = clone(S.dirs[k] || {}); r[cp] = v; var x = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; r.cli = (x && x.n) || r.cli || k;
-    if (!r.calle && !r.loc && !r.zona) delete S.dirs[k]; else S.dirs[k] = r;
+    if (!r.calle && !r.loc && !r.zona && !r.mapa && !r.nuevo) delete S.dirs[k]; else S.dirs[k] = r;
     clearTimeout(timers.dir); timers.dir = setTimeout(function () { var doc = clone(S.dirs); delete doc.id; store.set('privado', 'direcciones', doc).then(function () { var g = $('g-dir'); if (g) g.textContent = 'Guardado'; }, function () { var g = $('g-dir'); if (g) g.textContent = 'No se pudo guardar'; }); }, 500);
   }
   /* Reporte de kilos por sucursal (pedido de Renzo para DINO): cada pedido cuyo cliente empieza con el nombre
@@ -5551,6 +5554,12 @@
     else if (a === 'chof-quitar') { var nq = D.nom; guardarChoferes(function (ch) { ch.extra = ch.extra.filter(function (x) { return chU(x) !== chU(nq); }); if (ch.ocultos.map(chU).indexOf(chU(nq)) < 0) ch.ocultos.push(nq); if (chU(S.camChofer || '') === chU(nq)) { S.camChofer = ''; S.camNombre = ''; } }); }
     else if (a === 'chof-volver') { var nv = D.nom; guardarChoferes(function (ch) { ch.ocultos = ch.ocultos.filter(function (x) { return chU(x) !== chU(nv); }); }); }
     else if (a === 'dir-imp-ok') dirImpGuardar();
+    else if (a === 'dir-agregar') {
+      var nn = String(S.dirQ || '').toUpperCase().replace(/\s+/g, ' ').trim(), kn = norm(nn); if (!kn) return;
+      S.dirs = S.dirs || {}; S.dirs[kn] = Object.assign({}, S.dirs[kn] || {}, { cli: nn, nuevo: 1 });
+      var dd = clone(S.dirs); delete dd.id;
+      store.set('privado', 'direcciones', dd).then(function () { renderClientes(); var ic = document.querySelector('input[data-dir="' + kn + '"][data-campo="calle"]'); if (ic) ic.focus(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
+    }
     else if (a === 'dir-imp-no') { S.dirImp = null; renderClientes(); }
     else if (a === 'dir-todos') { S.dirTodos = true; renderClientes(); }
     else if (a === 'q-pegcortes') { S.pegCortes = +D.q; S.pegCortesTxt = ''; renderPedidos(); var pct = $('pc-txt'); if (pct) pct.focus(); }
