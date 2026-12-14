@@ -548,3 +548,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (11/12/2026) Direcciones desde Excel: mejor unión de sucursales y nombres de fantasía (lo de los paréntesis: Urca, Intercantri, Honorio…; cuentas 21493-1), sin palabras comunes (CARNES, LA…); al volver a cargar se sacan las copias con el nombre del Excel que ahora se unieron con un cliente.
 - (11/12/2026) PDF por WhatsApp en la compu: vuelve como antes (ventana Compartir de Windows), a pedido de Renzo.
 - (14/12/2026) Pedidos: se saca la propuesta de camiones (vuelve como antes, a pedido de Renzo).
+- (14/12/2026) Pedidos: zona de entrega (📍, de Clientes → Direcciones) al lado de cada pedido sin camión y botón "📍 Ordenar por zona" que los agrupa con un título por zona (pedidos y kg); "Orden normal" vuelve. Solo editores (prueba191).

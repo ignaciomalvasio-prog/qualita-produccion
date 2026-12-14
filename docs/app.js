@@ -33,6 +33,7 @@
   var CORTES_BASE = ['JAMON', 'PALETA', 'NALGA', 'CUADRIL', 'CUADRADA', 'BOLA DE LOMO', 'PECETO', 'PECHO', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'VACIO', 'BONDIOLA', 'RECORTE', 'GRASA', 'CUERO', 'TAPA DE PALETA', 'TAPA DE JAMON', 'TORTUGA', 'GARRON', 'TOCINO', 'CHURRASCO', 'CHURRASCO P', 'HUESITOS', 'UNTO', 'CABEZA', 'RECORTE DE CABEZA', 'OREJAS', 'HOCICO', 'PULMON', 'HIGADO', 'ENTRAÑA', 'PERICARDIO', 'PATAS Y MANOS', 'LENGUA', 'CORAZON', 'CHINCHULIN', 'RIÑON', 'RABO', 'MENUDENCIAS', 'EMBUTIDOS', 'CHORIZO', 'MORCILLA', 'SALCHICHA'];
 
   var S = {
+    porZona: (function () { try { return !!localStorage.getItem('qualita-por-zona'); } catch (e) { return false; } })(),
     faena: null, prod: null, pedidos: null, config: {}, ia: {}, status: 'loading', fuente: '',
     log: {},        // logística publicada, por fecha de entrega
     tab: 'inicio', mv: null, fm: null, sem: null, dia: null, fecha: null, entrega: null, fl: null,
@@ -3541,7 +3542,7 @@
     var h = '<div class="ped' + (ab ? ' abierto' : '') + (sel ? ' sel' : '') + '" data-ped="' + id + '"><div class="ped-cab">'
       + (mov ? '<button class="ped-mover" data-parr="' + id + '" aria-label="Arrastrar a ' + esc(p.cliente) + ' para cambiar el orden de bajada (o usar las flechas del teclado)" title="Arrastrar para ordenar">⠿</button>' : '')
       + '<label class="chk"><input type="checkbox" data-sel="' + id + '"' + (sel ? ' checked' : '') + ' aria-label="Tildar el pedido de ' + esc(p.cliente) + ' para un camión"></label>'
-      + '<button class="ped-tit" data-act="ped-abrir" data-id="' + id + '" aria-expanded="' + ab + '"><span class="nom">' + esc(p.cliente || 'Sin cliente') + '</span>' + ctaHTML(cuentaPedido(p), true) + '<span class="res">' + res.join(' · ') + ' ' + frioChipHTML(p) + '</span>' + recChipHTML(p)
+      + '<button class="ped-tit" data-act="ped-abrir" data-id="' + id + '" aria-expanded="' + ab + '"><span class="nom">' + esc(p.cliente || 'Sin cliente') + '</span>' + ctaHTML(cuentaPedido(p), true) + '<span class="res">' + res.join(' · ') + ' ' + frioChipHTML(p) + (!(p.camion && camionesDe(p.entrega).some(function (c) { return c.id === p.camion; })) ? zonaChipHTML(p) : '') + '</span>' + recChipHTML(p)
       + (cam || (VENDEDORES && p.vendedor) ? '<span class="marcas">' + (VENDEDORES && p.vendedor ? '<span class="badge vend" title="' + esc(p.vendedor) + '">Vendedor: ' + esc(p.vendedorNombre || p.vendedor.split('@')[0]) + '</span>' : '') + (cam && !(S.editor && !S.solo) ? '<span class="badge cam-ped">' + esc(cam) + '</span>' : '') + '</span>' : '') + (S.editor && !S.solo ? '<span class="col-cam">' + camChipHTML(p) + sacarCamHTML(p) + '</span>' : '') + '<span class="col-kg">' + kgPedHTML(p) + '</span><span class="col-prod">' + prodBadgeHTML(enP, cs.length, cs.length > 0 && cs.every(function (c) { return (c.frio || p.frio) === 'CONGELADO'; })) + '</span><span class="chev" aria-hidden="true">' + (ab ? '▴' : '▾') + '</span></button></div>';
     if (S.frioMenu === p.id) h += frioMenuHTML(p);
     if (S.recMenu === p.id) h += recMenuHTML(p);
@@ -3880,13 +3881,28 @@
       + '<label class="campo"><span>Nota (chofer, hora…)</span><input type="text" id="cam-e-nota" value="' + esc(S.ecNota || '') + '"></label>'
       + '<div class="acciones"><button class="btn pri" data-act="pcam-guardar">Guardar</button><button class="btn" data-act="pcam-cancelar">Cancelar</button></div></div>';
   }
+  /* Zona de entrega de cada cliente (Clientes → Direcciones), para armar los camiones (Renzo, 14/12/2026, opción 1):
+     chip 📍 en los pedidos sin camión y "Ordenar por zona", que los agrupa con un título por zona. Solo editores. */
+  function zonaCli(p) {
+    var d = S.dirs || {}, r = d[norm(String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim())];
+    if (!r || !r.zona) { var c = String(cuentaPedido(p) || p.cuenta || '').trim(); if (c) r = Object.keys(d).map(function (k) { return d[k]; }).filter(function (x) { return x && x.zona && String(x.c || '').split('-')[0] === c.split('-')[0]; })[0]; }
+    return r && r.zona ? String(r.zona) : '';
+  }
+  function zonaChipHTML(p) { var z = S.editor && !S.solo ? zonaCli(p) : ''; return z ? '<span class="zona-chip" title="Zona de entrega">📍 ' + esc(z) + '</span>' : ''; }
+  function porZonaHTML(l, m) {
+    var g = {}; l.forEach(function (p) { var z = zonaCli(p) || 'Sin zona cargada'; (g[z] = g[z] || []).push(p); });
+    var ks = Object.keys(g).sort(function (a, b) { var i = ZONAS.indexOf(a), j = ZONAS.indexOf(b); if (a === 'Sin zona cargada') return 1; if (b === 'Sin zona cargada') return -1; return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b); });
+    return ks.map(function (z) { var kg = 0; g[z].forEach(function (p) { kg += kgPedido(p).kg; }); return '<div class="zona-tit">📍 ' + esc(z) + ' <span class="small muted">' + g[z].length + (g[z].length === 1 ? ' pedido' : ' pedidos') + ' · ≈ ' + n(Math.round(kg)) + ' kg</span></div><div class="peds">' + g[z].map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>'; }).join('');
+  }
+  function zonaBtnHTML() { return S.editor && !S.solo ? '<button class="btn sm zona-btn" data-act="por-zona">' + (S.porZona ? 'Orden normal' : '📍 Ordenar por zona') + '</button>' : ''; }
   // Pedidos del día agrupados: primero los que no tienen camión (los últimos cargados arriba), después cada camión en su orden.
   function pedidosAgrupadosHTML(f, lista, m) {
     var cams = camionesDe(f), hay = {}; cams.forEach(function (c) { hay[c.id] = c; });
-    if (!cams.length) return '<div class="peds">' + ultimosArriba(lista).map(function (p) { return pedidoHTML(p, m); }).join('') + '</div>';
+    if (!cams.length) return '<p class="zona-bar">' + zonaBtnHTML() + '</p>' + (S.porZona ? porZonaHTML(ultimosArriba(lista), m) : '<div class="peds">' + ultimosArriba(lista).map(function (p) { return pedidoHTML(p, m); }).join('') + '</div>');
     var grupo = function (tit, extra, l, cls, camId, tot) { return '<div class="grupo-cam' + (cls ? ' ' + cls : '') + '" data-gcam="' + esc(camId || '') + '"><h3 class="grupo-tit">' + tit + ' <span class="small muted">' + esc(extra) + '</span>' + (tot || '') + (camId && S.editor && !S.solo ? '<span class="pcam-acc">' + menuHTML('pcam-' + camId, '⋯', '<button class="btn sm" data-act="ver-carga" data-src="ped" data-id="' + esc(camId) + '">📦 Ver carga</button>' + '<button class="btn sm" data-act="pcam-editar" data-id="' + esc(camId) + '">Editar camión</button>' + camNotaBtn(camId) + '<button class="btn sm" data-act="sur-cam" data-id="' + esc(camId) + '">❄ Pasar todo a cortes de sur</button>' + camDiaSelHTML(camId) + botonBorrar('pcam-borrar', camId, 'Borrar camión'), 'Opciones del camión') + '</span>' : '') + '</h3>' + (camId && S.pec !== camId ? camNotaHTML(camionesDe(S.pd).filter(function (x) { return x.id === camId; })[0]) : '') + (camId && S.pec === camId ? pcamEdHTML() : '') + '<div class="peds">' + l.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div></div>'; };
     var h = '<p class="cam-cuenta">🚚 <b>' + cams.length + '</b> ' + (cams.length === 1 ? 'camión' : 'camiones') + '</p>', sin = ultimosArriba(lista.filter(function (p) { return !(p.camion && hay[p.camion]); }));
-    if (sin.length) h += grupo('Sin camión', resumenLog(sin), sin, 'sin-cam', '');
+    if (sin.length) h += S.porZona ? '<div class="grupo-cam sin-cam" data-gcam=""><h3 class="grupo-tit">Sin camión <span class="small muted">' + esc(resumenLog(sin)) + '</span>' + zonaBtnHTML() + '</h3>' + porZonaHTML(sin, m) + '</div>'
+      : grupo('Sin camión', resumenLog(sin), sin, 'sin-cam', '', zonaBtnHTML());
     cams.forEach(function (c, kc) {
       var o = c.orden || [], l = lista.filter(function (p) { return p.camion === c.id; }).sort(function (a, b) { var i = o.indexOf(a.id), j = o.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
       var kgT = 0, faltaT = false; l.forEach(function (p) { var k = kgPedido(p); kgT += k.kg; if (k.falta) faltaT = true; });
@@ -5655,6 +5671,7 @@
       var lv = D.ped ? document.querySelector('#view-logistica .log-ped[data-lp="' + D.ped + '"]') : document.querySelector('#view-logistica section.cam[data-cam="' + D.cam + '"]');
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
+    else if (a === 'por-zona') { S.porZona = !S.porZona; try { localStorage.setItem('qualita-por-zona', S.porZona ? '1' : ''); } catch (e) {} renderPedidos(); }
     else if (a === 'nota-cam-abrir') { S.menu = null; cerrarMenus(); S.notaCam = D.id; render(); var na = document.querySelector('input[data-nota-cam="' + D.id + '"]'); if (na) { na.focus(); if (na.scrollIntoView) na.scrollIntoView({ block: 'nearest' }); } }
     else if (a === 'hora-abrir') { S.horaAbierta = D.id; render(); var ha = document.querySelector('input[data-hora-cam="' + D.id + '"]'); if (ha) ha.focus(); }
     else if (a === 'cam-sheet') { S.camSheetAbierto = !S.camSheetAbierto; S.camSheetErr = ''; renderCamara(); var cu = $('cam-sheet-url'); if (cu) cu.focus(); }
@@ -6585,7 +6602,7 @@
               var stk = l.filter(function (x) { return x.id === 'stock'; })[0], antesSt = S.stock ? S.stock.ts : null; S.stock = stk || null;
               if ((S.stock ? S.stock.ts : null) !== antesSt && S.tab === 'stock' && !escribiendo()) renderStock(); stkMandar();
               var pas = l.filter(function (x) { return x.id === 'pasados'; })[0], antesPa = JSON.stringify(S.pasados || {}); S.pasados = pas ? clone(pas) : {}; delete S.pasados.id; if (JSON.stringify(S.pasados) !== antesPa && S.tab === 'produccion' && !ocupado()) render();
-              var dir = l.filter(function (x) { return x.id === 'direcciones'; })[0], antesD = JSON.stringify(S.dirs || null); S.dirs = dir ? clone(dir) : {}; delete S.dirs.id; if (JSON.stringify(S.dirs) !== antesD && S.tab === 'clientes' && !escribiendo()) renderClientes();
+              var dir = l.filter(function (x) { return x.id === 'direcciones'; })[0], antesD = JSON.stringify(S.dirs || null); S.dirs = dir ? clone(dir) : {}; delete S.dirs.id; if (JSON.stringify(S.dirs) !== antesD && !escribiendo()) { if (S.tab === 'clientes') renderClientes(); else if (S.tab === 'pedidos') renderPedidos(); }
               var itr = l.filter(function (x) { return x.id === 'intro'; })[0], antesI = JSON.stringify(S.intro || null); S.intro = itr || null; if (JSON.stringify(S.intro) !== antesI && S.tab === 'intro' && !escribiendo()) renderIntro();
               var cgs = l.filter(function (x) { return x.id === 'cargas'; })[0]; S.cargas = cgs ? clone(cgs) : {}; delete S.cargas.id;
               var chf = l.filter(function (x) { return x.id === 'choferes'; })[0], antesCh = JSON.stringify(S.choferes || null); S.choferes = chf || null;
