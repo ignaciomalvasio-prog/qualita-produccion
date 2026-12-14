@@ -3880,70 +3880,6 @@
       + '<label class="campo"><span>Nota (chofer, hora…)</span><input type="text" id="cam-e-nota" value="' + esc(S.ecNota || '') + '"></label>'
       + '<div class="acciones"><button class="btn pri" data-act="pcam-guardar">Guardar</button><button class="btn" data-act="pcam-cancelar">Cancelar</button></div></div>';
   }
-  /* Propuesta de camiones (Renzo la pidió el 02/11, la sacó, y la volvió a pedir el 14/12/2026 "como vienen saliendo últimamente").
-     Mira los camiones de los últimos 30 días (más peso a los mismos días de la semana y a los más nuevos) y, para los clientes
-     sin historia, la zona de su dirección (Clientes → Direcciones). Nada se guarda hasta tocar "Armar". Se sacan y suman clientes. */
-  function propCli(p) { var c = String(p.cuenta || '').trim(), k = []; if (c) k.push('#' + c); if (p.cliente) k.push(norm(p.cliente)); return k; }
-  function zonaCli(p) {
-    var d = S.dirs || {}, r = d[norm(String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim())];
-    if (!r || !r.zona) { var c = String(p.cuenta || '').trim(); if (c) r = Object.keys(d).map(function (k) { return d[k]; }).filter(function (x) { return x && x.zona && String(x.c || '').split('-')[0] === c; })[0]; }
-    return r && r.zona ? String(r.zona) : '';
-  }
-  function propuestaDe(f, lista) {
-    var g = fecha(f).getDay(), todos = logsTodos(), dias = Object.keys(todos).filter(function (d) { return d < f && d >= mas(f, -30) && ((todos[d] || {}).camiones || []).length; }).sort().reverse();
-    if (!dias.length) return null;
-    var votos = {}, camInfo = {}, ordenCam = [], zVotos = {};
-    dias.forEach(function (d, k) {
-      var lg = todos[d], peso = (fecha(d).getDay() === g ? 3 : 1) * Math.pow(0.93, k), cams = {};
-      (lg.camiones || []).forEach(function (c) { var key = norm(nomCam(c)); cams[c.id] = key; if (!camInfo[key]) camInfo[key] = { nombre: nomCam(c), kg: +c.kg || 0, hora: c.hora || '', orden: {}, peso: 0 }; camInfo[key].peso += peso; if (!camInfo[key].hora && c.hora) camInfo[key].hora = c.hora; if (!camInfo[key].kg && +c.kg) camInfo[key].kg = +c.kg; if (ordenCam.indexOf(key) < 0) ordenCam.push(key); });
-      (lg.pedidos || []).forEach(function (p) {
-        var key = cams[p.camion]; if (!key) return;
-        var c = (lg.camiones || []).filter(function (x) { return x.id === p.camion; })[0], pos = c ? (c.orden || []).indexOf(p.id) : -1;
-        propCli(p).forEach(function (ck) { var v = votos[ck] = votos[ck] || {}; v[key] = (v[key] || 0) + peso; if (pos >= 0 && camInfo[key].orden[ck] == null) camInfo[key].orden[ck] = k * 1000 + pos; });
-        var z = zonaCli(p); if (z) { var zv = zVotos[z] = zVotos[z] || {}; zv[key] = (zv[key] || 0) + peso; }
-      });
-    });
-    var hayHoy = {}; camionesDe(f).forEach(function (c) { hayHoy[c.id] = true; });
-    var sin = lista.filter(function (p) { return !(p.camion && hayHoy[p.camion]); }), grupos = {}, porZona = {}, quit = S.propQuit || {}, extra = S.propExtra || {};
-    var masVot = function (v) { var mejor = null, mv = 0; Object.keys(v || {}).forEach(function (t) { if (v[t] > mv) { mv = v[t]; mejor = t; } }); return mejor; };
-    sin.forEach(function (p) {
-      var key = extra[p.id];
-      if (!key && !quit[p.id]) { var v = {}; propCli(p).forEach(function (ck) { Object.keys(votos[ck] || {}).forEach(function (t) { v[t] = Math.max(v[t] || 0, votos[ck][t]); }); }); key = masVot(v); if (!key) { var z = zonaCli(p); if (z && zVotos[z]) { key = masVot(zVotos[z]); if (key) porZona[p.id] = z; } } }
-      if (!key || !camInfo[key]) return;
-      (grupos[key] = grupos[key] || []).push(p);
-    });
-    var l = ordenCam.filter(function (k) { return grupos[k]; }).map(function (k) {
-      var o = camInfo[k].orden, pos = function (p) { var i = 1e6; propCli(p).forEach(function (ck) { var j = o[ck]; if (j != null && j < i) i = j; }); return i; };
-      return { key: k, nombre: camInfo[k].nombre, kg: camInfo[k].kg, hora: camInfo[k].hora, peds: grupos[k].sort(function (a, b) { return pos(a) - pos(b); }) };
-    }).sort(function (a, b) { return (a.hora || '99').localeCompare(b.hora || '99') || a.nombre.localeCompare(b.nombre); });
-    return l.length ? { dias: dias, grupos: l, sueltos: sin, porZona: porZona } : null;
-  }
-  function pedidoResumen(p) { var cs = cortesDe(p).filter(function (c) { return c.texto; }), r = []; if (+p.medias) r.push(n(+p.medias) + (+p.medias === 1 ? ' media' : ' medias')); if (cs.length) r.push(cs.length + (cs.length === 1 ? ' corte' : ' cortes')); return r.join(' · '); }
-  function propuestaHTML(f, lista) {
-    if (!S.editor || S.solo) return '';
-    var pr = propuestaDe(f, lista); if (!pr) return '';
-    if ((S.propOcul || {})[f]) return '<p class="prop-ver"><button class="btn sm" data-act="prop-ver" data-f="' + esc(f) + '">💡 Ver propuesta de camiones (' + pr.grupos.length + ')</button></p>';
-    var asig = 0; pr.grupos.forEach(function (g2) { asig += g2.peds.length; });
-    var h = '<div class="prop-cam"><div class="prop-top"><span class="t">💡 <b>Propuesta de camiones</b> — según cómo vienen saliendo los últimos días' + (Object.keys(pr.porZona).length ? ' y la zona de cada cliente' : '') + '. <span class="small muted">' + asig + ' de ' + pr.sueltos.length + ' sin camión. Sacá (✕) o sumá clientes; no se guarda nada hasta que tocás Armar.</span></span>'
-      + '<button class="btn ok" data-act="prop-todos" data-f="' + esc(f) + '">✓ Armar ' + (pr.grupos.length === 1 ? 'el camión' : 'los ' + pr.grupos.length + ' camiones') + '</button><button class="btn" data-act="prop-ocultar" data-f="' + esc(f) + '">Ocultar</button></div>';
-    pr.grupos.forEach(function (g) {
-      var kg = 0; g.peds.forEach(function (p) { kg += kgPedido(p).kg; });
-      var ya = camionesDe(f).filter(function (c) { return norm(nomCam(c)) === g.key; })[0];
-      var otros = pr.sueltos.filter(function (p) { return g.peds.indexOf(p) < 0; });
-      h += '<div class="prop-g"><div class="prop-cab"><b>🚚 ' + esc(g.nombre) + '</b>' + (g.hora ? '<span class="cam-hora">' + esc(g.hora) + '</span>' : '') + '<span class="small muted">' + g.peds.length + (g.peds.length === 1 ? ' cliente' : ' clientes') + ' · ≈ ' + n(Math.round(kg)) + ' kg' + (g.kg ? ' de ' + n(g.kg) : '') + (ya ? ' · ya armado: se suman' : '') + '</span><span class="sp"></span>'
-        + (otros.length ? '<select class="prop-sumar" data-prop-sumar="' + esc(g.key) + '" aria-label="Sumar un cliente a ' + esc(g.nombre) + '"><option value="">+ Sumar cliente</option>' + otros.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.cliente) + '</option>'; }).join('') + '</select>' : '')
-        + '<button class="btn sm pri" data-act="prop-armar" data-f="' + esc(f) + '" data-k="' + esc(g.key) + '">Armar este</button></div>'
-        + g.peds.map(function (p) { var k = kgPedido(p).kg, z = zonaCli(p); return '<div class="prop-f"><span class="nom">' + esc(p.cliente) + '</span>' + (z ? '<span class="badge prop-z' + (pr.porZona[p.id] ? ' por-z' : '') + '"' + (pr.porZona[p.id] ? ' title="Sin historia: va por la zona"' : '') + '>📍 ' + esc(z) + '</span>' : '') + '<span class="small muted">' + esc(pedidoResumen(p)) + '</span><span class="kg-b">≈ ' + n(Math.round(k)) + ' kg</span><button class="btn sm prop-x" data-act="prop-quitar" data-id="' + esc(p.id) + '" aria-label="Sacar ' + esc(p.cliente) + ' de la propuesta">✕</button></div>'; }).join('') + '</div>';
-    });
-    return h + '<p class="small muted">Los que no aparecen acá siguen en "Sin camión". Sacar un cliente de la propuesta no cambia su pedido.</p></div>';
-  }
-  function propArmar(f, g) {
-    var ids = g.peds.map(function (p) { return p.id; }), ya = camionesDe(f).filter(function (c) { return norm(nomCam(c)) === g.key; })[0];
-    if (ya) return asignarCamion(f, ids, ya.id);
-    var fl = flota().filter(function (c) { return norm(nomLimpio(c.nombre)) === g.key && !camionesDe(f).some(function (d) { return d.id === 'f' + c.id; }); })[0];
-    if (fl) return usarDeFlota(f, fl.id, ids);
-    return crearCamion(f, g.nombre, '', ids, g.kg).then(function (nc) { return nc && nc.id && g.hora ? cambiarCamion(f, nc.id, nc.nombre, nc.nota, nc.kg, nc.num || '', g.hora) : null; });
-  }
   // Pedidos del día agrupados: primero los que no tienen camión (los últimos cargados arriba), después cada camión en su orden.
   function pedidosAgrupadosHTML(f, lista, m) {
     var cams = camionesDe(f), hay = {}; cams.forEach(function (c) { hay[c.id] = c; });
@@ -4083,7 +4019,6 @@
     if (ko.length) h += '<p class="otros-dias"><span class="small muted">Otros días con pedidos:</span>' + ko.map(function (d) { return '<button class="btn sm' + (esFeriado(d) ? ' fer' : '') + '" data-act="pd-ir" data-f="' + d + '">' + esc(diaCorto(d)) + (esFeriado(d) ? ' · feriado' : '') + ' <b>' + otros[d] + '</b></button>'; }).join('') + '</p>';
     h += deshacerHTML();
     if (tild.length) h += barraCamionHTML(f, tild);
-    if (lista.length) h += propuestaHTML(f, lista);
     h += lista.length ? pedidosAgrupadosHTML(f, lista, m) : '<p class="muted sin">Sin pedidos para este día.</p>';
     h += '</section>';
     }
@@ -5720,18 +5655,6 @@
       var lv = D.ped ? document.querySelector('#view-logistica .log-ped[data-lp="' + D.ped + '"]') : document.querySelector('#view-logistica section.cam[data-cam="' + D.cam + '"]');
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
-    else if (a === 'prop-ocultar') { S.propOcul = S.propOcul || {}; S.propOcul[D.f] = true; renderPedidos(); }
-    else if (a === 'prop-ver') { if (S.propOcul) delete S.propOcul[D.f]; renderPedidos(); }
-    else if (a === 'prop-quitar') { S.propQuit = S.propQuit || {}; S.propQuit[D.id] = true; if (S.propExtra) delete S.propExtra[D.id]; renderPedidos(); }
-    else if (a === 'prop-armar' || a === 'prop-todos') {
-      var fp3 = D.f, lp3 = (S.pedidos || []).filter(function (p) { return p.entrega === fp3 && pasaFiltro(p.vendedor); }), pr3 = propuestaDe(fp3, lp3);
-      if (!pr3) { renderPedidos(); return; }
-      var gs3 = a === 'prop-todos' ? pr3.grupos : pr3.grupos.filter(function (g) { return g.key === D.k; }), cuantos3 = 0;
-      gs3.forEach(function (g) { cuantos3 += g.peds.length; });
-      b.disabled = true;
-      gs3.reduce(function (pm, g) { return pm.then(function () { return propArmar(fp3, g); }); }, Promise.resolve())
-        .then(function () { avisar(gs3.length === 1 ? cuantos3 + (cuantos3 === 1 ? ' cliente' : ' clientes') + ' en ' + gs3[0].nombre + '.' : gs3.length + ' camiones armados con ' + cuantos3 + ' clientes.', 5000); renderPedidos(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); renderPedidos(); });
-    }
     else if (a === 'nota-cam-abrir') { S.menu = null; cerrarMenus(); S.notaCam = D.id; render(); var na = document.querySelector('input[data-nota-cam="' + D.id + '"]'); if (na) { na.focus(); if (na.scrollIntoView) na.scrollIntoView({ block: 'nearest' }); } }
     else if (a === 'hora-abrir') { S.horaAbierta = D.id; render(); var ha = document.querySelector('input[data-hora-cam="' + D.id + '"]'); if (ha) ha.focus(); }
     else if (a === 'cam-sheet') { S.camSheetAbierto = !S.camSheetAbierto; S.camSheetErr = ''; renderCamara(); var cu = $('cam-sheet-url'); if (cu) cu.focus(); }
@@ -6188,7 +6111,6 @@
       return;
     }
     if (t.id === 'r-fecha' && t.value) { S.fr = t.value; render(); return; }
-    if (D.propSumar != null && t.value) { S.propExtra = S.propExtra || {}; S.propExtra[t.value] = D.propSumar; if (S.propQuit) delete S.propQuit[t.value]; renderPedidos(); return; }
     if (t.id === 'rend-rep' && t.files && t.files[0]) { cargarReporteRend(t.files[0]); try { t.value = ''; } catch (err) {} return; }
     if (D.rend) { var fq = S.fr; S.msg.rend = 'Guardando…'; pintarMsg('rend'); guardarRend(fq, D.rend, t.value).then(function () { S.msg.rend = 'Guardado.'; if (!escribiendo()) render(); else pintarMsg('rend'); }, function () { S.msg.rend = '!No se pudo guardar. Revisá la conexión.'; pintarMsg('rend'); }); return; }
     if (D.rcfg) { S.rcfgAb = true; guardarRendCfg(D.rcfg, D.id, t.value).then(function () { S.msg.rend = 'Guardado.'; render(); }, function () { S.msg.rend = '!No se pudo guardar. Revisá la conexión.'; pintarMsg('rend'); }); return; }
