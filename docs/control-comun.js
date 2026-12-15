@@ -126,7 +126,7 @@ function lindo(den) {
 
 /* Mismo corte con otro código en el local (el remito usa un código y la venta otro) */
 // (el local factura Nalga 5320, Cuadril 5323, Peceto 5325, Bola de lomo 5328 y Cuadrada 5330; el frigorífico los manda como 319, 322, 324, 327 y 329)
-const EQUIV = { '344': '341', '362': '361', '319': '320', '322': '323', '324': '325', '327': '328', '329': '330' };
+const EQUIV = { '344': '341', '362': '361', '319': '320', '322': '323', '324': '325', '327': '328', '329': '330', '271': '281', '30105': '101', '601': '488', '611': '509' };   // remito del frigorífico → código del local (271 carré, 30105 bondiola congelada, lengua y oreja congeladas)
 const baseLocal = a => { const b = artBase(a); return EQUIV[b] || b; };
 /* Bebidas, carbón, vinos, etc. del local (no son carne) */
 const esOtro = art => { const b = Number(artBase(art)); return b >= 700 && b < 2000; };

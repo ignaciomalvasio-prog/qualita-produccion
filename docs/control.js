@@ -705,7 +705,7 @@ function editarStIni(art) {
   setTimeout(() => $('si-v') && $('si-v').focus(), 50);
 }
 /* Stock del local al cierre de octubre 2026 (planilla en papel pasada por Igna el 02/11/2026). Se carga una sola vez. */
-const STOCK_LOCAL_OCT = [['101', 'Bondiola', 183], ['211', 'Pechito', 17.96], ['231', 'Matambrito', 82.13], ['241', 'Churrasquito', 134.86], ['281', 'Carré', 38], ['285', 'Solomillo', 34.46], ['320', 'Nalga', 4.99], ['323', 'Cuadril', 35.06], ['325', 'Peceto', 33.85], ['328', 'Bola de lomo', 36.82], ['330', 'Cuadrada', 39.85], ['215', 'Pecho sin vacío', 14.32], ['481', 'Grasa', 5.89], ['333', 'Vacío', 5.56], ['243', 'Bife de churrasco', 43.81], ['208', 'Costilla', 14.87], ['289', 'Cinta de lomo', 51.11], ['308', 'Entrecot', 2.46]];
+const STOCK_LOCAL_OCT = [['101', 'Bondiola', 18.3], ['211', 'Pechito', 17.96], ['231', 'Matambrito', 82.13], ['241', 'Churrasquito', 134.86], ['281', 'Carré', 38], ['285', 'Solomillo', 34.46], ['320', 'Nalga', 4.99], ['323', 'Cuadril', 35.06], ['325', 'Peceto', 33.85], ['328', 'Bola de lomo', 36.82], ['330', 'Cuadrada', 39.85], ['215', 'Pecho sin vacío', 14.32], ['481', 'Grasa', 5.89], ['333', 'Vacío', 5.56], ['243', 'Bife de churrasco', 43.81], ['208', 'Costilla', 14.87], ['289', 'Cinta de lomo', 51.11], ['308', 'Entrecot', 2.46]];
 async function migrarStockLocal() {
   if (C3API.rol === 'caja' || M !== '2026-11' || (LOC.mes && LOC.mes.stIniCargado)) return;
   LOC = await cambiarDoc('local-2026-11', d => {

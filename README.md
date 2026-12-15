@@ -551,3 +551,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (14/12/2026) Pedidos: zona de entrega (📍, de Clientes → Direcciones) al lado de cada pedido sin camión y botón "📍 Ordenar por zona" que los agrupa con un título por zona (pedidos y kg); "Orden normal" vuelve. Solo editores (prueba191).
 - (15/12/2026) Ordenar por zona: arriba de todo "🆕 Para mandar a producción o desposte" con los pedidos con cortes que todavía no se mandaron (el más nuevo primero); una vez mandados pasan solos a su zona.
 - (15/12/2026) Por zona: un pedido con algo mandado a producción (aunque sea parcial) o todo congelado ya va a su zona; botón "📍 Pasar todos a su zona" en el grupo de nuevos.
+- Local · Ventas: equivalencias 271→281 (carré), 30105→101 (bondiola congelada), 601→488 (lengua), 611→509 (oreja), así entrada y venta quedan en el mismo renglón.
