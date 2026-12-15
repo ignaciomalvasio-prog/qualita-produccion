@@ -2805,7 +2805,7 @@
   }
   document.addEventListener('focusout', function (e) { var t = e.target; if (t && t.id === 'cam-nota') { var hv = horaEnNota(t.value); if (hv) { t.value = hv; S.camNota = hv; } } }, true);
   ['focusout', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { var t = e.target; if (t && t.dataset && t.dataset.h24 && t.value) { var v = h24(t.value); if (!v) { avisar('!Hora no válida: escribila como 14:30.', 3500); t.value = ''; } else t.value = v; } }, true); });
-  var CC_CORTES = ['PECHO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'BONDIOLA', 'JAMON', 'PALETA', 'CHURRASCO', 'RECORTE', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'VACIO', 'TAPA DE JAMON', 'TAPA DE PALETA', 'TORTUGA', 'GARRON', 'TOCINO', 'GRASA', 'CUERO', 'HUESITOS', 'CHURRASCO P', 'NALGA', 'CUADRIL', 'CUADRADA', 'BOLA DE LOMO', 'PECETO'];
+  var CC_CORTES = ['PECHO', 'PECHO MANTA DOBLE', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'BONDIOLA', 'JAMON', 'PALETA', 'CHURRASCO', 'RECORTE', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'VACIO', 'TAPA DE JAMON', 'TAPA DE PALETA', 'TORTUGA', 'GARRON', 'TOCINO', 'GRASA', 'CUERO', 'HUESITOS', 'CHURRASCO P', 'NALGA', 'CUADRIL', 'CUADRADA', 'BOLA DE LOMO', 'PECETO'];
   function codCongHTML() {
     var mf = codMapa(true), mg = codMapa(false);
     return '<div class="cod-cong"><p><b>Códigos por corte</b> <span class="small muted">Ej.: 5 CAJAS PECHO (COD 216) si es fresco · 5 CAJAS PECHO (COD 30216) si es congelado.</span></p>'
@@ -2925,7 +2925,7 @@
      Si el pedido (o el corte) es CONGELADO, se agrega "(COD …)" al corte; si deja de ser congelado, se saca. Los del sur no se tocan. */
   // Códigos por corte, uno para FRESCO y otro para CONGELADO (Renzo, 08/12/2026: fresco 216, 271…; congelado 30216, 30236…).
   // Se cargan en Pedidos > Configuración; estos ya vienen puestos (si se borra el casillero, vuelve este).
-  var COD_CONG_BASE = { BONDIOLA: '30105', 'CHURRASCO P': '245' }, COD_FRES_BASE = { 'CHURRASCO P': '245' };
+  var COD_CONG_BASE = { BONDIOLA: '30105', 'CHURRASCO P': '245' }, COD_FRES_BASE = { 'CHURRASCO P': '245', 'PECHO MANTA DOBLE': '221' };
   function codMapa(fr) { var m = clone(fr ? COD_FRES_BASE : COD_CONG_BASE), c = (S.config && S.config[fr ? 'codFresco' : 'codCong']) || {}; Object.keys(c).forEach(function (k) { if (c[k]) m[k] = c[k]; }); return m; }
   function codCongMapa() { return codMapa(false); }
   function codDe(corte, fr) {
@@ -2935,6 +2935,8 @@
   function codCong(corte) { return codDe(corte, false); }
   function conCodigo(corte, t, frio) {
     t = conCodigoP(corte, t); if (/\bSUR\b/.test(t)) return t;
+    // Pecho manta doble tiene su propio código (fresco 221, Renzo 15/12/2026); se configura aparte como "PECHO MANTA DOBLE".
+    if (/^PECHO/.test(norm(corte || '')) && /MANTA DOBLE/.test(norm(t))) { [codDe(corte, true), codDe(corte, false)].forEach(function (c) { if (c) t = t.split(' (COD ' + c + ')').join('').trim(); }); corte = 'PECHO MANTA DOBLE'; }
     var cf = codDe(corte, true), cg = codDe(corte, false), quiero = frio === 'CONGELADO' ? cg : frio === 'FRESCO' ? cf : '';
     // Saca el código puesto por la app del otro estado y pone el que va; si el pedido ya traía otro código, se respeta.
     // Si fresco y congelado tienen el mismo código (churrasco P 245), va siempre y no se saca.
