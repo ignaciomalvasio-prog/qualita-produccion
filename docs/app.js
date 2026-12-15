@@ -1788,7 +1788,9 @@
     if (/^Q EXP/.test(c)) return 'Retira en planta';
     if (/^(CIUDAD DE )?CORDOBA( NORTE| SUR)?$|^ALTA CORDOBA$/.test(l.trim())) return zonaCba(calle, loc);
     if (/COLONIA TIROLESA/.test(l)) return 'Colonia Tirolesa';
-    if (/CAROYA|JESUS MARIA|JUAREZ CELMAN|TOTORAL|SARMIENTO|GENERAL PAZ|AVELLANEDA/.test(l)) return 'Caroya / Jesús María';
+    // Juárez Celman (Villa Los Llanos, Ruta 9 km 10) está pegado a Córdoba norte, no con Jesús María (Renzo, 15/12/2026).
+    if (/JUAREZ CELMAN|VILLA LOS LLANOS|GUINAZU|ESTACION JUAREZ/.test(l)) return 'Cba Norte (JBJ / La Voz del Interior)';
+    if (/CAROYA|JESUS MARIA|TOTORAL|SARMIENTO|GENERAL PAZ|AVELLANEDA/.test(l)) return 'Caroya / Jesús María';
     if (/QUILINO|DEAN FUNES/.test(l)) return 'Quilino / Deán Funes';
     if (/UNQUILLO|VILLA ALLENDE|RIO CEBALLOS|LA CALERA|LA GRANJA|MENDIOLAZA|SALDAN/.test(l)) return 'Sierras Chicas';
     if (/CARLOS PAZ|COSQUIN|PUNILLA|LA FALDA|BIALET/.test(l)) return 'Punilla / Carlos Paz';
@@ -3574,7 +3576,7 @@
     window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
   }
   /* Zonas fuera de la capital por la ubicación exacta: la localidad conocida más cercana (Renzo, 15/12/2026). */
-  var LUGARES = [['Caroya / Jesús María', -31.02, -64.09, 18], ['Caroya / Jesús María', -31.25, -64.17, 6], ['Caroya / Jesús María', -31.15, -64.13, 8], ['Colonia Tirolesa', -31.235, -63.99, 10],
+  var LUGARES = [['Caroya / Jesús María', -31.02, -64.09, 18], ['Cba Norte (JBJ / La Voz del Interior)', -31.25, -64.17, 7], ['Caroya / Jesús María', -31.15, -64.13, 8], ['Colonia Tirolesa', -31.235, -63.99, 10],
     ['Quilino / Deán Funes', -30.36, -64.26, 25], ['Quilino / Deán Funes', -30.43, -64.35, 25], ['Sierras Chicas', -31.23, -64.32, 7], ['Sierras Chicas', -31.29, -64.29, 6], ['Sierras Chicas', -31.165, -64.32, 7], ['Sierras Chicas', -31.35, -64.335, 6],
     ['Punilla / Carlos Paz', -31.42, -64.50, 12], ['Punilla / Carlos Paz', -31.245, -64.465, 15], ['Alta Gracia / Paravachasca', -31.66, -64.43, 12], ['Alta Gracia / Paravachasca', -31.72, -64.41, 10],
     ['Mendoza', -32.89, -68.84, 60], ['San Juan', -31.54, -68.53, 60], ['La Rioja', -29.41, -66.86, 120]];
@@ -4017,7 +4019,40 @@
     var ks = Object.keys(g).sort(function (a, b) { var i = ZONAS.indexOf(a), j = ZONAS.indexOf(b); if (a === 'Sin zona cargada') return 1; if (b === 'Sin zona cargada') return -1; return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b); });
     return arriba + ks.map(function (z) { var kg = 0; g[z].forEach(function (p) { kg += kgPedido(p).kg; }); return '<div class="zona-tit">📍 ' + esc(z) + ' <span class="small muted">' + g[z].length + (g[z].length === 1 ? ' pedido' : ' pedidos') + ' · ≈ ' + n(Math.round(kg)) + ' kg</span></div><div class="peds">' + g[z].map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>'; }).join('');
   }
-  function zonaBtnHTML() { return S.editor && !S.solo ? '<button class="btn sm zona-btn" data-act="por-zona">' + (S.porZona ? 'Orden normal' : '📍 Ordenar por zona') + '</button>' : ''; }
+  function zonaBtnHTML() { return S.editor && !S.solo ? '<button class="btn sm zona-btn" data-act="por-zona">' + (S.porZona ? 'Orden normal' : '📍 Ordenar por zona') + '</button><button class="btn sm zona-btn" data-act="ped-mapa">' + (S.mapaPed ? 'Cerrar mapa' : '🗺 Ver en el mapa') + '</button>' : ''; }
+  /* Mapa de los pedidos del día (Renzo, 15/12/2026: "agrupalos de acuerdo a Google Maps"): cada cliente con ubicación es un
+     punto en el mapa (OpenStreetMap), del color de su zona; abajo, los que todavía no tienen ubicación. Solo editores. */
+  var COLORES_Z = ['#1f77b4', '#d62728', '#2ca02c', '#9467bd', '#ff7f0e', '#17becf', '#8c564b', '#e377c2', '#bcbd22', '#7f7f7f', '#393b79', '#637939', '#843c39', '#7b4173'];
+  function mapaPedHTML(lista) {
+    var sin = lista.filter(function (p) { return !coordsDir((S.dirs || {})[dirClave(p)]); });
+    return '<div class="ped-mapa-box"><div id="ped-mapa" class="ped-mapa"><p class="muted" style="padding:12px">Cargando el mapa…</p></div>'
+      + (sin.length ? '<p class="small"><b>Sin ubicación (' + sin.length + '):</b> ' + sin.map(function (p) { return '<button class="btn sm" data-act="dir-abrir" data-id="' + esc(p.id) + '">' + esc(p.cliente) + '</button>'; }).join(' ') + ' <span class="muted">· tocá uno para cargarle la dirección o el link</span></p>' : '<p class="small muted">Todos los clientes del día tienen ubicación.</p>') + '</div>';
+  }
+  function cargarLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (cargarLeaflet.p) return cargarLeaflet.p;
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    return (cargarLeaflet.p = new Promise(function (ok, mal) { var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload = ok; sc.onerror = function () { cargarLeaflet.p = null; mal(); }; document.head.appendChild(sc); }));
+  }
+  function pintarMapaPed(lista) {
+    var box = $('ped-mapa'); if (!box) return;
+    cargarLeaflet().then(function () {
+      box = $('ped-mapa'); if (!box) return; box.innerHTML = '';
+      var mp = L.map(box, { scrollWheelZoom: true }), pts = [], zs = [];
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mp);
+      lista.forEach(function (p) {
+        var r = (S.dirs || {})[dirClave(p)], c = coordsDir(r); if (!c) return;
+        var z = zonaCli(p) || 'Sin zona', i = zs.indexOf(z); if (i < 0) { zs.push(z); i = zs.length - 1; }
+        var cam = nombreCamion(p.entrega, p.camion), col = COLORES_Z[i % COLORES_Z.length];
+        L.circleMarker(c, { radius: 9, color: '#fff', weight: 2, fillColor: col, fillOpacity: 0.95 }).addTo(mp)
+          .bindTooltip(esc(p.cliente) + (cam ? ' · 🚚 ' + esc(cam) : ''), { permanent: true, direction: 'right', className: 'mapa-et' })
+          .bindPopup('<b>' + esc(p.cliente) + '</b><br>' + esc([r.calle, r.loc].filter(Boolean).join(' · ')) + '<br>📍 ' + esc(z) + '<br>≈ ' + n(Math.round(kgPedido(p).kg)) + ' kg' + (cam ? '<br>🚚 ' + esc(cam) : '<br><i>Sin camión</i>'));
+        pts.push(c);
+      });
+      if (pts.length) mp.fitBounds(pts, { padding: [30, 30], maxZoom: 14 }); else mp.setView([-31.4167, -64.1833], 11);
+      if (zs.length) { var lg = L.control({ position: 'bottomleft' }); lg.onAdd = function () { var d = L.DomUtil.create('div', 'mapa-ley'); d.innerHTML = zs.map(function (z, i) { return '<span><i style="background:' + COLORES_Z[i % COLORES_Z.length] + '"></i>' + esc(z.replace(/ \(.*\)$/, '')) + '</span>'; }).join(''); return d; }; lg.addTo(mp); }
+    }, function () { var b2 = $('ped-mapa'); if (b2) b2.innerHTML = '<p class="muted" style="padding:12px">No se pudo cargar el mapa (¿sin internet?).</p>'; });
+  }
   // Pedidos del día agrupados: primero los que no tienen camión (los últimos cargados arriba), después cada camión en su orden.
   function pedidosAgrupadosHTML(f, lista, m) {
     var cams = camionesDe(f), hay = {}; cams.forEach(function (c) { hay[c.id] = c; });
@@ -4158,6 +4193,7 @@
     if (ko.length) h += '<p class="otros-dias"><span class="small muted">Otros días con pedidos:</span>' + ko.map(function (d) { return '<button class="btn sm' + (esFeriado(d) ? ' fer' : '') + '" data-act="pd-ir" data-f="' + d + '">' + esc(diaCorto(d)) + (esFeriado(d) ? ' · feriado' : '') + ' <b>' + otros[d] + '</b></button>'; }).join('') + '</p>';
     h += deshacerHTML();
     if (tild.length) h += barraCamionHTML(f, tild);
+    if (S.mapaPed && lista.length) h += mapaPedHTML(lista);
     h += lista.length ? pedidosAgrupadosHTML(f, lista, m) : '<p class="muted sin">Sin pedidos para este día.</p>';
     h += '</section>';
     }
@@ -4178,6 +4214,7 @@
       + ((S.pedidos || []).length ? botonBorrar('ped-borrar-total', null, 'Quitar todos los pedidos (' + S.pedidos.length + ')') : '') + '</div></details></div>';
     el.innerHTML = h;
     pintarMsg('fotos'); pintarMsg('cfg'); pintarMsg('ventas');
+    if (S.mapaPed && lista.length) pintarMapaPed(lista);
   }
 
   /* ---------- logística ---------- */
@@ -5719,7 +5756,9 @@
     else if (a === 'dir-cba') {
       var dc = clone(S.dirs || {}), cu = {}, tot = 0, rev = 0; delete dc.id;
       // Primero la ubicación exacta (link largo o coordenadas); si no, calle y barrio para los de Córdoba capital.
-      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r) return; var zc = zonaConGeo(r); if (zc) { tot++; r.zona = zc; return; } if (!esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
+      // Las zonas escritas a mano (que no están en la lista, ej. "Villa Corina") no se tocan.
+      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r || (r.zona && ZONAS.indexOf(r.zona) < 0 && !/^Capital/.test(r.zona))) return; var zc = zonaConGeo(r); if (zc) { tot++; r.zona = zc; return; }
+        var zl = r.loc && !esCapital('', r.loc) ? zonaDeLoc(r.loc, r.calle) : ''; if (zl && zl !== 'Interior') { if (zl !== r.zona) tot++; r.zona = zl; return; } if (!esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
       if (!tot) { avisar('No encontré clientes de Córdoba capital para separar.', 4000); return; }
       S.dirs = dc; S.dirQ = ''; store.set('privado', 'direcciones', dc).then(function () { avisar(tot + ' clientes ubicados por mapa, calle y barrio' + (rev ? '. ' + rev + ' quedaron en "Cba (revisar)": poneles la zona a mano.' : '.'), 8000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
     }
@@ -5822,6 +5861,8 @@
       paso();
     }
     else if (a === 'ubic-compartir') { var ru = (S.dirs || {})[D.k]; if (ru) compartirUbic(ru.cli || D.k, ru); }
+    else if (a === 'ped-mapa') { S.mapaPed = !S.mapaPed; renderPedidos(); }
+    else if (a === 'dir-abrir') { S.dirMenu = D.id; renderPedidos(); var dr = document.querySelector('.dir-menu'); if (dr && dr.scrollIntoView) dr.scrollIntoView({ block: 'center' }); var ic2 = $('dp-calle'); if (ic2) ic2.focus(); }
     else if (a === 'dirp-cerrar') { S.dirMenu = null; renderPedidos(); }
     else if (a === 'dirp-guardar') {
       var pd2 = pedidoDe(D.id); if (!pd2) { S.dirMenu = null; renderPedidos(); return; }
