@@ -561,11 +561,13 @@
       + (o.estado === 'borrador' ? '<span class="badge warn">Borrador</span>' : '<span class="badge ok">Confirmada</span>') + '</header>';
     if (o.copiadaDe && S.editor && !S.solo) h += '<p class="op-copia">Copiada sola de la orden del ' + esc(diaCorto(o.copiadaDe).toLowerCase()) + '. Si hay que cambiar algo, tocá <b>Editar la orden</b>.</p>';
     h += '<div class="acciones hoja-acc">' + (S.editor ? '<button class="btn pri" data-act="p-editar" data-id="op-' + f + '">Editar la orden</button>' : '') + '<button class="btn" data-act="copiar" data-t="op">Copiar como texto</button><button class="btn wa" data-act="wa-pdf">PDF por WhatsApp</button><span class="small muted" id="copiado-op" aria-live="polite"></span></div>';
+    // Repetidos en toda la orden (CARRE y CARRE SIN SOLOMILLO cuentan juntos): el que viene del pedido queda con "SALE…";
+    // el escrito a mano o viejo dice "REPETIDO: BORRAR ESTE" (Renzo, 15/12/2026: "no sé cuál sacar").
+    var vistos = {}; (o.cortes || []).forEach(function (c) { (c.lineas || []).forEach(function (l) { var k = cliLinea(l.t); if (k && RE_CANT.test(l.t)) { k = famOP(c.corte) + '|' + k; vistos[k] = (vistos[k] || 0) + 1; } }); });
     h += '<div class="op-lista">' + (o.cortes || []).map(function (c) {
       var ls = c.lineas.length ? c.lineas : [{ t: '' }];
       // Al lado: el día que sale (si viene de un pedido) y "¿REPETIDO?" si el mismo cliente está dos veces en el corte (pedido de Renzo, 10/12/2026).
-      var vistos = {}; ls.forEach(function (l) { var k = cliLinea(l.t); if (k) vistos[k] = (vistos[k] || 0) + 1; });
-      var marca = function (l) { return (l.p && l.op ? saleTagHTML(l) : '') + (cliLinea(l.t) && vistos[cliLinea(l.t)] > 1 && S.editor && !S.solo ? ' <span class="badge rep-tag no-print">¿REPETIDO?</span>' : ''); };
+      var marca = function (l) { var k = famOP(c.corte) + '|' + cliLinea(l.t), rep = cliLinea(l.t) && RE_CANT.test(l.t) && vistos[k] > 1 && S.editor && !S.solo; return (l.p && l.op ? saleTagHTML(l) + (rep ? ' <span class="badge ok no-print">✓ ES EL DEL PEDIDO</span>' : '') : rep ? ' <span class="badge rep-tag no-print">REPETIDO: BORRAR ESTE</span>' : ''); };
       return '<div class="op-c"><p><u class="op-corte">' + esc(c.corte || '') + '</u>: ' + opLineaHTML(ls[0].t) + marca(ls[0]) + '</p>' + ls.slice(1).map(function (l) { return '<p class="op-sig">' + opLineaHTML(l.t) + marca(l) + '</p>'; }).join('') + '</div>';
     }).join('') + '</div>';
     h += '<textarea id="txt-op" class="txt" readonly hidden aria-label="Orden en texto">' + esc(opTexto(o)) + '</textarea></div>';
@@ -596,8 +598,13 @@
   }
   // Cliente entre comillas de un renglón ("…“SCIAN ASOCIADOS”"), para comparar sin puntos ni S.A./S.R.L.
   function cliLinea(t) { var m = String(t || '').match(/[“"]([^”"]+)[”"]/); return m ? norm(m[1]).replace(/\b(S\.?\s?A\.?|S\.?\s?R\.?\s?L\.?|SRL|SA)\b/g, ' ').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim() : ''; }
-  function insertarLinea(o, corte, texto, pid, ck, frio, entrega) {
-    if (esCarreProd(corte)) { texto = textoCarre(corte, texto).replace(/\s+/g, ' ').trim(); corte = 'CARRE SIN SOLOMILLO'; }
+  // Familia de corte para encontrar repetidos en la Orden: CARRE y CARRE SIN SOLOMILLO son lo mismo.
+  function famOP(c) { var x = norm(c || ''); return /^CARRE|^CINTA|^COSTELETA/.test(x) ? 'CARRE' : x; }
+  function cantLinea(t) { var q = String(t || '').match(RE_CANT); return q ? norm(q[0]).replace(/\s+/g, '') : ''; }
+  // ¿Este renglón suelto es el mismo que el del pedido? Mismo cliente y: mismo corte, o misma familia y misma cantidad.
+  function sueltoRepetido(x, xc, cl, qt, qc) { return !x.op && !x.p && cliLinea(x.t) === cl && RE_CANT.test(x.t) && (norm(xc) === norm(qc) || (famOP(xc) === famOP(qc) && cantLinea(x.t) === cantLinea(qt))); }
+  function insertarLinea(o, corte, texto, pid, ck, frio, entrega, tal) {
+    if (!tal && esCarreProd(corte)) { texto = textoCarre(corte, texto).replace(/\s+/g, ' ').trim(); corte = 'CARRE SIN SOLOMILLO'; }
     var c = corteDe(o, corte);
     if (!c) {
       c = { corte: norm(corte) || 'SIN UBICAR', lineas: [] }; o.cortes.push(c);
@@ -687,7 +694,9 @@
       if (!p.entrega) return;
       cortesDe(p).forEach(function (c) { var dia = c.texto && c.op; if (!dia || dia < h) return; var co = opLineaDe(c), tq = String(textoProd(p, c)).toUpperCase().replace(/\s+/g, ' ').trim();
         // Igual que al insertar: lo de carré va a CARRE SIN SOLOMILLO (si no, en cada pasada se sacaba y se volvía a poner).
-        if (esCarreProd(co)) { tq = textoCarre(co, tq).replace(/\s+/g, ' ').trim(); co = 'CARRE SIN SOLOMILLO'; }
+        // En la Orden de producción (Renzo, 15/12/2026): carré con solomillo, con hueso y costeleta van en "CARRE";
+        // cinta de lomo y sin solomillo en "CARRE SIN SOLOMILLO" (antes iba todo a sin solomillo y él lo volvía a escribir en CARRE).
+        if (esCarreProd(co)) { tq = textoCarre(co, tq).replace(/\s+/g, ' ').trim(); co = /CINTA|LOMO DE CERDO|DESHUESADO|SIN SOLOMILLO|SIN HUESO/.test(co + ' ' + norm(tq)) && !/CON SOLOMILLO/.test(norm(tq)) ? 'CARRE SIN SOLOMILLO' : 'CARRE'; }
         quiero[p.id + '|' + c.k] = { dia: dia, corte: co, t: tq, p: p.id, ck: c.k }; });
     });
     var doc = function (f) { var id = 'op-' + f; if (docs[id]) return docs[id]; var o = prodGuardada(id); if (o) return (docs[id] = clone(o));
@@ -702,7 +711,7 @@
         hay[k] = 1;
         // Lo que ya estaba repetido: renglón suelto con cantidad, del mismo cliente y en el mismo corte que el del pedido → se saca.
         var cl = cliLinea(l.t);
-        if (cl && c.lineas.some(function (x) { return !x.op && !x.p && cliLinea(x.t) === cl && RE_CANT.test(x.t); })) { var d4 = doc(o.id.slice(3)); d4.cortes.forEach(function (cc) { if (norm(cc.corte) === norm(c.corte)) cc.lineas = cc.lineas.filter(function (x) { return x.op || x.p || cliLinea(x.t) !== cl || !RE_CANT.test(x.t); }); }); cambio[o.id] = 1; }
+        if (cl && o.cortes.some(function (cc) { return cc.lineas.some(function (x) { return sueltoRepetido(x, cc.corte, cl, l.t, c.corte); }); })) { var d4 = doc(o.id.slice(3)); d4.cortes.forEach(function (cc) { cc.lineas = cc.lineas.filter(function (x) { return !sueltoRepetido(x, cc.corte, cl, l.t, c.corte); }); }); cambio[o.id] = 1; }
         if (norm(l.ot || '') !== norm(q.t) && norm(l.t) === norm(l.ot || '')) { var d2 = doc(o.id.slice(3)); d2.cortes.forEach(function (cc) { cc.lineas.forEach(function (x) { if (x.op && x.p === l.p && x.ck === l.ck) { x.t = q.t; x.ot = q.t; } }); }); cambio[o.id] = 1; }
         else if (norm(l.ot || '') !== norm(q.t)) { var d3 = doc(o.id.slice(3)); d3.cortes.forEach(function (cc) { cc.lineas.forEach(function (x) { if (x.op && x.p === l.p && x.ck === l.ck) x.ot = q.t; }); }); cambio[o.id] = 1; }
       }); });
@@ -715,8 +724,8 @@
       /* Renglón repetido (pedido de Renzo, 10/12/2026): si en ese corte ya hay un renglón suelto (copiado del día anterior o escrito a mano)
          del mismo cliente, es lo mismo que se está pidiendo: se saca y queda solo el del pedido. */
       var cq = cliLinea(q.t);
-      if (cq) d.cortes.forEach(function (cc) { if (norm(cc.corte) !== norm(q.corte)) return; cc.lineas = cc.lineas.filter(function (x) { return x.op || x.p || cliLinea(x.t) !== cq || !RE_CANT.test(x.t); }); });
-      insertarLinea(d, q.corte, q.t, q.p, q.ck);
+      if (cq) d.cortes.forEach(function (cc) { cc.lineas = cc.lineas.filter(function (x) { return !sueltoRepetido(x, cc.corte, cq, q.t, q.corte); }); });
+      insertarLinea(d, q.corte, q.t, q.p, q.ck, '', '', true);
       d.cortes.forEach(function (cc) { cc.lineas.forEach(function (x) { if (x.p === q.p && x.ck === q.ck && !x.op) { x.op = 1; x.ot = q.t; } }); });
       cambio['op-' + q.dia] = 1;
     });
