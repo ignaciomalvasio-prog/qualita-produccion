@@ -3889,14 +3889,17 @@
     return r && r.zona ? String(r.zona) : '';
   }
   function zonaChipHTML(p) { var z = S.editor && !S.solo ? zonaCli(p) : ''; return z ? '<span class="zona-chip" title="Zona de entrega">📍 ' + esc(z) + '</span>' : ''; }
+  var ZONA_DESDE = Date.parse('2026-12-15T11:00:00-03:00');
   function zonaOk() { try { return JSON.parse(localStorage.getItem('qualita-zona-ok') || '{}') || {}; } catch (e) { return {}; } }
   function porZonaHTML(l, m) {
     /* Lo nuevo arriba (Renzo, 15/12/2026): un pedido con cortes que todavía no se mandó a producción o desposte queda primero
        (el más nuevo arriba); cuando ya está mandado, pasa solo a su zona. */
     // 15/12: con algo mandado (aunque sea parcial) ya va a su zona; los todo congelado no esperan; y "Pasar todos a su zona" los ubica a mano.
-    var ok = zonaOk(), falta = function (p) { if (ok[p.id]) return false; var cs = cortesDe(p).filter(function (c) { return c.texto; }); return cs.length && !cs.some(function (c) { return fechaProdDe(m, p, c); }) && !cs.every(function (c) { return (c.frio || p.frio) === 'CONGELADO'; }); };
+    // 15/12 11 h: todo pedido nuevo (cargado desde ahora, también solo medias o congelado) queda arriba hasta que se toca
+    // "Pasar a su zona" o se manda algo a producción / desposte (aunque sea parcial).
+    var ok = zonaOk(), falta = function (p) { if (ok[p.id] || altaDe(p) < ZONA_DESDE) return false; var cs = cortesDe(p).filter(function (c) { return c.texto; }); return !cs.some(function (c) { return c.op || fechaProdDe(m, p, c); }); };
     var nuevos = ultimosArriba(l.filter(falta)); l = l.filter(function (p) { return !falta(p); });
-    var arriba = nuevos.length ? '<div class="zona-tit zona-nuevo">🆕 Para mandar a producción o desposte <span class="small muted">' + nuevos.length + (nuevos.length === 1 ? ' pedido' : ' pedidos') + ' · cuando lo mandás pasa a su zona</span><button class="btn sm zona-btn" data-act="zona-ubicar" data-ids="' + esc(nuevos.map(function (p) { return p.id; }).join(',')) + '">📍 Pasar todos a su zona</button></div><div class="peds">' + nuevos.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>' : '';
+    var arriba = nuevos.length ? '<div class="zona-tit zona-nuevo">🆕 Para mandar a producción o desposte <span class="small muted">' + nuevos.length + (nuevos.length === 1 ? ' pedido' : ' pedidos') + ' · quedan acá hasta que los mandás a producción o desposte, o los pasás a su zona</span><button class="btn sm zona-btn" data-act="zona-ubicar" data-ids="' + esc(nuevos.map(function (p) { return p.id; }).join(',')) + '">📍 Pasar todos a su zona</button></div><div class="peds">' + nuevos.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>' : '';
     var g = {}; l.forEach(function (p) { var z = zonaCli(p) || 'Sin zona cargada'; (g[z] = g[z] || []).push(p); });
     var ks = Object.keys(g).sort(function (a, b) { var i = ZONAS.indexOf(a), j = ZONAS.indexOf(b); if (a === 'Sin zona cargada') return 1; if (b === 'Sin zona cargada') return -1; return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b); });
     return arriba + ks.map(function (z) { var kg = 0; g[z].forEach(function (p) { kg += kgPedido(p).kg; }); return '<div class="zona-tit">📍 ' + esc(z) + ' <span class="small muted">' + g[z].length + (g[z].length === 1 ? ' pedido' : ' pedidos') + ' · ≈ ' + n(Math.round(kg)) + ' kg</span></div><div class="peds">' + g[z].map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>'; }).join('');
@@ -4004,7 +4007,7 @@
       + ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + '</option>'; }).join('')
       + '<option value="otra">Otra fecha…</option></select>' + (S.selOtra ? '<input type="date" id="sel-mover-otra" aria-label="Otra fecha para los tildados">' : '');
     return h + (tild.some(function (p) { return p.camion; }) ? '<button class="btn" data-act="cam-sacar">Sacar del camión</button>' : '')
-      + '<span class="barra-sep"></span>' + mover + '<button class="btn" data-act="sel-sur" title="Pasar los tildados a cortes del sur (código y rotulado SUR)">❄ A cortes de sur</button><button class="btn" data-act="sel-copiar" title="Copiar los tildados para pegarlos como pedidos nuevos en otro día">📋 Copiar</button>' + botonBorrar('sel-borrar', null, 'Borrar tildados', '')
+      + '<span class="barra-sep"></span>' + mover + '' + (S.porZona ? '<button class="btn" data-act="zona-ubicar" data-sel="1" title="Sacar los tildados de los nuevos y ponerlos en su zona">📍 A su zona</button>' : '') + '<button class="btn" data-act="sel-sur" title="Pasar los tildados a cortes del sur (código y rotulado SUR)">❄ A cortes de sur</button><button class="btn" data-act="sel-copiar" title="Copiar los tildados para pegarlos como pedidos nuevos en otro día">📋 Copiar</button>' + botonBorrar('sel-borrar', null, 'Borrar tildados', '')
       + '<button class="btn lnk" data-act="sel-nada">Destildar</button></div>';
   }
   function renderPedidos() {
@@ -5678,7 +5681,7 @@
       var lv = D.ped ? document.querySelector('#view-logistica .log-ped[data-lp="' + D.ped + '"]') : document.querySelector('#view-logistica section.cam[data-cam="' + D.cam + '"]');
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
-    else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); String(D.ids || '').split(',').forEach(function (k) { if (k) zn[k] = hoy(); }); try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
+    else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
     else if (a === 'por-zona') { S.porZona = !S.porZona; try { localStorage.setItem('qualita-por-zona', S.porZona ? '1' : ''); } catch (e) {} renderPedidos(); }
     else if (a === 'nota-cam-abrir') { S.menu = null; cerrarMenus(); S.notaCam = D.id; render(); var na = document.querySelector('input[data-nota-cam="' + D.id + '"]'); if (na) { na.focus(); if (na.scrollIntoView) na.scrollIntoView({ block: 'nearest' }); } }
     else if (a === 'hora-abrir') { S.horaAbierta = D.id; render(); var ha = document.querySelector('input[data-hora-cam="' + D.id + '"]'); if (ha) ha.focus(); }
