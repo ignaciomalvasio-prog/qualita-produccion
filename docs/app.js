@@ -1759,16 +1759,34 @@
   }
   /* Direcciones de entrega (Renzo, 03/12/2026): los clientes más frecuentes de los pedidos, para cargarles calle y número,
      localidad y zona. Se guarda en privado/direcciones (no en el repositorio). */
-  var ZONAS = ['Capital', 'Capital Norte', 'Capital Sur', 'Caroya / Jesús María', 'Colonia Tirolesa', 'Quilino / Deán Funes', 'Sierras Chicas', 'Punilla / Carlos Paz', 'Alta Gracia / Paravachasca', 'Interior', 'Mendoza', 'San Juan', 'La Rioja', 'Otra provincia', 'Retira en planta'];
+  /* Córdoba capital por avenida o ruta de salida (Renzo, 15/12/2026: "separar por calles, zona y barrios").
+     Se mira la calle y el barrio de la dirección; lo que no se reconoce queda "Cba (revisar)" para ponerlo a mano. */
+  var ZONAS_CBA = [
+    ['Cba Sureste (11 de Septiembre / Ruta 9 Sur)', /\b(11|ONCE) DE SEPTIEMBRE|RAMON J\.? CARCANO|CIRCUNVALACION S\.? CARLOS|SAN CARLOS|AUTOPISTA|RUTA 9 SUR|FERREYRA|PRIMERO DE MAYO/],
+    ['Cba Sur (Vélez Sarsfield / Ruta 36)', /VELEZ SAR?S?FIELD|BARRIO JARDIN|B ?º? ?JARDIN|\bJARDIN\b|ROSEDAL|LA DOCTA|VALPARAISO|AARON CASTELLANOS|MALAGUENO|SPILIMBERGO|VILLA EL LIBERTADOR|ARMADA ARGENTINA|VERANDAS|CIUDAD DE MIS SUENOS|COMERCIAL|SANTA ISABEL|LAS MARGARITAS|GARIBALDI|INAUDI|CIUDAD UNIVERSITARIA|PARQUE VELEZ/],
+    ['Cba Este (Sabattini / Pueyrredón)', /SABAT?TINI|TALLERES|ITUZAINGO|PUEYRREDON|JUAN DE GARAY|ABASTO|SAN VICENTE|MALDONADO|MUTTI|CAMINO A MONTE CRISTO|ACOSTA|ALTAMIRA|GRAMME/],
+    ['Cba Centro', /NUEVA CORDOBA|OBISPO ORO|MARIANO MORENO|\bCENTRO\b|GENERAL PAZ|GRAL\.? PAZ|\bROMA\b|COFICO|(?<!ALTO )ALBERDI|GUEMES|CHACABUCO|COLON\b(?! [0-9]{4})/],
+    ['Cba Oeste (Colón / Fuerza Aérea)', /ALTO ALBERDI|ZIPOLI|QUEBRADA DE? ?LAS ROSAS|FUERZA AEREA|DEAN FUNES|COLON [0-9]{4}|MIRALTA|LAS PALMAS|LOS PLATANOS|SAN SALVADOR|EMPALME|SABATINI OESTE|MARQUES DE SOBREMONTE|RICARDO GUTIERREZ|CORDILLERA/],
+    ['Cba Noroeste (Monseñor P. Cabrera)', /PABLO CABRERA|\bCERRO\b|CERRO DE LAS ROSAS|\bURCA\b|ARGUELLO|VILLA BELGRANO|DUARTE QUIROZ|MENENDEZ PIDAL|ROQUE FUNES|HERIBERTO MARTINEZ|GAUSS|RAFAEL NUNEZ|MARTINOLLI|GRANJA DE FUNES|LOS BOULEVARES|VILLA RIVERA INDARTE|CHATEAU/],
+    ['Cba Norte (JBJ / La Voz del Interior)', /ALTA CORDOBA|GENERAL BUSTOS|GRAL\.? BUSTOS|YOFRE|PATRICIOS|RESIDENCIAL AMERICA|JUAN B\.? JUSTO|\bJBJ\b|J\.? ?B\.? ?JUSTO|LA VOZ DEL INTERIOR|PARQUE LICEO|ALFONSINA STORNI|JUJUY|FELIX PAZ|MARIA PAZ|BEDOYA|AVELLANEDA|RANCAGUA|\bALEM\b|ALEM LEANDRO|VILLA ESQUIU|GUINAZU|AEROPUERTO|LOS GRANADOS|CIRCUNVALACION NORTE|MONTE CRISTO|SAN MARTIN\b/]
+  ];
+  function zonaCba(calle, loc) {
+    var t = norm(String(calle || '') + ' ' + String(loc || '')).replace(/[º°]/g, ' ');
+    for (var i = 0; i < ZONAS_CBA.length; i++) if (ZONAS_CBA[i][1].test(t)) return ZONAS_CBA[i][0];
+    // Sin calle conocida: si el Excel decía Norte o Sur, se usa eso.
+    if (/CORDOBA NORTE/.test(t)) return 'Cba Norte (JBJ / La Voz del Interior)';
+    if (/CORDOBA SUR/.test(t)) return 'Cba Sur (Vélez Sarsfield / Ruta 36)';
+    return 'Cba (revisar)';
+  }
+  function esCapital(z, loc) { return /^(CAPITAL|CBA\b)/.test(norm(z || '')) || /^(CIUDAD DE )?CORDOBA( NORTE| SUR)?$|^ALTA CORDOBA$/.test(norm(String(loc || '').trim())); }
+  var ZONAS = ZONAS_CBA.map(function (x) { return x[0]; }).sort(function (a, b) { var o = ['Centro', 'Norte', 'Noroeste', 'Oeste', 'Sur', 'Sureste', 'Este']; return o.indexOf(a.split(' ')[1]) - o.indexOf(b.split(' ')[1]); }).concat(['Cba (revisar)', 'Caroya / Jesús María', 'Colonia Tirolesa', 'Quilino / Deán Funes', 'Sierras Chicas', 'Punilla / Carlos Paz', 'Alta Gracia / Paravachasca', 'Interior', 'Mendoza', 'San Juan', 'La Rioja', 'Otra provincia', 'Retira en planta']);
   /* Importar el Excel de direcciones (Renzo, 11/12/2026: N° de cuenta, Denominación, Dirección de entrega, Localidad[, Zona]).
      Se une cada fila con los clientes de los pedidos por N° de cuenta (las sucursales "21493-1" por el nombre entre paréntesis)
      y, si no, por nombre. La zona sale de la localidad. Antes de guardar se muestra cómo quedó; solo completa lo vacío. */
   function zonaDeLoc(loc, calle) {
     var l = norm(loc || ''), c = norm(calle || '');
     if (/^Q EXP/.test(c)) return 'Retira en planta';
-    if (/CORDOBA NORTE|ALTA CORDOBA/.test(l)) return 'Capital Norte';
-    if (/CORDOBA SUR/.test(l)) return 'Capital Sur';
-    if (/^(CIUDAD DE )?CORDOBA$/.test(l)) return 'Capital';
+    if (/^(CIUDAD DE )?CORDOBA( NORTE| SUR)?$|^ALTA CORDOBA$/.test(l.trim())) return zonaCba(calle, loc);
     if (/COLONIA TIROLESA/.test(l)) return 'Colonia Tirolesa';
     if (/CAROYA|JESUS MARIA|JUAREZ CELMAN|TOTORAL|SARMIENTO|GENERAL PAZ|AVELLANEDA/.test(l)) return 'Caroya / Jesús María';
     if (/QUILINO|DEAN FUNES/.test(l)) return 'Quilino / Deán Funes';
@@ -1867,7 +1885,7 @@
     var l = dirFrecuentes(), d = S.dirs || {}, q = norm(S.dirQ || ''), conDir = l.filter(function (x) { return d[x.k] && d[x.k].calle; }).length;
     var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)); }).slice(0, S.dirTodos ? 9999 : 60);
     return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
-      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
+      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Separar Córdoba por calles y barrios</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
       + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
       // Cliente nuevo que todavía no está en la lista (Renzo, 11/12/2026): se busca y se agrega.
       + (q && !l.some(function (x) { return x.k === q; }) ? '<p><button class="btn sm pri" data-act="dir-agregar">+ Agregar «' + esc(String(S.dirQ || '').toUpperCase().trim()) + '» a la lista</button></p>' : '')
@@ -3888,7 +3906,7 @@
     if (!r || !r.zona) { var c = String(cuentaPedido(p) || p.cuenta || '').trim(); if (c) r = Object.keys(d).map(function (k) { return d[k]; }).filter(function (x) { return x && x.zona && String(x.c || '').split('-')[0] === c.split('-')[0]; })[0]; }
     return r && r.zona ? String(r.zona) : '';
   }
-  function zonaChipHTML(p) { var z = S.editor && !S.solo ? zonaCli(p) : ''; return z ? '<span class="zona-chip" title="Zona de entrega">📍 ' + esc(z) + '</span>' : ''; }
+  function zonaChipHTML(p) { var z = S.editor && !S.solo ? zonaCli(p) : ''; return z ? '<span class="zona-chip" title="Zona de entrega: ' + esc(z) + '">📍 ' + esc(z.replace(/ \(.*\)$/, '')) + '</span>' : ''; }
   var ZONA_DESDE = Date.parse('2026-12-15T11:00:00-03:00');
   function zonaOk() { try { return JSON.parse(localStorage.getItem('qualita-zona-ok') || '{}') || {}; } catch (e) { return {}; } }
   function porZonaHTML(l, m) {
@@ -5603,6 +5621,12 @@
     else if (a === 'chof-quitar') { var nq = D.nom; guardarChoferes(function (ch) { ch.extra = ch.extra.filter(function (x) { return chU(x) !== chU(nq); }); if (ch.ocultos.map(chU).indexOf(chU(nq)) < 0) ch.ocultos.push(nq); if (chU(S.camChofer || '') === chU(nq)) { S.camChofer = ''; S.camNombre = ''; } }); }
     else if (a === 'chof-volver') { var nv = D.nom; guardarChoferes(function (ch) { ch.ocultos = ch.ocultos.filter(function (x) { return chU(x) !== chU(nv); }); }); }
     else if (a === 'dir-imp-ok') dirImpGuardar();
+    else if (a === 'dir-cba') {
+      var dc = clone(S.dirs || {}), cu = {}, tot = 0, rev = 0; delete dc.id;
+      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r || !esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
+      if (!tot) { avisar('No encontré clientes de Córdoba capital para separar.', 4000); return; }
+      S.dirs = dc; S.dirQ = ''; store.set('privado', 'direcciones', dc).then(function () { avisar(tot + ' clientes de Córdoba separados por calle y barrio' + (rev ? '. ' + rev + ' quedaron en "Cba (revisar)": poneles la zona a mano.' : '.'), 8000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
+    }
     else if (a === 'dir-agregar') {
       var nn = String(S.dirQ || '').toUpperCase().replace(/\s+/g, ' ').trim(), kn = norm(nn); if (!kn) return;
       S.dirs = S.dirs || {}; S.dirs[kn] = Object.assign({}, S.dirs[kn] || {}, { cli: nn, nuevo: 1 });

@@ -16,6 +16,6 @@ const aoa=[['N° de Cuenta','Denominación','Dirección de Entrega','Localidad']
  const v=k=>d[k]?d[k].calle+' | '+d[k].zona:'-';
  const r={scian:v('SCIAN ASOCIADOS'),crudi:v('CRUDI'),gan:v('LA GANADERA TRIANGULO'),her:v('HERNANDEZ'),grion:v('GRION'),vis:v('VISINTINI'),arg:v('ARGENCARNES S.R.L'),nadie:v('NADIE CONOCIDO')};
  console.log(JSON.stringify(r,null,1));
- const ok=r.scian==='PATAGONES 961 | Otra provincia'&&r.crudi==='LA QUE PUSE YO | Capital Norte'&&r.gan==='San Juan Bosco 386 | Alta Gracia / Paravachasca'&&/RANCAGUA/.test(r.her)&&/CANCIANI/.test(r.grion)&&/Retira/.test(r.vis)&&/Colonia Tirolesa/.test(r.arg)&&r.nadie==='-';
+ const ok=r.scian==='PATAGONES 961 | Otra provincia'&&r.crudi==='LA QUE PUSE YO | Cba Sur (Vélez Sarsfield / Ruta 36)'&&r.gan==='San Juan Bosco 386 | Alta Gracia / Paravachasca'&&/RANCAGUA/.test(r.her)&&/CANCIANI/.test(r.grion)&&/Retira/.test(r.vis)&&/Colonia Tirolesa/.test(r.arg)&&r.nadie==='-';
  const ancho=await p.evaluate(()=>document.documentElement.scrollWidth);
  console.log(ok?'OK':'MAL','ancho',ancho,errs);await b.close();})();
