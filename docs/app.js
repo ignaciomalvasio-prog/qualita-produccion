@@ -1762,12 +1762,12 @@
   /* Córdoba capital por avenida o ruta de salida (Renzo, 15/12/2026: "separar por calles, zona y barrios").
      Se mira la calle y el barrio de la dirección; lo que no se reconoce queda "Cba (revisar)" para ponerlo a mano. */
   var ZONAS_CBA = [
-    ['Cba Sureste (11 de Septiembre / Ruta 9 Sur)', /\b(11|ONCE) DE SEPTIEMBRE|RAMON J\.? CARCANO|CIRCUNVALACION S\.? CARLOS|SAN CARLOS|AUTOPISTA|RUTA 9 SUR|FERREYRA|PRIMERO DE MAYO/],
+    ['Cba Sureste (11 de Septiembre / Ruta 9 Sur)', /60 CUADRAS|\b(11|ONCE) DE SEPTIEMBRE|RAMON J\.? CARCANO|CIRCUNVALACION S\.? CARLOS|SAN CARLOS|AUTOPISTA|RUTA 9 SUR|FERREYRA|PRIMERO DE MAYO/],
     ['Cba Sur (Vélez Sarsfield / Ruta 36)', /VELEZ SAR?S?FIELD|BARRIO JARDIN|B ?º? ?JARDIN|\bJARDIN\b|ROSEDAL|LA DOCTA|VALPARAISO|AARON CASTELLANOS|MALAGUENO|SPILIMBERGO|VILLA EL LIBERTADOR|ARMADA ARGENTINA|VERANDAS|CIUDAD DE MIS SUENOS|COMERCIAL|SANTA ISABEL|LAS MARGARITAS|GARIBALDI|INAUDI|CIUDAD UNIVERSITARIA|PARQUE VELEZ/],
     ['Cba Este (Sabattini / Pueyrredón)', /SABAT?TINI|TALLERES|ITUZAINGO|PUEYRREDON|JUAN DE GARAY|ABASTO|SAN VICENTE|MALDONADO|MUTTI|CAMINO A MONTE CRISTO|ACOSTA|ALTAMIRA|GRAMME/],
     ['Cba Centro', /NUEVA CORDOBA|OBISPO ORO|MARIANO MORENO|\bCENTRO\b|GENERAL PAZ|GRAL\.? PAZ|\bROMA\b|COFICO|(?<!ALTO )ALBERDI|GUEMES|CHACABUCO|COLON\b(?! [0-9]{4})/],
     ['Cba Oeste (Colón / Fuerza Aérea)', /ALTO ALBERDI|ZIPOLI|QUEBRADA DE? ?LAS ROSAS|FUERZA AEREA|DEAN FUNES|COLON [0-9]{4}|MIRALTA|LAS PALMAS|LOS PLATANOS|SAN SALVADOR|EMPALME|SABATINI OESTE|MARQUES DE SOBREMONTE|RICARDO GUTIERREZ|CORDILLERA/],
-    ['Cba Noroeste (Monseñor P. Cabrera)', /PABLO CABRERA|\bCERRO\b|CERRO DE LAS ROSAS|\bURCA\b|ARGUELLO|VILLA BELGRANO|DUARTE QUIROZ|MENENDEZ PIDAL|ROQUE FUNES|HERIBERTO MARTINEZ|GAUSS|RAFAEL NUNEZ|MARTINOLLI|GRANJA DE FUNES|LOS BOULEVARES|VILLA RIVERA INDARTE|CHATEAU/],
+    ['Cba Noroeste (Monseñor P. Cabrera)', /RODRIGUEZ DEL BUSTO|ALTO VERDE|DONATO ALVAREZ|PABLO CABRERA|\bCERRO\b|CERRO DE LAS ROSAS|\bURCA\b|ARGUELLO|VILLA BELGRANO|DUARTE QUIROZ|MENENDEZ PIDAL|ROQUE FUNES|HERIBERTO MARTINEZ|GAUSS|RAFAEL NUNEZ|MARTINOLLI|GRANJA DE FUNES|LOS BOULEVARES|VILLA RIVERA INDARTE|CHATEAU/],
     ['Cba Norte (JBJ / La Voz del Interior)', /ALTA CORDOBA|GENERAL BUSTOS|GRAL\.? BUSTOS|YOFRE|PATRICIOS|RESIDENCIAL AMERICA|JUAN B\.? JUSTO|\bJBJ\b|J\.? ?B\.? ?JUSTO|LA VOZ DEL INTERIOR|PARQUE LICEO|ALFONSINA STORNI|JUJUY|FELIX PAZ|MARIA PAZ|BEDOYA|AVELLANEDA|RANCAGUA|\bALEM\b|ALEM LEANDRO|VILLA ESQUIU|GUINAZU|AEROPUERTO|LOS GRANADOS|CIRCUNVALACION NORTE|MONTE CRISTO|SAN MARTIN\b/]
   ];
   function zonaCba(calle, loc) {
@@ -1792,7 +1792,8 @@
     if (/JUAREZ CELMAN|VILLA LOS LLANOS|GUINAZU|ESTACION JUAREZ/.test(l)) return 'Cba Norte (JBJ / La Voz del Interior)';
     if (/CAROYA|JESUS MARIA|TOTORAL|SARMIENTO|GENERAL PAZ|AVELLANEDA/.test(l)) return 'Caroya / Jesús María';
     if (/QUILINO|DEAN FUNES/.test(l)) return 'Quilino / Deán Funes';
-    if (/UNQUILLO|VILLA ALLENDE|RIO CEBALLOS|LA CALERA|LA GRANJA|MENDIOLAZA|SALDAN/.test(l)) return 'Sierras Chicas';
+    if (/UNQUILLO|VILLA ALLENDE|RIO CEBALLOS|LA CALERA|LA GRANJA|MENDIOLAZA|SALDAN|SALSIPUEDES|AGUA DE ORO|DUMESNIL/.test(l)) return 'Sierras Chicas';
+    if (/MALAGUENO/.test(l)) return 'Cba Oeste (Colón / Fuerza Aérea)';
     if (/CARLOS PAZ|COSQUIN|PUNILLA|LA FALDA|BIALET/.test(l)) return 'Punilla / Carlos Paz';
     if (/ALTA GRACIA|ANISACATE|PARAVACHASCA/.test(l)) return 'Alta Gracia / Paravachasca';
     if (/MENDOZA/.test(l)) return 'Mendoza';
@@ -1889,7 +1890,7 @@
     var sinUb = l.filter(function (x) { var r = d[x.k] || {}; return !coordsDir(r) && !/^Q EXP/.test(norm(r.calle || '')); });
     var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)) && (!S.dirSinUb || sinUb.indexOf(x) >= 0); }).slice(0, S.dirTodos ? 9999 : 60);
     return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
-      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="small"><input type="checkbox" id="dir-sinub"' + (S.dirSinUb ? ' checked' : '') + '> Sin ubicación exacta (' + sinUb.length + ')</label><button class="btn sm" data-act="dir-geo" title="Busca en el mapa la ubicación exacta de cada dirección y ubica la zona">🔎 Buscar ubicaciones en el mapa</button><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Ubicar zonas (mapa, calles y barrios)</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
+      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="small"><input type="checkbox" id="dir-sinub"' + (S.dirSinUb ? ' checked' : '') + '> Sin ubicación exacta (' + sinUb.length + ')</label><button class="btn sm" data-act="dir-pegar-ab">📋 Pegar direcciones</button><button class="btn sm" data-act="dir-geo" title="Busca en el mapa la ubicación exacta de cada dirección y ubica la zona">🔎 Buscar ubicaciones en el mapa</button><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Ubicar zonas (mapa, calles y barrios)</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + (S.dirPegar ? '<div class="dir-imp"><b>Pegar direcciones</b><p class="small muted">Un cliente por renglón: <code>CLIENTE | calle y número | barrio o localidad</code> (o <code>CLIENTE | link o coordenadas</code>). Se busca la ubicación exacta de cada uno y se acomoda la zona.</p><textarea id="dir-pegar-t" rows="8" style="width:100%"></textarea><div class="acciones"><button class="btn pri" data-act="dir-pegar-ok">Cargar</button><button class="btn" data-act="dir-pegar-no">Cancelar</button></div></div>' : '') + dirImpHTML()
       + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
       // Cliente nuevo que todavía no está en la lista (Renzo, 11/12/2026): se busca y se agrega.
       + (q && !l.some(function (x) { return x.k === q; }) ? '<p><button class="btn sm pri" data-act="dir-agregar">+ Agregar «' + esc(String(S.dirQ || '').toUpperCase().trim()) + '» a la lista</button></p>' : '')
@@ -5841,20 +5842,38 @@
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
     else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
+    else if (a === 'dir-pegar-ab') { S.dirPegar = true; renderClientes(); var tp = $('dir-pegar-t'); if (tp) tp.focus(); }
+    else if (a === 'dir-pegar-no') { S.dirPegar = false; renderClientes(); }
+    else if (a === 'dir-pegar-ok') {
+      // Cada renglón: cliente | calle | localidad  (o cliente | link/coordenadas). El cliente se busca entre los de los pedidos (todas sus palabras).
+      var dpz = clone(S.dirs || {}), fr2 = dirFrecuentes(), cargados = [], noEnc = []; delete dpz.id;
+      String(($('dir-pegar-t') || {}).value || '').split(/\n/).forEach(function (ln) {
+        var c = ln.split('|').map(function (x) { return x.trim(); }); if (c.length < 2 || !c[0]) return;
+        var nk = norm(c[0].toUpperCase()), ws = nk.split(' ').filter(Boolean), x = fr2.filter(function (y) { return y.k === nk; })[0] || fr2.filter(function (y) { return ws.every(function (w) { return (' ' + y.k + ' ').indexOf(' ' + w + ' ') >= 0; }); })[0];
+        var k = x ? x.k : nk, r = Object.assign({}, dpz[k] || {}); r.cli = r.cli || (x ? x.n : c[0].toUpperCase());
+        if (/^https?:\/\//.test(c[1]) || coordsDe(c[1])) r.mapa = c[1]; else { r.calle = c[1]; if (c[2]) r.loc = c[2]; if (c[3]) r.mapa = c[3]; }
+        delete r.geo; delete r.geoQ; delete r.geoNo; r.zona = zonaConGeo(r) || zonaAuto(r.calle, r.loc, r.mapa) || r.zona || '';
+        dpz[k] = r; cargados.push(k); if (!x) noEnc.push(c[0]);
+      });
+      if (!cargados.length) { avisar('!No encontré renglones con "cliente | dirección".', 5000); return; }
+      S.dirs = dpz; S.dirPegar = false;
+      store.set('privado', 'direcciones', dpz).then(function () { avisar(cargados.length + ' direcciones cargadas' + (noEnc.length ? ' (' + noEnc.length + ' no estaban en los pedidos: se agregaron igual: ' + noEnc.join(', ') + ')' : '') + '. Buscando la ubicación exacta…', 8000); renderClientes(); var bg = document.querySelector('[data-act="dir-geo"]'); if (bg) bg.click(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
+    }
     else if (a === 'dir-geo') {
       if (S.geoCorriendo) return;
       var dg = clone(S.dirs || {}); delete dg.id;
       var cola = Object.keys(dg).filter(function (k) { var r = dg[k], q = r && geoQuery(r); return q && !coordsDe(r.mapa) && !(r.geo && r.geoQ === q) && r.geoNo !== q; });
       if (!cola.length) { avisar('No hay direcciones nuevas para buscar (las que tienen ubicación ya están).', 5000); return; }
       S.geoCorriendo = true; var hechos = 0, hall = 0, g0 = function (t) { var g = $('g-dir'); if (g) g.textContent = t; };
-      var guardarGeo = function () { var doc = clone(S.dirs); delete doc.id; return store.set('privado', 'direcciones', doc); };
+      // Lo encontrado se junta aparte y se mezcla con lo último guardado (si llega una actualización en el medio no se pierde).
+      var res = {}, guardarGeo = function () { var doc = clone(S.dirs || {}); delete doc.id; Object.keys(res).forEach(function (k) { if (doc[k]) Object.assign(doc[k], res[k]); }); S.dirs = doc; return store.set('privado', 'direcciones', doc); };
       var paso = function () {
         if (!cola.length) { S.geoCorriendo = false; guardarGeo().then(function () { avisar('Listo: ' + hall + ' de ' + hechos + ' direcciones ubicadas en el mapa. Las que no se encontraron quedan con la zona por calle y barrio.', 9000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); }); return; }
         var k = cola.shift(), r = S.dirs[k], q = geoQuery(r); hechos++; g0('Buscando ' + hechos + ' de ' + (hechos + cola.length) + '…');
         geoBuscar(q).then(function (c) {
-          var r2 = clone(S.dirs[k] || r);
-          if (c) { r2.geo = c; r2.geoQ = q; delete r2.geoNo; var z = zonaConGeo(r2); if (z) r2.zona = z; hall++; } else r2.geoNo = q;
-          S.dirs[k] = r2; if (hechos % 15 === 0) guardarGeo();
+          var r2 = clone((S.dirs || {})[k] || r), cam = {};
+          if (c) { r2.geo = c; var z = zonaConGeo(r2); cam = { geo: c, geoQ: q, geoNo: null }; if (z) cam.zona = z; hall++; } else cam = { geoNo: q };
+          res[k] = cam; if (hechos % 15 === 0) guardarGeo();
           setTimeout(paso, window.__mock ? 0 : 1100);
         });
       };
