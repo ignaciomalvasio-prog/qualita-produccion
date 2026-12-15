@@ -549,3 +549,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (11/12/2026) PDF por WhatsApp en la compu: vuelve como antes (ventana Compartir de Windows), a pedido de Renzo.
 - (14/12/2026) Pedidos: se saca la propuesta de camiones (vuelve como antes, a pedido de Renzo).
 - (14/12/2026) Pedidos: zona de entrega (📍, de Clientes → Direcciones) al lado de cada pedido sin camión y botón "📍 Ordenar por zona" que los agrupa con un título por zona (pedidos y kg); "Orden normal" vuelve. Solo editores (prueba191).
+- (15/12/2026) Ordenar por zona: arriba de todo "🆕 Para mandar a producción o desposte" con los pedidos con cortes que todavía no se mandaron (el más nuevo primero); una vez mandados pasan solos a su zona.

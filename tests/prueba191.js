@@ -1,7 +1,7 @@
 // Pedidos: zona de entrega (📍) en los sin camión y "Ordenar por zona" con títulos por zona.
 const {chromium}=require('playwright');const F='2026-12-15',dir=process.argv[2]||'/home/claude/sp';
 const P=(c,cam,cta)=>({cliente:c,entrega:F,medias:10,peso:'',nota:'',origen:'manual',kg:'',camion:cam||'',cuenta:cta||'',cortes:[]});
-const ped={a:P('CHUMINGO'),b:P('HONORIO'),c:P('LA GANADERA TRIANGULO'),d:P('SIN DIRECCION'),e:P('EN CAMION','c1'),f:P('POR CUENTA','','21655')};
+const ped={a:P('CHUMINGO'),b:P('HONORIO'),c:P('LA GANADERA TRIANGULO'),d:P('SIN DIRECCION'),e:P('EN CAMION','c1'),f:P('POR CUENTA','','21655'),g:Object.assign(P('NUEVO CORTES'),{cortes:[{k:'1',corte:'PECHO',texto:'20 KG'}]}),h:Object.assign(P('HONORIO'),{cortes:[{k:'1',corte:'PECHO',texto:'20 KG',op:'2026-12-15'}]})};
 const dirs={'CHUMINGO':{cli:'CHUMINGO',zona:'Alta Gracia / Paravachasca'},'HONORIO':{cli:'HONORIO',zona:'Caroya / Jesús María'},'LA GANADERA TRIANGULO':{cli:'X',zona:'Alta Gracia / Paravachasca'},'EN CAMION':{cli:'EN CAMION',zona:'Capital'},'CARNES URCA':{cli:'CARNES URCA',c:'21655-0',zona:'Capital Norte'}};
 const config={general:{feriados:[]},['log-'+F]:{fecha:F,camiones:[{id:'c1',nombre:'LAGUI',orden:['e']}],pedidos:[]}};
 (async()=>{const b=await chromium.launch();const errs=[];
@@ -16,7 +16,7 @@ const tit=await p.evaluate(()=>[...document.querySelectorAll('.zona-tit')].map(x
 console.log(w,'chips',chips,'·',tit);
 if(w===1366)await p.screenshot({path:dir+'/p191.png',fullPage:true});
 const ancho=await p.evaluate(()=>document.documentElement.scrollWidth);
-const ok=chips===4&&/Capital Norte:POR CUENTA/.test(tit)&&/Alta Gracia \/ Paravachasca:.*CHUMINGO/.test(tit)&&/Sin zona cargada:SIN DIRECCION$/.test(tit)&&!/EN CAMION/.test(tit);
+console.log('nuevo arriba:',/^🆕 Para mandar[^:]*:NUEVO CORTES[, ]/.test(tit)?'OK':'MAL');const ok=chips===5&&/Capital Norte:POR CUENTA/.test(tit)&&/Alta Gracia \/ Paravachasca:.*CHUMINGO/.test(tit)&&/Sin zona cargada:SIN DIRECCION$/.test(tit)&&!/EN CAMION/.test(tit);
 await p.click('[data-act=por-zona]');await p.waitForTimeout(200);const vuelta=await p.evaluate(()=>document.querySelectorAll('.zona-tit').length);
 console.log(w,ok&&vuelta===0&&ancho<=w?'OK':'MAL','ancho',ancho);await p.close();}
 console.log('errores',errs);await b.close();})();

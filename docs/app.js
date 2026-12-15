@@ -3890,9 +3890,14 @@
   }
   function zonaChipHTML(p) { var z = S.editor && !S.solo ? zonaCli(p) : ''; return z ? '<span class="zona-chip" title="Zona de entrega">📍 ' + esc(z) + '</span>' : ''; }
   function porZonaHTML(l, m) {
+    /* Lo nuevo arriba (Renzo, 15/12/2026): un pedido con cortes que todavía no se mandó a producción o desposte queda primero
+       (el más nuevo arriba); cuando ya está mandado, pasa solo a su zona. */
+    var falta = function (p) { var cs = cortesDe(p).filter(function (c) { return c.texto; }); return cs.length && cs.some(function (c) { return !fechaProdDe(m, p, c); }); };
+    var nuevos = ultimosArriba(l.filter(falta)); l = l.filter(function (p) { return !falta(p); });
+    var arriba = nuevos.length ? '<div class="zona-tit zona-nuevo">🆕 Para mandar a producción o desposte <span class="small muted">' + nuevos.length + (nuevos.length === 1 ? ' pedido' : ' pedidos') + ' · cuando lo mandás pasa a su zona</span></div><div class="peds">' + nuevos.map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>' : '';
     var g = {}; l.forEach(function (p) { var z = zonaCli(p) || 'Sin zona cargada'; (g[z] = g[z] || []).push(p); });
     var ks = Object.keys(g).sort(function (a, b) { var i = ZONAS.indexOf(a), j = ZONAS.indexOf(b); if (a === 'Sin zona cargada') return 1; if (b === 'Sin zona cargada') return -1; return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b); });
-    return ks.map(function (z) { var kg = 0; g[z].forEach(function (p) { kg += kgPedido(p).kg; }); return '<div class="zona-tit">📍 ' + esc(z) + ' <span class="small muted">' + g[z].length + (g[z].length === 1 ? ' pedido' : ' pedidos') + ' · ≈ ' + n(Math.round(kg)) + ' kg</span></div><div class="peds">' + g[z].map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>'; }).join('');
+    return arriba + ks.map(function (z) { var kg = 0; g[z].forEach(function (p) { kg += kgPedido(p).kg; }); return '<div class="zona-tit">📍 ' + esc(z) + ' <span class="small muted">' + g[z].length + (g[z].length === 1 ? ' pedido' : ' pedidos') + ' · ≈ ' + n(Math.round(kg)) + ' kg</span></div><div class="peds">' + g[z].map(function (p) { return pedidoHTML(p, m, true); }).join('') + '</div>'; }).join('');
   }
   function zonaBtnHTML() { return S.editor && !S.solo ? '<button class="btn sm zona-btn" data-act="por-zona">' + (S.porZona ? 'Orden normal' : '📍 Ordenar por zona') + '</button>' : ''; }
   // Pedidos del día agrupados: primero los que no tienen camión (los últimos cargados arriba), después cada camión en su orden.
