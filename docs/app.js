@@ -3515,6 +3515,38 @@
     var t = String(p.recordatorio || '').trim();
     return '<span class="rec-chip' + (t ? ' con' : '') + '" data-act="rec-menu" data-id="' + esc(p.id) + '" role="button" tabindex="0" title="' + (t ? 'Tocá para cambiar o borrar tu recordatorio' : 'Agregar un recordatorio para vos') + '">' + (t ? '📝 ' + esc(t) : '+ recordatorio') + '</span>';
   }
+  /* Clic derecho (o dejar apretado en el celular) sobre un pedido: cargar la dirección del cliente — calle, barrio o localidad
+     y/o link de Google Maps — y la zona sale sola; al guardar el pedido se acomoda en su zona (Renzo, 15/12/2026). */
+  var CBA_CENTRO = [-31.4167, -64.1833];
+  function coordsDe(url) {
+    var u = String(url || ''), m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+    return m ? [+m[1], +m[2]] : null;
+  }
+  // Zona por coordenadas: en Córdoba capital, según hacia dónde queda desde el centro (las mismas avenidas de salida).
+  function zonaDeCoords(c) {
+    if (!c) return '';
+    var la = CBA_CENTRO[0] * Math.PI / 180, dy = (c[0] - CBA_CENTRO[0]) * 111.32, dx = (c[1] - CBA_CENTRO[1]) * 111.32 * Math.cos(la), km = Math.sqrt(dx * dx + dy * dy);
+    if (km > 14) return '';
+    if (km < 2) return 'Cba Centro';
+    var ang = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, nom = function (k) { return ZONAS_CBA.filter(function (z) { return z[0].indexOf('Cba ' + k + ' ') === 0; })[0][0]; };
+    return nom(ang >= 330 || ang < 45 ? 'Norte' : ang < 110 ? 'Este' : ang < 160 ? 'Sureste' : ang < 225 ? 'Sur' : ang < 280 ? 'Oeste' : 'Noroeste');
+  }
+  function zonaAuto(calle, loc, mapa) {
+    var zc = zonaDeCoords(coordsDe(mapa)); if (zc) return zc;
+    var zl = loc ? zonaDeLoc(loc, calle) : ''; if (zl && zl !== 'Interior') return zl;
+    var zb = zonaCba(calle, loc); if (zb !== 'Cba (revisar)' || !zl) return calle || loc ? zb : '';
+    return zl;
+  }
+  function dirClave(p) { return norm(String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim()); }
+  function dirMenuHTML(p) {
+    var r = (S.dirs || {})[dirClave(p)] || {}, z = r.zona || '', ops = ZONAS.slice(); if (z && ops.indexOf(z) < 0) ops.unshift(z);
+    return '<div class="frio-menu dir-menu" data-dirp="' + esc(p.id) + '"><b>📍 Dirección de ' + esc(p.cliente) + '</b>'
+      + '<label class="campo"><span>Calle y número</span><input type="text" id="dp-calle" value="' + esc(r.calle || '') + '" placeholder="Ej.: Av. Sabattini 4088" autocomplete="off"></label>'
+      + '<label class="campo"><span>Barrio o localidad</span><input type="text" id="dp-loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: B° Talleres, Córdoba · Jesús María" autocomplete="off"></label>'
+      + '<label class="campo"><span>Link de Google Maps (opcional)</span><input type="url" id="dp-mapa" value="' + esc(r.mapa || '') + '" placeholder="Pegá el link de la ubicación" autocomplete="off"></label>'
+      + '<label class="campo"><span>Zona <span class="small muted">(sale sola; cambiala si hace falta)</span></span><select id="dp-zona"><option value="">Elegí la zona</option>' + ops.map(function (x) { return '<option' + (x === z ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>'
+      + '<div class="acciones"><button class="btn pri" data-act="dirp-guardar" data-id="' + esc(p.id) + '">Guardar dirección</button><button class="btn" data-act="dirp-cerrar">Cancelar</button>' + (/^https?:\/\//.test(r.mapa || '') ? '<a class="btn" href="' + esc(r.mapa) + '" target="_blank" rel="noopener">🗺 Ver en el mapa</a>' : '') + '</div></div>';
+  }
   function recMenuHTML(p) {
     var t = String(p.recordatorio || '');
     return '<div class="frio-menu rec-menu"><span class="small muted">Recordatorio (solo lo ves vos acá):</span><input type="text" id="rec-in" data-id="' + esc(p.id) + '" value="' + esc(t) + '" placeholder="Ej.: hacer producir el miércoles" maxlength="160" autocomplete="off"><button class="btn sm pri" data-act="rec-guardar" data-id="' + esc(p.id) + '">Guardar</button>' + (t ? '<button class="btn sm" data-act="rec-borrar" data-id="' + esc(p.id) + '">Borrar</button>' : '') + '<button class="btn sm lnk" data-act="rec-menu" data-id="' + esc(p.id) + '">Cerrar</button></div>';
@@ -3565,6 +3597,7 @@
       + (cam || (VENDEDORES && p.vendedor) ? '<span class="marcas">' + (VENDEDORES && p.vendedor ? '<span class="badge vend" title="' + esc(p.vendedor) + '">Vendedor: ' + esc(p.vendedorNombre || p.vendedor.split('@')[0]) + '</span>' : '') + (cam && !(S.editor && !S.solo) ? '<span class="badge cam-ped">' + esc(cam) + '</span>' : '') + '</span>' : '') + (S.editor && !S.solo ? '<span class="col-cam">' + camChipHTML(p) + sacarCamHTML(p) + '</span>' : '') + '<span class="col-kg">' + kgPedHTML(p) + '</span><span class="col-prod">' + prodBadgeHTML(enP, cs.length, cs.length > 0 && cs.every(function (c) { return (c.frio || p.frio) === 'CONGELADO'; })) + '</span><span class="chev" aria-hidden="true">' + (ab ? '▴' : '▾') + '</span></button></div>';
     if (S.frioMenu === p.id) h += frioMenuHTML(p);
     if (S.recMenu === p.id) h += recMenuHTML(p);
+    if (S.dirMenu === p.id) h += dirMenuHTML(p);
     if (S.camMenu === p.id) h += camMenuHTML(p);
     if (!ab) return h + '</div>';
     h += '<div class="ped-det">' + elegirCuentaHTML(p) + '<div class="op-ped">';
@@ -5707,6 +5740,17 @@
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
     else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
+    else if (a === 'dirp-cerrar') { S.dirMenu = null; renderPedidos(); }
+    else if (a === 'dirp-guardar') {
+      var pd2 = pedidoDe(D.id); if (!pd2) { S.dirMenu = null; renderPedidos(); return; }
+      var k2 = dirClave(pd2), dd2 = clone(S.dirs || {}); delete dd2.id;
+      var r2 = Object.assign({}, dd2[k2] || {}, { cli: (dd2[k2] && dd2[k2].cli) || String(pd2.cliente || '').toUpperCase().trim(), calle: ($('dp-calle').value || '').trim(), loc: ($('dp-loc').value || '').trim(), mapa: ($('dp-mapa').value || '').trim() });
+      r2.zona = $('dp-zona').value || zonaAuto(r2.calle, r2.loc, r2.mapa);
+      if (pd2.cuenta && !r2.c) r2.c = String(pd2.cuenta).trim();
+      dd2[k2] = r2; S.dirs = dd2; S.dirMenu = null;
+      store.set('privado', 'direcciones', dd2).then(function () { avisar(pd2.cliente + ': dirección guardada' + (r2.zona ? ' · ' + r2.zona : '') + '.', 4000); renderPedidos(); }, function () { avisar('!No se pudo guardar la dirección. Revisá la conexión.', 6000); renderPedidos(); });
+      renderPedidos();
+    }
     else if (a === 'por-zona') { S.porZona = !S.porZona; try { localStorage.setItem('qualita-por-zona', S.porZona ? '1' : ''); } catch (e) {} renderPedidos(); }
     else if (a === 'nota-cam-abrir') { S.menu = null; cerrarMenus(); S.notaCam = D.id; render(); var na = document.querySelector('input[data-nota-cam="' + D.id + '"]'); if (na) { na.focus(); if (na.scrollIntoView) na.scrollIntoView({ block: 'nearest' }); } }
     else if (a === 'hora-abrir') { S.horaAbierta = D.id; render(); var ha = document.querySelector('input[data-hora-cam="' + D.id + '"]'); if (ha) ha.focus(); }
@@ -5945,6 +5989,21 @@
     if (!c || v === (c.hora || '')) { if (!v) setTimeout(render, 0); return; }
     cambiarCamion(f, idh, c.nombre, c.nota, c.kg, null, v).then(function () { avisar(v ? nomCam(c) + ': sale a las ' + v + ' hs.' : nomCam(c) + ': sin horario.', 2500); render(); }, function () { avisar('!No se pudo guardar el horario. Revisá la conexión.', 6000); render(); });
   });
+  document.addEventListener('contextmenu', function (e) {
+    if (S.tab !== 'pedidos' || !S.editor || S.solo) return;
+    var row = e.target.closest && e.target.closest('.ped[data-ped]'); if (!row || e.target.closest('input, textarea, select, .dir-menu')) return;
+    e.preventDefault(); S.dirMenu = row.dataset.ped; S.frioMenu = null; S.recMenu = null; S.camMenu = null; renderPedidos();
+    var ic = $('dp-calle'); if (ic) { ic.focus(); var m = document.querySelector('.dir-menu'); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'nearest' }); }
+  });
+  // Mientras se escribe la dirección, la zona se va eligiendo sola (si no se la cambió a mano).
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t || ['dp-calle', 'dp-loc', 'dp-mapa'].indexOf(t.id) < 0) return;
+    var zs = $('dp-zona'); if (!zs || zs.dataset.mano) return;
+    var z = zonaAuto(($('dp-calle').value || '').trim(), ($('dp-loc').value || '').trim(), ($('dp-mapa').value || '').trim()); if (!z) return;
+    if (![].some.call(zs.options, function (o) { return o.value === z; })) { var o = document.createElement('option'); o.textContent = z; zs.appendChild(o); }
+    zs.value = z;
+  });
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'dp-zona') e.target.dataset.mano = '1'; });
   document.addEventListener('focusout', function (e) {
     var t = e.target; if (!t || !t.dataset || !t.dataset.notaCam) return;
     var idn = t.dataset.notaCam, f = S.tab === 'logistica' ? S.fl : S.pd, c = camionesDe(f).filter(function (x) { return x.id === idn; })[0], v = String(t.value || '').trim();
