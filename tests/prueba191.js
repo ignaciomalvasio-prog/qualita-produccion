@@ -18,5 +18,6 @@ if(w===1366)await p.screenshot({path:dir+'/p191.png',fullPage:true});
 const ancho=await p.evaluate(()=>document.documentElement.scrollWidth);
 console.log('nuevo arriba:',/^🆕 Para mandar[^:]*:NUEVO CORTES[, ]/.test(tit)?'OK':'MAL');const ok=chips===5&&/Capital Norte:POR CUENTA/.test(tit)&&/Alta Gracia \/ Paravachasca:.*CHUMINGO/.test(tit)&&/Sin zona cargada:SIN DIRECCION$/.test(tit)&&!/EN CAMION/.test(tit);
 await p.click('[data-act=por-zona]');await p.waitForTimeout(200);const vuelta=await p.evaluate(()=>document.querySelectorAll('.zona-tit').length);
-console.log(w,ok&&vuelta===0&&ancho<=w?'OK':'MAL','ancho',ancho);await p.close();}
+await p.click('[data-act=por-zona]');await p.waitForTimeout(200);await p.click('[data-act=zona-ubicar]');await p.waitForTimeout(200);const ub=await p.evaluate(()=>!/Para mandar/.test(document.body.innerText));console.log('ubicar:',ub?'OK':'MAL');await p.click('[data-act=por-zona]');await p.waitForTimeout(100);
+console.log(w,ok&&ub&&vuelta===0&&ancho<=w?'OK':'MAL','ancho',ancho);await p.close();}
 console.log('errores',errs);await b.close();})();
