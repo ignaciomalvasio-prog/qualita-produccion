@@ -1883,9 +1883,11 @@
   }
   function dirHTML() {
     var l = dirFrecuentes(), d = S.dirs || {}, q = norm(S.dirQ || ''), conDir = l.filter(function (x) { return d[x.k] && d[x.k].calle; }).length;
-    var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)); }).slice(0, S.dirTodos ? 9999 : 60);
+    // "Sin ubicación exacta" (Renzo, 15/12/2026): los que no tienen link largo, coordenadas ni ubicación encontrada, para ir cargándolos.
+    var sinUb = l.filter(function (x) { var r = d[x.k] || {}; return !coordsDir(r) && !/^Q EXP/.test(norm(r.calle || '')); });
+    var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)) && (!S.dirSinUb || sinUb.indexOf(x) >= 0); }).slice(0, S.dirTodos ? 9999 : 60);
     return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
-      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Ubicar zonas (mapa, calles y barrios)</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
+      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="small"><input type="checkbox" id="dir-sinub"' + (S.dirSinUb ? ' checked' : '') + '> Sin ubicación exacta (' + sinUb.length + ')</label><button class="btn sm" data-act="dir-geo" title="Busca en el mapa la ubicación exacta de cada dirección y ubica la zona">🔎 Buscar ubicaciones en el mapa</button><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Ubicar zonas (mapa, calles y barrios)</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
       + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
       // Cliente nuevo que todavía no está en la lista (Renzo, 11/12/2026): se busca y se agrega.
       + (q && !l.some(function (x) { return x.k === q; }) ? '<p><button class="btn sm pri" data-act="dir-agregar">+ Agregar «' + esc(String(S.dirQ || '').toUpperCase().trim()) + '» a la lista</button></p>' : '')
@@ -3522,12 +3524,43 @@
     var u = String(url || '').trim(), m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || u.match(/^(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/);
     if (!m) return null; var la = +m[1], lo = +m[2]; return la < -20 && la > -56 && lo < -53 && lo > -74 ? [la, lo] : null;
   }
+  /* Buscar la ubicación exacta por la dirección (Renzo, 15/12/2026: "si hay que pegar un link más largo buscalo vos").
+     Se busca en OpenStreetMap (Nominatim; si no, Photon) con calle + barrio/localidad; solo se acepta un resultado de calle,
+     edificio o barrio (no el centro de la ciudad). Queda en r.geo y sirve para la zona y para mandar la ubicación. */
+  function coordsDir(r) { return (r && (coordsDe(r.mapa) || (r.geo && r.geo.length === 2 ? r.geo : null))) || null; }
+  function geoQuery(r) {
+    var bm = String(r.calle || '').match(/(?:B[°º]|BARRIO)\s*:?\s*([^,.\-]+)/i), barrio = bm ? bm[1].replace(/\s+/g, ' ').trim() : '';
+    var calle = String(r.calle || '').replace(/\b(DPTO|DTO|LOCAL|PISO|M|L|LOTE|MZA?|MNA)\b\s*:?\s*\S+/gi, ' ').replace(/\s+-\s+.*$/, '').replace(/\bS\/N\b|\b0\b$/gi, ' ').replace(/\s+/g, ' ').trim();
+    var loc = String(r.loc || '').replace(/\b(CIUDAD DE|B[°º]|BARRIO)\b\s*:?/gi, ' ').replace(/\b(NORTE|SUR)\s*$/i, '').replace(/\s+/g, ' ').trim();
+    if (!calle || /^(Q EXP|CALLE PUBLICA|PUBLICA)/i.test(norm(calle))) return '';
+    var prov = /MENDOZA|SAN JUAN|RIOJA|CATAMARCA|SANTIAGO|CORRIENTES|BS AS|BUENOS AIRES/.test(norm(loc)) ? '' : ', Córdoba';
+    return calle + (barrio && norm(loc).indexOf(norm(barrio)) < 0 ? ', ' + barrio : '') + (loc ? ', ' + loc : '') + prov + ', Argentina';
+  }
+  function geoBuscar(q) {
+    if (window.__mock) return Promise.resolve(window.__mock.geo ? window.__mock.geo(q) : null);
+    var nom = fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ar&accept-language=es&q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (l) {
+      var x = l && l[0]; if (!x) return null;
+      if (/^(city|town|village|state|county|country|municipality|administrative|hamlet|province|region)$/.test(x.addresstype || x.type || '') || x.category === 'boundary') return null;
+      return [+(+x.lat).toFixed(5), +(+x.lon).toFixed(5)];
+    });
+    var pho = function () { return fetch('https://photon.komoot.io/api/?limit=1&lang=es&q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (j) {
+      var f = j && j.features && j.features[0]; if (!f || /^(city|town|village|state|county|country|district)$/.test((f.properties || {}).type || '')) return null;
+      var c = f.geometry.coordinates; return [+(+c[1]).toFixed(5), +(+c[0]).toFixed(5)];
+    }); };
+    return nom.catch(function () { return null; }).then(function (c) { return c || pho().catch(function () { return null; }); });
+  }
+  // Zona con la ubicación: si la localidad cargada es de otro lado (Jesús María, Mendoza…) manda la localidad.
+  function zonaConGeo(r) {
+    var zc = zonaDeCoords(coordsDir(r)), zl = r.loc ? zonaDeLoc(r.loc, r.calle) : '';
+    if (zl && zl !== 'Interior' && !/^Cba/.test(zl) && zc && zc !== zl) return zl;
+    return zc;
+  }
   // Link corto de Google (share.google, maps.app.goo.gl, goo.gl): no trae la ubicación adentro.
   function linkCorto(u) { return /^https?:\/\/(share\.google|maps\.app\.goo\.gl|goo\.gl)\//i.test(String(u || '').trim()); }
   // Link para abrir o mandar: el que se cargó, o uno armado con las coordenadas o con la dirección.
   function linkMapa(r) {
-    var m = String((r && r.mapa) || '').trim(), c = coordsDe(m);
-    if (/^https?:\/\//.test(m)) return m;
+    var m = String((r && r.mapa) || '').trim(), c = coordsDir(r);
+    if (/^https?:\/\//.test(m) && (coordsDe(m) || !c)) return m;
     if (c) return 'https://www.google.com/maps/search/?api=1&query=' + c[0] + ',' + c[1];
     var q = [r && r.calle, r && r.loc].filter(Boolean).join(', '); return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q + (/(CORDOBA|MENDOZA|SAN JUAN|RIOJA)/.test(norm(q)) ? '' : ', Córdoba')) : '';
   }
@@ -3569,7 +3602,8 @@
       + '<label class="campo"><span>Barrio o localidad</span><input type="text" id="dp-loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: B° Talleres, Córdoba · Jesús María" autocomplete="off"></label>'
       + '<label class="campo"><span>Link de Google Maps (opcional)</span><input type="url" id="dp-mapa" value="' + esc(r.mapa || '') + '" placeholder="Pegá el link de la ubicación" autocomplete="off"></label>'
       + '<label class="campo"><span>Zona <span class="small muted">(sale sola; cambiala si hace falta)</span></span><input type="text" id="dp-zona" list="dp-zonas" value="' + esc(z) + '" placeholder="Elegí o escribí la zona" autocomplete="off"><datalist id="dp-zonas">' + ops.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></label>'
-      + (linkCorto(r.mapa) ? '<p class="small dir-aviso">⚠ Es un link corto: se puede compartir, pero no trae la ubicación para calcular la zona. Abrilo, copiá el link largo de la barra (google.com/maps/…) o las coordenadas (-31.36, -64.23) y pegalo acá.</p>' : '')
+      + (coordsDir(r) && !coordsDe(r.mapa) ? '<p class="small muted" style="grid-column:1/-1;margin:0">✓ Ubicación encontrada en el mapa por la dirección.</p>' : '')
+      + (linkCorto(r.mapa) && !coordsDir(r) ? '<p class="small dir-aviso">⚠ Es un link corto: se puede compartir, pero no trae la ubicación para calcular la zona. Abrilo, copiá el link largo de la barra (google.com/maps/…) o las coordenadas (-31.36, -64.23) y pegalo acá.</p>' : '')
       + '<div class="acciones"><button class="btn pri" data-act="dirp-guardar" data-id="' + esc(p.id) + '">Guardar dirección</button><button class="btn" data-act="dirp-cerrar">Cancelar</button>' + (linkMapa(r) ? '<a class="btn" href="' + esc(linkMapa(r)) + '" target="_blank" rel="noopener">🗺 Ver en el mapa</a><button class="btn" data-act="ubic-compartir" data-k="' + esc(dirClave(p)) + '">📤 Mandar ubicación al chofer</button>' : '') + '</div></div>';
   }
   function recMenuHTML(p) {
@@ -5683,7 +5717,7 @@
     else if (a === 'dir-cba') {
       var dc = clone(S.dirs || {}), cu = {}, tot = 0, rev = 0; delete dc.id;
       // Primero la ubicación exacta (link largo o coordenadas); si no, calle y barrio para los de Córdoba capital.
-      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r) return; var zc = zonaDeCoords(coordsDe(r.mapa)); if (zc) { tot++; r.zona = zc; return; } if (!esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
+      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r) return; var zc = zonaConGeo(r); if (zc) { tot++; r.zona = zc; return; } if (!esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
       if (!tot) { avisar('No encontré clientes de Córdoba capital para separar.', 4000); return; }
       S.dirs = dc; S.dirQ = ''; store.set('privado', 'direcciones', dc).then(function () { avisar(tot + ' clientes ubicados por mapa, calle y barrio' + (rev ? '. ' + rev + ' quedaron en "Cba (revisar)": poneles la zona a mano.' : '.'), 8000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
     }
@@ -5766,6 +5800,25 @@
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
     else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
+    else if (a === 'dir-geo') {
+      if (S.geoCorriendo) return;
+      var dg = clone(S.dirs || {}); delete dg.id;
+      var cola = Object.keys(dg).filter(function (k) { var r = dg[k], q = r && geoQuery(r); return q && !coordsDe(r.mapa) && !(r.geo && r.geoQ === q) && r.geoNo !== q; });
+      if (!cola.length) { avisar('No hay direcciones nuevas para buscar (las que tienen ubicación ya están).', 5000); return; }
+      S.geoCorriendo = true; var hechos = 0, hall = 0, g0 = function (t) { var g = $('g-dir'); if (g) g.textContent = t; };
+      var guardarGeo = function () { var doc = clone(S.dirs); delete doc.id; return store.set('privado', 'direcciones', doc); };
+      var paso = function () {
+        if (!cola.length) { S.geoCorriendo = false; guardarGeo().then(function () { avisar('Listo: ' + hall + ' de ' + hechos + ' direcciones ubicadas en el mapa. Las que no se encontraron quedan con la zona por calle y barrio.', 9000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); }); return; }
+        var k = cola.shift(), r = S.dirs[k], q = geoQuery(r); hechos++; g0('Buscando ' + hechos + ' de ' + (hechos + cola.length) + '…');
+        geoBuscar(q).then(function (c) {
+          var r2 = clone(S.dirs[k] || r);
+          if (c) { r2.geo = c; r2.geoQ = q; delete r2.geoNo; var z = zonaConGeo(r2); if (z) r2.zona = z; hall++; } else r2.geoNo = q;
+          S.dirs[k] = r2; if (hechos % 15 === 0) guardarGeo();
+          setTimeout(paso, window.__mock ? 0 : 1100);
+        });
+      };
+      paso();
+    }
     else if (a === 'ubic-compartir') { var ru = (S.dirs || {})[D.k]; if (ru) compartirUbic(ru.cli || D.k, ru); }
     else if (a === 'dirp-cerrar') { S.dirMenu = null; renderPedidos(); }
     else if (a === 'dirp-guardar') {
@@ -5775,7 +5828,16 @@
       r2.zona = ($('dp-zona').value || '').trim() || zonaAuto(r2.calle, r2.loc, r2.mapa);
       if (pd2.cuenta && !r2.c) r2.c = String(pd2.cuenta).trim();
       dd2[k2] = r2; S.dirs = dd2; S.dirMenu = null;
-      store.set('privado', 'direcciones', dd2).then(function () { avisar(pd2.cliente + ': dirección guardada' + (r2.zona ? ' · ' + r2.zona : '') + '.', 4000); renderPedidos(); }, function () { avisar('!No se pudo guardar la dirección. Revisá la conexión.', 6000); renderPedidos(); });
+      var mano2 = $('dp-zona') && $('dp-zona').dataset.mano, q2 = geoQuery(r2);
+      store.set('privado', 'direcciones', dd2).then(function () {
+        avisar(pd2.cliente + ': dirección guardada' + (r2.zona ? ' · ' + r2.zona : '') + '.', 4000); renderPedidos();
+        // Si no tiene ubicación exacta, se busca en el mapa y, si la zona no se puso a mano, se acomoda con eso.
+        if (!coordsDe(r2.mapa) && q2 && !(r2.geo && r2.geoQ === q2)) geoBuscar(q2).then(function (c) {
+          if (!c) return; var d3 = clone(S.dirs || {}); delete d3.id; var r3 = d3[k2]; if (!r3) return;
+          r3.geo = c; r3.geoQ = q2; if (!mano2) { var z3 = zonaConGeo(r3); if (z3) r3.zona = z3; }
+          S.dirs = d3; store.set('privado', 'direcciones', d3).then(function () { if (S.tab === 'pedidos' && !escribiendo()) renderPedidos(); });
+        });
+      }, function () { avisar('!No se pudo guardar la dirección. Revisá la conexión.', 6000); renderPedidos(); });
       renderPedidos();
     }
     else if (a === 'por-zona') { S.porZona = !S.porZona; try { localStorage.setItem('qualita-por-zona', S.porZona ? '1' : ''); } catch (e) {} renderPedidos(); }
@@ -6233,6 +6295,7 @@
       S.camChofer = t.value; S.camNombre = nombreArmado(); return;
     }
     if (t.id === 'dir-solo') { S.dirSolo = t.checked; renderClientes(); return; }
+    if (t.id === 'dir-sinub') { S.dirSinUb = t.checked; S.dirTodos = t.checked || S.dirTodos; renderClientes(); return; }
     if (t.id === 'cam-viaje-sel') { S.camViaje = t.value; S.camNombre = nombreArmado(); return; }
     if (t.id === 'cam-e-chof') { if (t.value === '__otro') { S.ecNomOtro = true; S.ecNombre = ''; render(); var en = $('cam-e-nombre'); if (en) en.focus(); return; } var vv = (viajeDe({ nombre: S.ecNombre }) || {}).n || 0; S.ecNombre = t.value + (t.value && vv ? ' (' + VIAJE_NOM[vv] + ')' : ''); return; }
     if (t.id === 'cam-e-viaje') { var bb = choferBase(String(S.ecNombre || '').toUpperCase()); S.ecNombre = bb + (bb && +t.value ? ' (' + VIAJE_NOM[+t.value] + ')' : ''); var en2 = $('cam-e-nombre'); if (en2) en2.value = S.ecNombre; return; }
