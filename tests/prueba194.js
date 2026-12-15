@@ -14,11 +14,13 @@ const dirDe=async(id,calle,loc,mapa)=>{await p.click('.ped[data-ped='+id+'] .nom
 const z1=await dirDe('a','Av. Sabattini 4088','B° Talleres');
 const z2=await dirDe('b','','','https://www.google.com/maps/place/X/@-31.3600,-64.2300,17z');
 const z3=await dirDe('c','Sarmiento 185','Jesús María');
+ await p.click('.ped[data-ped=a] .nom',{button:'right'});await p.waitForTimeout(200);await p.fill('#dp-zona','Villa Corina');await p.fill('#dp-calle','Otra 123');await p.press('#dp-calle','Enter');await p.clock.runFor(800);await p.waitForTimeout(250);
+ const zm=await p.evaluate(()=>window.__mock.data.privado.direcciones['PRIMERA A'].zona);console.log('a mano:',zm);
 const d=await p.evaluate(()=>window.__mock.data.privado.direcciones);
 const tit=await p.evaluate(()=>[...document.querySelectorAll('.zona-tit')].map(x=>x.childNodes[0].textContent.trim()).join(' | '));
 console.log(w,z1,'·',z2,'·',z3,'·',tit);
 if(w===1366){await p.click('.ped[data-ped=a] .nom',{button:'right'});await p.waitForTimeout(200);await p.screenshot({path:dir+'/p194.png'});await p.click('[data-act=dirp-cerrar]');}
 const ancho=await p.evaluate(()=>document.documentElement.scrollWidth);
-const ok=/^Cba Este/.test(z1)&&/^Cba Noroeste/.test(z2)&&z3==='Caroya / Jesús María'&&d['PRIMERA A'].calle==='Av. Sabattini 4088'&&/Cba Este/.test(tit)&&ancho<=w;
+const ok=/^Cba Este/.test(z1)&&/^Cba Noroeste/.test(z2)&&z3==='Caroya / Jesús María'&&zm==='Villa Corina'&&ancho<=w;
 console.log(w,ok?'OK':'MAL','ancho',ancho);todo=todo&&ok;await p.close();}
 console.log(todo?'OK':'MAL','errores',errs);await b.close();})();

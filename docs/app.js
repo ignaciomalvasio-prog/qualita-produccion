@@ -3544,7 +3544,7 @@
       + '<label class="campo"><span>Calle y número</span><input type="text" id="dp-calle" value="' + esc(r.calle || '') + '" placeholder="Ej.: Av. Sabattini 4088" autocomplete="off"></label>'
       + '<label class="campo"><span>Barrio o localidad</span><input type="text" id="dp-loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: B° Talleres, Córdoba · Jesús María" autocomplete="off"></label>'
       + '<label class="campo"><span>Link de Google Maps (opcional)</span><input type="url" id="dp-mapa" value="' + esc(r.mapa || '') + '" placeholder="Pegá el link de la ubicación" autocomplete="off"></label>'
-      + '<label class="campo"><span>Zona <span class="small muted">(sale sola; cambiala si hace falta)</span></span><select id="dp-zona"><option value="">Elegí la zona</option>' + ops.map(function (x) { return '<option' + (x === z ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>'
+      + '<label class="campo"><span>Zona <span class="small muted">(sale sola; cambiala si hace falta)</span></span><input type="text" id="dp-zona" list="dp-zonas" value="' + esc(z) + '" placeholder="Elegí o escribí la zona" autocomplete="off"><datalist id="dp-zonas">' + ops.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></label>'
       + '<div class="acciones"><button class="btn pri" data-act="dirp-guardar" data-id="' + esc(p.id) + '">Guardar dirección</button><button class="btn" data-act="dirp-cerrar">Cancelar</button>' + (/^https?:\/\//.test(r.mapa || '') ? '<a class="btn" href="' + esc(r.mapa) + '" target="_blank" rel="noopener">🗺 Ver en el mapa</a>' : '') + '</div></div>';
   }
   function recMenuHTML(p) {
@@ -5745,7 +5745,7 @@
       var pd2 = pedidoDe(D.id); if (!pd2) { S.dirMenu = null; renderPedidos(); return; }
       var k2 = dirClave(pd2), dd2 = clone(S.dirs || {}); delete dd2.id;
       var r2 = Object.assign({}, dd2[k2] || {}, { cli: (dd2[k2] && dd2[k2].cli) || String(pd2.cliente || '').toUpperCase().trim(), calle: ($('dp-calle').value || '').trim(), loc: ($('dp-loc').value || '').trim(), mapa: ($('dp-mapa').value || '').trim() });
-      r2.zona = $('dp-zona').value || zonaAuto(r2.calle, r2.loc, r2.mapa);
+      r2.zona = ($('dp-zona').value || '').trim() || zonaAuto(r2.calle, r2.loc, r2.mapa);
       if (pd2.cuenta && !r2.c) r2.c = String(pd2.cuenta).trim();
       dd2[k2] = r2; S.dirs = dd2; S.dirMenu = null;
       store.set('privado', 'direcciones', dd2).then(function () { avisar(pd2.cliente + ': dirección guardada' + (r2.zona ? ' · ' + r2.zona : '') + '.', 4000); renderPedidos(); }, function () { avisar('!No se pudo guardar la dirección. Revisá la conexión.', 6000); renderPedidos(); });
@@ -6000,10 +6000,10 @@
     var t = e.target; if (!t || ['dp-calle', 'dp-loc', 'dp-mapa'].indexOf(t.id) < 0) return;
     var zs = $('dp-zona'); if (!zs || zs.dataset.mano) return;
     var z = zonaAuto(($('dp-calle').value || '').trim(), ($('dp-loc').value || '').trim(), ($('dp-mapa').value || '').trim()); if (!z) return;
-    if (![].some.call(zs.options, function (o) { return o.value === z; })) { var o = document.createElement('option'); o.textContent = z; zs.appendChild(o); }
     zs.value = z;
   });
-  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'dp-zona') e.target.dataset.mano = '1'; });
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'dp-zona') e.target.dataset.mano = '1'; });
+  document.addEventListener('keydown', function (e) { var t = e.target; if (!t || ['dp-calle', 'dp-loc', 'dp-mapa', 'dp-zona'].indexOf(t.id) < 0) return; if (e.key === 'Enter') { e.preventDefault(); var g = document.querySelector('[data-act="dirp-guardar"]'); if (g) g.click(); } else if (e.key === 'Escape') { S.dirMenu = null; renderPedidos(); } });
   document.addEventListener('focusout', function (e) {
     var t = e.target; if (!t || !t.dataset || !t.dataset.notaCam) return;
     var idn = t.dataset.notaCam, f = S.tab === 'logistica' ? S.fl : S.pd, c = camionesDe(f).filter(function (x) { return x.id === idn; })[0], v = String(t.value || '').trim();

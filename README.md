@@ -557,3 +557,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (15/12/2026) Códigos por corte: si el renglón dice "congelado" o "fresco" se usa eso aunque el pedido diga "Sin aclarar"; el churrasco P (245, igual fresco y congelado) ya no se borra cuando el pedido no tiene frío (prueba193).
 - (15/12/2026) Pedido con cortes frescos y congelados: lo que dice el renglón ("fresco" / "congelado") manda sobre el fresco o congelado del pedido para el código.
 - (15/12/2026) Pedidos: clic derecho (o dejar apretado en el celular) sobre un cliente abre "📍 Dirección": calle, barrio o localidad y link de Google Maps; la zona sale sola (por calle/barrio, localidad o por las coordenadas del link) y al guardar el pedido se acomoda en su zona (prueba194).
+- (15/12/2026) Dirección desde Pedidos: la zona ahora se puede escribir a mano (o elegir de la lista); Enter guarda y Escape cierra.
