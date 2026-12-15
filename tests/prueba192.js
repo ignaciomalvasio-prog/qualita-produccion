@@ -1,4 +1,4 @@
-// Direcciones: "🧭 Separar Córdoba por calles y barrios" pasa la zona Capital a la avenida o ruta de salida.
+// Direcciones: "🧭 Ubicar zonas" pasa la zona Capital a la avenida o ruta de salida.
 const {chromium}=require('playwright');
 const dirs={'A':{cli:'A',calle:'AV. JBJ 4634',loc:'Córdoba',zona:'Capital'},'B':{cli:'B',calle:'AV VELEZ SARFIELD 5854',loc:'Ciudad de Córdoba Sur',zona:'Capital Sur'},'C':{cli:'C',calle:'MONSEÑOR PABLO CABRERA 6000',loc:'Córdoba',zona:'Capital'},'D':{cli:'D',calle:'CALLE PUBLICA S/N',loc:'Córdoba',zona:'Capital'},'E':{cli:'E',calle:'SARMIENTO 185',loc:'Jesus Maria',zona:'Caroya / Jesús María'},'F':{cli:'F',calle:'BV. DOMINGO ZIPOLI 507 - Bº ALTO ALBERDI',loc:'Córdoba',zona:'Capital'}};
 (async()=>{const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:400,height:900}});p.on('pageerror',e=>errs.push(e.message));

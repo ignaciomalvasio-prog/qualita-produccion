@@ -1885,7 +1885,7 @@
     var l = dirFrecuentes(), d = S.dirs || {}, q = norm(S.dirQ || ''), conDir = l.filter(function (x) { return d[x.k] && d[x.k].calle; }).length;
     var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)); }).slice(0, S.dirTodos ? 9999 : 60);
     return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
-      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Separar Córdoba por calles y barrios</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
+      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Ubicar zonas (mapa, calles y barrios)</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + dirImpHTML()
       + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
       // Cliente nuevo que todavía no está en la lista (Renzo, 11/12/2026): se busca y se agrega.
       + (q && !l.some(function (x) { return x.k === q; }) ? '<p><button class="btn sm pri" data-act="dir-agregar">+ Agregar «' + esc(String(S.dirQ || '').toUpperCase().trim()) + '» a la lista</button></p>' : '')
@@ -1894,12 +1894,12 @@
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="calle" value="' + esc(r.calle || '') + '" placeholder="Ej.: Av. Colón 1234" autocomplete="off"></td>'
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: Alberdi" autocomplete="off"></td>'
         + '<td><input type="text" list="dir-zonas" data-dir="' + esc(x.k) + '" data-campo="zona" value="' + esc(r.zona || '') + '" placeholder="Elegí la zona" autocomplete="off"></td>'
-        + '<td class="dir-mapa"><input type="url" data-dir="' + esc(x.k) + '" data-campo="mapa" value="' + esc(r.mapa || '') + '" placeholder="Pegá el link" autocomplete="off">' + (/^https?:\/\//.test(r.mapa || '') ? '<a href="' + esc(r.mapa) + '" target="_blank" rel="noopener" title="Abrir en el mapa">🗺</a>' : '') + '</td></tr>'; }).join('')
+        + '<td class="dir-mapa"><input type="text" data-dir="' + esc(x.k) + '" data-campo="mapa" value="' + esc(r.mapa || '') + '" placeholder="Link o coordenadas" autocomplete="off"' + (linkCorto(r.mapa) ? ' title="Link corto: no trae la ubicación para la zona"' : '') + '>' + (linkMapa(r) ? '<button class="btn sm" data-act="ubic-compartir" data-k="' + esc(x.k) + '" title="Mandar la ubicación por WhatsApp" aria-label="Mandar la ubicación de ' + esc(r.cli || x.n) + ' por WhatsApp">📤</button>' : '') + (/^https?:\/\//.test(r.mapa || '') ? '<a href="' + esc(r.mapa) + '" target="_blank" rel="noopener" title="Abrir en el mapa">🗺</a>' : '') + '</td></tr>'; }).join('')
       + '</tbody></table>' + (!S.dirTodos && l.length > 60 && vis.length === 60 ? '<p><button class="btn sm" data-act="dir-todos">Ver los ' + l.length + ' clientes</button></p>' : '') + '</div>';
   }
   function guardarDir(inp) {
     var k = inp.dataset.dir, cp = inp.dataset.campo, v = String(inp.value || '').trim(); S.dirs = S.dirs || {};
-    var r = clone(S.dirs[k] || {}); r[cp] = v; var x = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; r.cli = (x && x.n) || r.cli || k;
+    var r = clone(S.dirs[k] || {}); r[cp] = v; if (cp === 'mapa') { var zc = zonaDeCoords(coordsDe(v)); if (zc) { r.zona = zc; var zi = document.querySelector('input[data-dir="' + k + '"][data-campo="zona"]'); if (zi) zi.value = zc; } } var x = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; r.cli = (x && x.n) || r.cli || k;
     if (!r.calle && !r.loc && !r.zona && !r.mapa && !r.nuevo) delete S.dirs[k]; else S.dirs[k] = r;
     clearTimeout(timers.dir); timers.dir = setTimeout(function () { var doc = clone(S.dirs); delete doc.id; store.set('privado', 'direcciones', doc).then(function () { var g = $('g-dir'); if (g) g.textContent = 'Guardado'; }, function () { var g = $('g-dir'); if (g) g.textContent = 'No se pudo guardar'; }); }, 500);
   }
@@ -3519,14 +3519,38 @@
      y/o link de Google Maps — y la zona sale sola; al guardar el pedido se acomoda en su zona (Renzo, 15/12/2026). */
   var CBA_CENTRO = [-31.4167, -64.1833];
   function coordsDe(url) {
-    var u = String(url || ''), m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
-    return m ? [+m[1], +m[2]] : null;
+    var u = String(url || '').trim(), m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || u.match(/^(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/);
+    if (!m) return null; var la = +m[1], lo = +m[2]; return la < -20 && la > -56 && lo < -53 && lo > -74 ? [la, lo] : null;
+  }
+  // Link corto de Google (share.google, maps.app.goo.gl, goo.gl): no trae la ubicación adentro.
+  function linkCorto(u) { return /^https?:\/\/(share\.google|maps\.app\.goo\.gl|goo\.gl)\//i.test(String(u || '').trim()); }
+  // Link para abrir o mandar: el que se cargó, o uno armado con las coordenadas o con la dirección.
+  function linkMapa(r) {
+    var m = String((r && r.mapa) || '').trim(), c = coordsDe(m);
+    if (/^https?:\/\//.test(m)) return m;
+    if (c) return 'https://www.google.com/maps/search/?api=1&query=' + c[0] + ',' + c[1];
+    var q = [r && r.calle, r && r.loc].filter(Boolean).join(', '); return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q + (/(CORDOBA|MENDOZA|SAN JUAN|RIOJA)/.test(norm(q)) ? '' : ', Córdoba')) : '';
+  }
+  // Compartir la ubicación con el chofer: WhatsApp (o el menú de compartir del celular) con cliente, dirección y link.
+  function textoUbic(nombre, r) { return [String(nombre || '').toUpperCase(), [r.calle, r.loc].filter(Boolean).join(' · '), linkMapa(r)].filter(Boolean).join('\n'); }
+  function compartirUbic(nombre, r) {
+    var t = textoUbic(nombre, r); if (window.__mock) { window.__mock.compartido = t; return; }
+    if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { navigator.share({ text: t }).catch(function () {}); return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  }
+  /* Zonas fuera de la capital por la ubicación exacta: la localidad conocida más cercana (Renzo, 15/12/2026). */
+  var LUGARES = [['Caroya / Jesús María', -31.02, -64.09, 18], ['Caroya / Jesús María', -31.25, -64.17, 6], ['Caroya / Jesús María', -31.15, -64.13, 8], ['Colonia Tirolesa', -31.235, -63.99, 10],
+    ['Quilino / Deán Funes', -30.36, -64.26, 25], ['Quilino / Deán Funes', -30.43, -64.35, 25], ['Sierras Chicas', -31.23, -64.32, 7], ['Sierras Chicas', -31.29, -64.29, 6], ['Sierras Chicas', -31.165, -64.32, 7], ['Sierras Chicas', -31.35, -64.335, 6],
+    ['Punilla / Carlos Paz', -31.42, -64.50, 12], ['Punilla / Carlos Paz', -31.245, -64.465, 15], ['Alta Gracia / Paravachasca', -31.66, -64.43, 12], ['Alta Gracia / Paravachasca', -31.72, -64.41, 10],
+    ['Mendoza', -32.89, -68.84, 60], ['San Juan', -31.54, -68.53, 60], ['La Rioja', -29.41, -66.86, 120]];
+  function km2(a, b) { var dy = (a[0] - b[0]) * 111.32, dx = (a[1] - b[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180); return Math.sqrt(dx * dx + dy * dy); }
+  function lugarDeCoords(c) { var mejor = '', md = 1e9; LUGARES.forEach(function (l) { var d = km2(c, [l[1], l[2]]); if (d <= l[3] && d < md) { md = d; mejor = l[0]; } }); return mejor;
   }
   // Zona por coordenadas: en Córdoba capital, según hacia dónde queda desde el centro (las mismas avenidas de salida).
   function zonaDeCoords(c) {
     if (!c) return '';
     var la = CBA_CENTRO[0] * Math.PI / 180, dy = (c[0] - CBA_CENTRO[0]) * 111.32, dx = (c[1] - CBA_CENTRO[1]) * 111.32 * Math.cos(la), km = Math.sqrt(dx * dx + dy * dy);
-    if (km > 14) return '';
+    if (km > 14) return lugarDeCoords(c);
     if (km < 2) return 'Cba Centro';
     var ang = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, nom = function (k) { return ZONAS_CBA.filter(function (z) { return z[0].indexOf('Cba ' + k + ' ') === 0; })[0][0]; };
     return nom(ang >= 330 || ang < 45 ? 'Norte' : ang < 110 ? 'Este' : ang < 160 ? 'Sureste' : ang < 225 ? 'Sur' : ang < 280 ? 'Oeste' : 'Noroeste');
@@ -3545,7 +3569,8 @@
       + '<label class="campo"><span>Barrio o localidad</span><input type="text" id="dp-loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: B° Talleres, Córdoba · Jesús María" autocomplete="off"></label>'
       + '<label class="campo"><span>Link de Google Maps (opcional)</span><input type="url" id="dp-mapa" value="' + esc(r.mapa || '') + '" placeholder="Pegá el link de la ubicación" autocomplete="off"></label>'
       + '<label class="campo"><span>Zona <span class="small muted">(sale sola; cambiala si hace falta)</span></span><input type="text" id="dp-zona" list="dp-zonas" value="' + esc(z) + '" placeholder="Elegí o escribí la zona" autocomplete="off"><datalist id="dp-zonas">' + ops.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></label>'
-      + '<div class="acciones"><button class="btn pri" data-act="dirp-guardar" data-id="' + esc(p.id) + '">Guardar dirección</button><button class="btn" data-act="dirp-cerrar">Cancelar</button>' + (/^https?:\/\//.test(r.mapa || '') ? '<a class="btn" href="' + esc(r.mapa) + '" target="_blank" rel="noopener">🗺 Ver en el mapa</a>' : '') + '</div></div>';
+      + (linkCorto(r.mapa) ? '<p class="small dir-aviso">⚠ Es un link corto: se puede compartir, pero no trae la ubicación para calcular la zona. Abrilo, copiá el link largo de la barra (google.com/maps/…) o las coordenadas (-31.36, -64.23) y pegalo acá.</p>' : '')
+      + '<div class="acciones"><button class="btn pri" data-act="dirp-guardar" data-id="' + esc(p.id) + '">Guardar dirección</button><button class="btn" data-act="dirp-cerrar">Cancelar</button>' + (linkMapa(r) ? '<a class="btn" href="' + esc(linkMapa(r)) + '" target="_blank" rel="noopener">🗺 Ver en el mapa</a><button class="btn" data-act="ubic-compartir" data-k="' + esc(dirClave(p)) + '">📤 Mandar ubicación al chofer</button>' : '') + '</div></div>';
   }
   function recMenuHTML(p) {
     var t = String(p.recordatorio || '');
@@ -5657,9 +5682,10 @@
     else if (a === 'dir-imp-ok') dirImpGuardar();
     else if (a === 'dir-cba') {
       var dc = clone(S.dirs || {}), cu = {}, tot = 0, rev = 0; delete dc.id;
-      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r || !esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
+      // Primero la ubicación exacta (link largo o coordenadas); si no, calle y barrio para los de Córdoba capital.
+      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r) return; var zc = zonaDeCoords(coordsDe(r.mapa)); if (zc) { tot++; r.zona = zc; return; } if (!esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
       if (!tot) { avisar('No encontré clientes de Córdoba capital para separar.', 4000); return; }
-      S.dirs = dc; S.dirQ = ''; store.set('privado', 'direcciones', dc).then(function () { avisar(tot + ' clientes de Córdoba separados por calle y barrio' + (rev ? '. ' + rev + ' quedaron en "Cba (revisar)": poneles la zona a mano.' : '.'), 8000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
+      S.dirs = dc; S.dirQ = ''; store.set('privado', 'direcciones', dc).then(function () { avisar(tot + ' clientes ubicados por mapa, calle y barrio' + (rev ? '. ' + rev + ' quedaron en "Cba (revisar)": poneles la zona a mano.' : '.'), 8000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
     }
     else if (a === 'dir-agregar') {
       var nn = String(S.dirQ || '').toUpperCase().replace(/\s+/g, ' ').trim(), kn = norm(nn); if (!kn) return;
@@ -5740,6 +5766,7 @@
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
     else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
+    else if (a === 'ubic-compartir') { var ru = (S.dirs || {})[D.k]; if (ru) compartirUbic(ru.cli || D.k, ru); }
     else if (a === 'dirp-cerrar') { S.dirMenu = null; renderPedidos(); }
     else if (a === 'dirp-guardar') {
       var pd2 = pedidoDe(D.id); if (!pd2) { S.dirMenu = null; renderPedidos(); return; }
