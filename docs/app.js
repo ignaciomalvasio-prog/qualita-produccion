@@ -1933,7 +1933,7 @@
     var sinUb = l.filter(function (x) { var r = d[x.k] || {}; return !coordsDir(r) && !/^Q EXP/.test(norm(r.calle || '')); });
     var vis = l.filter(function (x) { return (!q || x.k.indexOf(q) >= 0) && (!S.dirSolo || !(d[x.k] && d[x.k].calle)) && (!S.dirSinUb || sinUb.indexOf(x) >= 0); }).slice(0, S.dirTodos ? 9999 : 60);
     return '<div class="panel dir-panel"><div class="cam-cab"><h2>📍 Direcciones de entrega</h2><span class="small muted">' + conDir + ' de ' + l.length + ' con dirección · ordenados por los que más piden</span></div>'
-      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="small"><input type="checkbox" id="dir-sinub"' + (S.dirSinUb ? ' checked' : '') + '> Sin ubicación exacta (' + sinUb.length + ')</label><button class="btn sm" data-act="dir-pegar-ab">📋 Pegar direcciones</button><button class="btn sm" data-act="dir-geo" title="Busca en el mapa la ubicación exacta de cada dirección y ubica la zona">🔎 Buscar ubicaciones en el mapa</button><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Ubicar zonas (mapa, calles y barrios)</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + (S.dirPegar ? '<div class="dir-imp"><b>Pegar direcciones</b><p class="small muted">Un cliente por renglón: <code>CLIENTE | calle y número | barrio o localidad</code> (o <code>CLIENTE | link o coordenadas</code>). Se busca la ubicación exacta de cada uno y se acomoda la zona.</p><textarea id="dir-pegar-t" rows="8" style="width:100%"></textarea><div class="acciones"><button class="btn pri" data-act="dir-pegar-ok">Cargar</button><button class="btn" data-act="dir-pegar-no">Cancelar</button></div></div>' : '') + dirImpHTML()
+      + '<div class="dir-filtros"><input type="search" id="dir-q" placeholder="Buscar cliente…" value="' + esc(S.dirQ || '') + '"><label class="small"><input type="checkbox" id="dir-solo"' + (S.dirSolo ? ' checked' : '') + '> Solo los que faltan</label><label class="small"><input type="checkbox" id="dir-sinub"' + (S.dirSinUb ? ' checked' : '') + '> Sin ubicación exacta (' + sinUb.length + ')</label><button class="btn sm" data-act="dir-pegar-ab">📋 Pegar direcciones</button><button class="btn sm" data-act="dir-geo" title="Busca en el mapa la ubicación exacta de cada dirección y ubica la zona">🔎 Buscar ubicaciones en el mapa</button><button class="btn sm" data-act="dir-cba" title="Vuelve a calcular la zona de los clientes de Córdoba capital por calle y barrio">🧭 Ubicar zonas (mapa, calles y barrios)</button><label class="btn sm" style="display:inline-flex;align-items:center">📥 Cargar desde Excel<input type="file" id="dir-archivo" accept=".xlsx,.xls,.csv" hidden></label><span class="guardado" id="g-dir"></span></div>' + (S.dirPegar ? '<div class="dir-imp"><b>Pegar direcciones</b><p class="small muted">Un cliente por renglón: <code>CLIENTE = ZONA</code> (la zona justa, a mano: no la cambia nada automático) · <code>CLIENTE | calle y número | barrio o localidad</code> · <code>CLIENTE | link o coordenadas</code>. Se busca la ubicación exacta de cada uno y se acomoda la zona.</p><textarea id="dir-pegar-t" rows="8" style="width:100%"></textarea><div class="acciones"><button class="btn pri" data-act="dir-pegar-ok">Cargar</button><button class="btn" data-act="dir-pegar-no">Cancelar</button></div></div>' : '') + dirImpHTML()
       + '<datalist id="dir-zonas">' + ZONAS.map(function (z) { return '<option value="' + esc(z) + '">'; }).join('') + '</datalist>'
       // Cliente nuevo que todavía no está en la lista (Renzo, 11/12/2026): se busca y se agrega.
       + (q && !l.some(function (x) { return x.k === q; }) ? '<p><button class="btn sm pri" data-act="dir-agregar">+ Agregar «' + esc(String(S.dirQ || '').toUpperCase().trim()) + '» a la lista</button></p>' : '')
@@ -1947,7 +1947,8 @@
   }
   function guardarDir(inp) {
     var k = inp.dataset.dir, cp = inp.dataset.campo, v = String(inp.value || '').trim(); S.dirs = S.dirs || {};
-    var r = clone(S.dirs[k] || {}); r[cp] = v; if (cp === 'mapa') { var zc = zonaDeCoords(coordsDe(v)); if (zc) { r.zona = zc; var zi = document.querySelector('input[data-dir="' + k + '"][data-campo="zona"]'); if (zi) zi.value = zc; } } var x = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; r.cli = (x && x.n) || r.cli || k;
+    // Zona puesta a mano (Renzo, 16/12/2026: "la zona justa de cada cliente la pongo yo"): queda marcada y nada automático la cambia.
+    var r = clone(S.dirs[k] || {}); r[cp] = v; if (cp === 'zona') { if (v) r.zonaMano = 1; else delete r.zonaMano; } if (cp === 'mapa' && !r.zonaMano) { var zc = zonaDeCoords(coordsDe(v)); if (zc) { r.zona = zc; var zi = document.querySelector('input[data-dir="' + k + '"][data-campo="zona"]'); if (zi) zi.value = zc; } } var x = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; r.cli = (x && x.n) || r.cli || k;
     if (!r.calle && !r.loc && !r.zona && !r.mapa && !r.nuevo) delete S.dirs[k]; else S.dirs[k] = r;
     clearTimeout(timers.dir); timers.dir = setTimeout(function () { var doc = clone(S.dirs); delete doc.id; store.set('privado', 'direcciones', doc).then(function () { var g = $('g-dir'); if (g) g.textContent = 'Guardado'; }, function () { var g = $('g-dir'); if (g) g.textContent = 'No se pudo guardar'; }); }, 500);
   }
@@ -5801,7 +5802,7 @@
       var dc = clone(S.dirs || {}), cu = {}, tot = 0, rev = 0; delete dc.id;
       // Primero la ubicación exacta (link largo o coordenadas); si no, calle y barrio para los de Córdoba capital.
       // Las zonas escritas a mano (que no están en la lista, ej. "Villa Corina") no se tocan.
-      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r || (r.zona && ZONAS.indexOf(r.zona) < 0 && !/^Capital/.test(r.zona))) return; var zc = zonaConGeo(r); if (zc) { tot++; r.zona = zc; return; }
+      Object.keys(dc).forEach(function (k) { var r = dc[k]; if (!r || r.zonaMano || (r.zona && ZONAS.indexOf(r.zona) < 0 && !/^Capital/.test(r.zona))) return; var zc = zonaConGeo(r); if (zc) { tot++; r.zona = zc; return; }
         var zl = r.loc && !esCapital('', r.loc) ? zonaDeLoc(r.loc, r.calle) : ''; if (zl && zl !== 'Interior') { if (zl !== r.zona) tot++; r.zona = zl; return; } if (!esCapital(r.zona, r.loc)) return; var z = zonaCba(r.calle, r.loc); tot++; if (z === 'Cba (revisar)') rev++; cu[z] = (cu[z] || 0) + 1; r.zona = z; });
       if (!tot) { avisar('No encontré clientes de Córdoba capital para separar.', 4000); return; }
       S.dirs = dc; S.dirQ = ''; store.set('privado', 'direcciones', dc).then(function () { avisar(tot + ' clientes ubicados por mapa, calle y barrio' + (rev ? '. ' + rev + ' quedaron en "Cba (revisar)": poneles la zona a mano.' : '.'), 8000); renderClientes(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
@@ -5895,11 +5896,13 @@
       // Cada renglón: cliente | calle | localidad  (o cliente | link/coordenadas). El cliente se busca entre los de los pedidos (todas sus palabras).
       var dpz = clone(S.dirs || {}), fr2 = dirFrecuentes(), cargados = [], noEnc = []; delete dpz.id;
       String(($('dir-pegar-t') || {}).value || '').split(/\n/).forEach(function (ln) {
-        var c = ln.split('|').map(function (x) { return x.trim(); }); if (c.length < 2 || !c[0]) return;
+        var zm = /=/.test(ln) && !/\|/.test(ln) ? ln.split('=') : null;
+        var c = zm ? [zm[0].trim(), ''] : ln.split('|').map(function (x) { return x.trim(); }); if (c.length < 2 || !c[0]) return;
         var nk = norm(c[0].toUpperCase()), ws = nk.split(' ').filter(Boolean), x = fr2.filter(function (y) { return y.k === nk; })[0] || fr2.filter(function (y) { return ws.every(function (w) { return (' ' + y.k + ' ').indexOf(' ' + w + ' ') >= 0; }); })[0];
         var k = x ? x.k : nk, r = Object.assign({}, dpz[k] || {}); r.cli = r.cli || (x ? x.n : c[0].toUpperCase());
+        if (zm) { r.zona = zm.slice(1).join('=').trim(); r.zonaMano = 1; dpz[k] = r; cargados.push(k); if (!x) noEnc.push(c[0]); return; }
         if (/^https?:\/\//.test(c[1]) || coordsDe(c[1])) r.mapa = c[1]; else { r.calle = c[1]; if (c[2]) r.loc = c[2]; if (c[3]) r.mapa = c[3]; }
-        delete r.geo; delete r.geoQ; delete r.geoNo; r.zona = zonaConGeo(r) || zonaAuto(r.calle, r.loc, r.mapa) || r.zona || '';
+        delete r.geo; delete r.geoQ; delete r.geoNo; if (!r.zonaMano) r.zona = zonaConGeo(r) || zonaAuto(r.calle, r.loc, r.mapa) || r.zona || '';
         dpz[k] = r; cargados.push(k); if (!x) noEnc.push(c[0]);
       });
       if (!cargados.length) { avisar('!No encontré renglones con "cliente | dirección".', 5000); return; }
@@ -5919,7 +5922,7 @@
         var k = cola.shift(), r = S.dirs[k], q = geoQuery(r); hechos++; g0('Buscando ' + hechos + ' de ' + (hechos + cola.length) + '…');
         geoBuscar(q).then(function (c) {
           var r2 = clone((S.dirs || {})[k] || r), cam = {};
-          if (c) { r2.geo = c; var z = zonaConGeo(r2); cam = { geo: c, geoQ: q, geoNo: null }; if (z) cam.zona = z; hall++; } else cam = { geoNo: q };
+          if (c) { r2.geo = c; var z = r2.zonaMano ? '' : zonaConGeo(r2); cam = { geo: c, geoQ: q, geoNo: null }; if (z) cam.zona = z; hall++; } else cam = { geoNo: q };
           res[k] = cam; if (hechos % 15 === 0) guardarGeo();
           setTimeout(paso, window.__mock ? 0 : 1100);
         });
@@ -5935,6 +5938,7 @@
       var k2 = dirClave(pd2), dd2 = clone(S.dirs || {}); delete dd2.id;
       var r2 = Object.assign({}, dd2[k2] || {}, { cli: (dd2[k2] && dd2[k2].cli) || String(pd2.cliente || '').toUpperCase().trim(), calle: ($('dp-calle').value || '').trim(), loc: ($('dp-loc').value || '').trim(), mapa: ($('dp-mapa').value || '').trim() });
       r2.zona = ($('dp-zona').value || '').trim() || zonaAuto(r2.calle, r2.loc, r2.mapa);
+      if ($('dp-zona').dataset.mano && r2.zona) r2.zonaMano = 1;
       if (pd2.cuenta && !r2.c) r2.c = String(pd2.cuenta).trim();
       dd2[k2] = r2; S.dirs = dd2; S.dirMenu = null;
       var mano2 = $('dp-zona') && $('dp-zona').dataset.mano, q2 = geoQuery(r2);
@@ -5943,7 +5947,7 @@
         // Si no tiene ubicación exacta, se busca en el mapa y, si la zona no se puso a mano, se acomoda con eso.
         if (!coordsDe(r2.mapa) && q2 && !(r2.geo && r2.geoQ === q2)) geoBuscar(q2).then(function (c) {
           if (!c) return; var d3 = clone(S.dirs || {}); delete d3.id; var r3 = d3[k2]; if (!r3) return;
-          r3.geo = c; r3.geoQ = q2; if (!mano2) { var z3 = zonaConGeo(r3); if (z3) r3.zona = z3; }
+          r3.geo = c; r3.geoQ = q2; if (!mano2 && !r3.zonaMano) { var z3 = zonaConGeo(r3); if (z3) r3.zona = z3; }
           S.dirs = d3; store.set('privado', 'direcciones', d3).then(function () { if (S.tab === 'pedidos' && !escribiendo()) renderPedidos(); });
         });
       }, function () { avisar('!No se pudo guardar la dirección. Revisá la conexión.', 6000); renderPedidos(); });
