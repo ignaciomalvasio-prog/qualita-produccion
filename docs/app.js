@@ -1743,11 +1743,45 @@
       + (!(st.fechas || []).length ? '<p class="small muted">Las fechas de producción todavía no llegaron del sistema.</p>' : '') + '<div id="st-res">' + stockResHTML() + '</div></div>';
     el.innerHTML = stkPanelHTML() + h;
   }
+  /* Kilos por cliente por mes (Renzo, 16/12/2026): con los pedidos cargados, cuánto se llevó cada cliente en el mes
+     (medias + cortes, con los mismos kilos aproximados de Pedidos; si el pedido tiene kilos cargados, esos). */
+  function kgMesDatos(mes) {
+    var g = {};
+    (S.pedidos || []).forEach(function (p) {
+      if (String(p.entrega || '').slice(0, 7) !== mes) return;
+      var nom = String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!nom) return;
+      var k = norm(nom), r = g[k] = g[k] || { n: nom, c: '', ped: 0, medias: 0, kgM: 0, kgC: 0, tot: 0, falta: false };
+      if (!r.c && p.cuenta) r.c = String(p.cuenta);
+      var med = +p.medias || 0, kgM = med * kgMedia(), kgC = 0;
+      cortesDe(p).forEach(function (c) { if (!c.texto) return; var x = kgDeTexto(c.texto, c.corte); kgC += x.kg; if (x.falta) r.falta = true; });
+      r.ped++; r.medias += med;
+      if (+p.kg > 0) { var t = +p.kg, f = kgM + kgC ? t / (kgM + kgC) : 0; r.kgM += f ? kgM * f : 0; r.kgC += f ? kgC * f : t; r.tot += t; }
+      else { r.kgM += kgM; r.kgC += kgC; r.tot += kgM + kgC; }
+    });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.tot - a.tot; });
+  }
+  function kgMesHTML() {
+    var meses = {}; (S.pedidos || []).forEach(function (p) { var m = String(p.entrega || '').slice(0, 7); if (/^\d{4}-\d{2}$/.test(m)) meses[m] = 1; });
+    var ms = Object.keys(meses).sort().reverse(); if (!ms.length) return '';
+    var mes = S.kgMes && meses[S.kgMes] ? S.kgMes : ms.indexOf(hoy().slice(0, 7)) >= 0 ? hoy().slice(0, 7) : ms[0];
+    var nomMes = function (m) { var x = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+m.slice(5) - 1]; return x.charAt(0).toUpperCase() + x.slice(1) + ' ' + m.slice(0, 4); };
+    var l = kgMesDatos(mes), tot = { ped: 0, medias: 0, kgM: 0, kgC: 0, tot: 0 };
+    l.forEach(function (r) { tot.ped += r.ped; tot.medias += r.medias; tot.kgM += r.kgM; tot.kgC += r.kgC; tot.tot += r.tot; });
+    var R = function (x) { return n(Math.round(x)); };
+    return '<div class="panel"><details' + (S.kgMesAb ? ' open' : '') + ' id="det-kgmes"><summary><b>📊 Kilos por cliente por mes</b></summary>'
+      + '<div class="acciones"><label class="campo" style="margin:0"><span>Mes</span><select id="kg-mes">' + ms.map(function (m) { return '<option value="' + m + '"' + (m === mes ? ' selected' : '') + '>' + esc(nomMes(m)) + '</option>'; }).join('') + '</select></label>'
+      + '<button class="btn" data-act="kgmes-copiar" data-m="' + mes + '">Copiar como texto</button></div>'
+      + '<p class="small muted">' + l.length + ' clientes · ' + tot.ped + ' pedidos · <b>≈ ' + R(tot.tot) + ' kg</b> en ' + esc(nomMes(mes).toLowerCase()) + ' (medias a ' + n(kgMedia()) + ' kg; kilos aproximados como en Pedidos).</p>'
+      + '<div class="kgmes-wrap"><table class="pl kgmes"><thead><tr><th>Cliente</th><th>Pedidos</th><th>Medias</th><th>Kg medias</th><th>Kg cortes</th><th>Total kg</th></tr></thead><tbody>'
+      + l.map(function (r) { return '<tr><td><b>' + esc(r.n) + '</b>' + (r.c ? ' <span class="small muted">N° ' + esc(r.c) + '</span>' : '') + (r.falta ? ' <span class="small muted" title="Hay renglones sin peso">*</span>' : '') + '</td><td>' + r.ped + '</td><td>' + n(r.medias) + '</td><td>' + R(r.kgM) + '</td><td>' + R(r.kgC) + '</td><td><b>' + R(r.tot) + '</b></td></tr>'; }).join('')
+      + '</tbody><tfoot><tr><td><b>Total</b></td><td>' + tot.ped + '</td><td>' + n(tot.medias) + '</td><td>' + R(tot.kgM) + '</td><td>' + R(tot.kgC) + '</td><td><b>' + R(tot.tot) + '</b></td></tr></tfoot></table></div>'
+      + (l.some(function (r) { return r.falta; }) ? '<p class="small muted">* Tiene renglones sin peso (por ejemplo unidades sin peso por unidad): esos no suman.</p>' : '') + '</details></div>';
+  }
   function renderClientes() {
     var el = $('view-clientes');
     if (!S.editor) { el.innerHTML = '<div class="panel"><p class="state">Para ver los clientes hay que ingresar con una cuenta autorizada.</p></div>'; return; }
     var l = clientes(), sinNum = l.filter(function (x) { return !x.c; }).length;
-    var h = repHTML() + '<div class="panel carga"><h2>Agregar cliente</h2><div class="campos cli-alta">'
+    var h = repHTML() + kgMesHTML() + '<div class="panel carga"><h2>Agregar cliente</h2><div class="campos cli-alta">'
       + '<label class="campo"><span>N° de cuenta</span><input type="text" inputmode="numeric" id="cli-c" autocomplete="off"></label>'
       + '<label class="campo"><span>Nombre del cliente</span><input type="text" id="cli-n" autocomplete="off" style="text-transform:uppercase"></label></div>'
       + '<div class="acciones"><button class="btn pri" data-act="cli-agregar">Agregar</button><span class="guardado" id="g-cli"></span></div></div>';
@@ -5851,6 +5885,10 @@
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
     else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
+    else if (a === 'kgmes-copiar') {
+      var lk = kgMesDatos(D.m), txt = 'KILOS POR CLIENTE · ' + D.m.slice(5) + '/' + D.m.slice(0, 4) + '\n' + lk.map(function (r) { return r.n + ': ' + n(Math.round(r.tot)) + ' kg (' + r.ped + (r.ped === 1 ? ' pedido' : ' pedidos') + (r.medias ? ', ' + n(r.medias) + ' medias' : '') + ')'; }).join('\n') + '\nTOTAL: ' + n(Math.round(lk.reduce(function (t, r) { return t + r.tot; }, 0))) + ' kg';
+      if (window.__mock) { window.__mock.copiado = txt; avisar('Copiado.', 2500); } else try { navigator.clipboard.writeText(txt).then(function () { avisar('Copiado.', 2500); }, function () { window.prompt('Copiá los kilos:', txt); }); } catch (err) { window.prompt('Copiá los kilos:', txt); }
+    }
     else if (a === 'dir-pegar-ab') { S.dirPegar = true; renderClientes(); var tp = $('dir-pegar-t'); if (tp) tp.focus(); }
     else if (a === 'dir-pegar-no') { S.dirPegar = false; renderClientes(); }
     else if (a === 'dir-pegar-ok') {
@@ -6244,7 +6282,7 @@
     }
   });
   // Configuración queda abierta o cerrada como la dejó quien la usa, aunque se redibuje la pantalla.
-  document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.tagName === 'DETAILS') { if (d.id === 'det-cli') S._cliVarios = d.open; else if (d.classList.contains('rep-det')) S.repDet = d.open; else S._conf = d.open; } }, true);
+  document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.tagName === 'DETAILS') { if (d.id === 'det-cli') S._cliVarios = d.open; else if (d.id === 'det-kgmes') S.kgMesAb = d.open; else if (d.classList.contains('rep-det')) S.repDet = d.open; else S._conf = d.open; } }, true);
   // Arrastrar camiones en el Resumen del día (con el mouse o con el dedo).
   var arr = null;
   document.addEventListener('pointerdown', function (e) {
@@ -6365,6 +6403,7 @@
       if (t.value === '__admin') { S.chofAdmin = true; renderPedidos(); var cn = $('chof-nuevo'); if (cn) cn.focus(); return; }
       S.camChofer = t.value; S.camNombre = nombreArmado(); return;
     }
+    if (t.id === 'kg-mes') { S.kgMes = t.value; S.kgMesAb = true; renderClientes(); return; }
     if (t.id === 'dir-solo') { S.dirSolo = t.checked; renderClientes(); return; }
     if (t.id === 'dir-sinub') { S.dirSinUb = t.checked; S.dirTodos = t.checked || S.dirTodos; renderClientes(); return; }
     if (t.id === 'cam-viaje-sel') { S.camViaje = t.value; S.camNombre = nombreArmado(); return; }
