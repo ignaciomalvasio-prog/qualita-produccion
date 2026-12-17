@@ -1938,7 +1938,10 @@
       // Cliente nuevo que todavía no está en la lista (Renzo, 11/12/2026): se busca y se agrega.
       + (q && !l.some(function (x) { return x.k === q; }) ? '<p><button class="btn sm pri" data-act="dir-agregar">+ Agregar «' + esc(String(S.dirQ || '').toUpperCase().trim()) + '» a la lista</button></p>' : '')
       + '<table class="pl dir-tab"><thead><tr><th>Cliente</th><th>Calle y número</th><th>Localidad / barrio</th><th>Zona</th><th>Link de Google Maps</th></tr></thead><tbody>'
-      + vis.map(function (x) { var r = d[x.k] || {}; return '<tr><td><b>' + esc(x.n) + '</b> <span class="small muted">' + x.veces + '</span></td>'
+      // N° de cuenta y borrar los datos mal cargados (Renzo, 17/12/2026).
+      + vis.map(function (x) { var r = d[x.k] || {}, cta = r.c || cuentaDe(x.n) || ''; return '<tr><td><b>' + esc(x.n) + '</b> <span class="small muted">' + x.veces + '</span>'
+        + '<div class="dir-cta"><input type="text" inputmode="numeric" data-dir="' + esc(x.k) + '" data-campo="c" value="' + esc(cta) + '" placeholder="N° de cuenta" aria-label="N° de cuenta de ' + esc(x.n) + '" autocomplete="off">'
+        + (d[x.k] ? '<button class="btn sm dir-borrar' + (S.dirBorrar === x.k ? ' conf' : '') + '" data-act="dir-borrar" data-k="' + esc(x.k) + '" title="Borrar la dirección, zona y link de este cliente">' + (S.dirBorrar === x.k ? '¿Seguro? Tocá de nuevo' : '🗑 Borrar datos') + '</button>' : '') + '</div></td>'
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="calle" value="' + esc(r.calle || '') + '" placeholder="Ej.: Av. Colón 1234" autocomplete="off"></td>'
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: Alberdi" autocomplete="off"></td>'
         + '<td><input type="text" list="dir-zonas" data-dir="' + esc(x.k) + '" data-campo="zona" value="' + esc(r.zona || '') + '" placeholder="Elegí la zona" autocomplete="off"></td>'
@@ -1949,8 +1952,9 @@
     var k = inp.dataset.dir, cp = inp.dataset.campo, v = String(inp.value || '').trim(); S.dirs = S.dirs || {};
     // Zona puesta a mano (Renzo, 16/12/2026: "la zona justa de cada cliente la pongo yo"): queda marcada y nada automático la cambia.
     var r = clone(S.dirs[k] || {}); r[cp] = v; if (cp === 'zona') { if (v) r.zonaMano = 1; else delete r.zonaMano; } if (cp === 'mapa' && !r.zonaMano) { var zc = zonaDeCoords(coordsDe(v)); if (zc) { r.zona = zc; var zi = document.querySelector('input[data-dir="' + k + '"][data-campo="zona"]'); if (zi) zi.value = zc; } } var x = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; r.cli = (x && x.n) || r.cli || k;
-    if (!r.calle && !r.loc && !r.zona && !r.mapa && !r.nuevo) delete S.dirs[k]; else S.dirs[k] = r;
-    clearTimeout(timers.dir); timers.dir = setTimeout(function () { var doc = clone(S.dirs); delete doc.id; store.set('privado', 'direcciones', doc).then(function () { var g = $('g-dir'); if (g) g.textContent = 'Guardado'; }, function () { var g = $('g-dir'); if (g) g.textContent = 'No se pudo guardar'; }); }, 500);
+    if (cp === 'c' && v) { var xn = dirFrecuentes().filter(function (y) { return y.k === k; })[0]; S.ctaPend = { n: r.cli || (xn && xn.n) || k, c: v }; }
+    if (!r.calle && !r.loc && !r.zona && !r.mapa && !r.nuevo && !r.c) delete S.dirs[k]; else S.dirs[k] = r;
+    clearTimeout(timers.dir); timers.dir = setTimeout(function () { var doc = clone(S.dirs); delete doc.id; store.set('privado', 'direcciones', doc).then(function () { var g = $('g-dir'); if (g) g.textContent = 'Guardado'; if (S.ctaPend) { var cp2 = S.ctaPend; S.ctaPend = null; sumarClientes([cp2], true).catch(function () {}); } }, function () { var g = $('g-dir'); if (g) g.textContent = 'No se pudo guardar'; }); }, 500);
   }
   /* Reporte de kilos por sucursal (pedido de Renzo para DINO): cada pedido cuyo cliente empieza con el nombre
      elegido es una sucursal; se suman los kilos de las entregas de la semana (lunes a domingo) y se ve cada día aparte. */
@@ -5886,6 +5890,11 @@
       if (lv) { lv.scrollIntoView({ block: D.ped ? 'center' : 'start', behavior: 'smooth' }); lv.classList.add('destello'); setTimeout(function () { lv.classList.remove('destello'); }, 2200); }
     }
     else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
+    else if (a === 'dir-borrar') {
+      if (S.dirBorrar !== D.k) { S.dirBorrar = D.k; renderClientes(); setTimeout(function () { if (S.dirBorrar === D.k) { S.dirBorrar = null; if (S.tab === 'clientes' && !escribiendo()) renderClientes(); } }, 5000); return; }
+      S.dirBorrar = null; var db = clone(S.dirs || {}); delete db.id; var nomB = (db[D.k] && db[D.k].cli) || D.k; delete db[D.k]; S.dirs = db;
+      store.set('privado', 'direcciones', db).then(function () { avisar(nomB + ': datos borrados.', 3500); renderClientes(); }, function () { avisar('!No se pudo borrar. Revisá la conexión.', 6000); });
+    }
     else if (a === 'kgmes-copiar') {
       var lk = kgMesDatos(D.m), txt = 'KILOS POR CLIENTE · ' + D.m.slice(5) + '/' + D.m.slice(0, 4) + '\n' + lk.map(function (r) { return r.n + ': ' + n(Math.round(r.tot)) + ' kg (' + r.ped + (r.ped === 1 ? ' pedido' : ' pedidos') + (r.medias ? ', ' + n(r.medias) + ' medias' : '') + ')'; }).join('\n') + '\nTOTAL: ' + n(Math.round(lk.reduce(function (t, r) { return t + r.tot; }, 0))) + ' kg';
       if (window.__mock) { window.__mock.copiado = txt; avisar('Copiado.', 2500); } else try { navigator.clipboard.writeText(txt).then(function () { avisar('Copiado.', 2500); }, function () { window.prompt('Copiá los kilos:', txt); }); } catch (err) { window.prompt('Copiá los kilos:', txt); }
