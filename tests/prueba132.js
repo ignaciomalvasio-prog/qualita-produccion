@@ -10,7 +10,7 @@ await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user
 await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);await p.waitForTimeout(200);
 console.log(w,'producción sin túnel:',await p.locator('[data-act="pv"][data-v="tunel"]').count()===0);
 await p.click('#tab-tunel');await p.waitForTimeout(200);
-console.log(w,'día:',await p.locator('#view-tunel .nav .tit').innerText(),'·',(await p.locator('#view-tunel .panel').last().innerText()).replace(/\s+/g,' '));
+console.log(w,'día:',await p.locator('#view-tunel .dia-band .db-dia').innerText(),'·',(await p.locator('#view-tunel .panel').last().innerText()).replace(/\s+/g,' '));
 await p.click('[data-act="tu-copiar"]');await p.waitForTimeout(100);
 console.log(w,'copiado muestra:',await p.inputValue('[data-tu="0.0.cant"]'));
 await p.fill('[data-tu="0.1.cant"]','');await p.type('[data-tu="0.1.cant"]','5200');console.log(w,'escrito 5200 →',await p.inputValue('[data-tu="0.1.cant"]'));

@@ -10,7 +10,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:900
  await p.clock.install({time:new Date('2026-10-23T17:30:00-03:00')});
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
  await p.goto('http://127.0.0.1:8765/index.html#pedidos');await p.clock.runFor(1500);
- for(let i=0;i<3;i++){ if((await p.locator('#view-pedidos .nav-ped .tit').innerText()).includes('27'))break; await p.click('#view-pedidos [data-act="pd"][data-d="1"]');await p.waitForTimeout(150);}
+ for(let i=0;i<3;i++){ if((await p.locator('#view-pedidos .dia-band .db-dia').innerText()).includes('27'))break; await p.click('#view-pedidos [data-act="pd"][data-d="1"]');await p.waitForTimeout(150);}
  const sin=async()=> (await p.locator('.grupo-cam.sin-cam .ped .nom').allInnerTexts()).join(' | ');
  console.log('=== ',w,'sin camión:',await sin());
  console.log('desborde:',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errores:',errs.join('|')||'ninguno');}

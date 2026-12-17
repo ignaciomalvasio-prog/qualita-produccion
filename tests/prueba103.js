@@ -7,7 +7,7 @@ for(const [w,h] of [[1366,700],[400,800]]){const p=await b.newPage({viewport:{wi
  await p.clock.install({time:new Date('2026-10-23T18:00:00-03:00')});
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
  await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);
- for(let i=0;i<4;i++){ if((await p.locator('#view-produccion .nav .tit').innerText()).includes('27'))break; await p.click('#view-produccion [data-act="fecha"][data-d="1"]');await p.waitForTimeout(150);}
+ for(let i=0;i<4;i++){ if((await p.locator('#view-produccion .dia-band .db-dia').innerText()).includes('27'))break; await p.click('#view-produccion [data-act="fecha"][data-d="1"]');await p.waitForTimeout(150);}
  await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(150);
  const nueva=p.locator('[data-act="op-nueva"]');if(await nueva.count()){await nueva.first().click();await p.waitForTimeout(150);}
  if(!(await p.locator('#p-doc').count())){await p.locator('[data-act="p-editar"]').first().click();await p.waitForTimeout(150);}

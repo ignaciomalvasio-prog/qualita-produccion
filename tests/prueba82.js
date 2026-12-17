@@ -16,7 +16,7 @@ console.log('=== ancho',w,'buscar "lag":',await res(),'· foco sigue:',await p.e
 await p.fill('#pd-cam-buscar','maximo');await p.locator('#pd-cam-buscar').dispatchEvent('input');console.log('buscar "maximo":',await res());
 await p.screenshot({path:SP+'/buscam'+w+'.png',fullPage:true});
 await p.click('[data-act="busq-cam"]');await p.waitForTimeout(300);
-console.log('ver → día:',await p.locator('.nav-ped .tit').innerText(),'· destacado:',await p.locator('.grupo-cam.destello .grupo-tit').innerText().catch(()=>'(ninguno)'),'· buscador vacío:',await p.inputValue('#pd-cam-buscar')==='');
+console.log('ver → día:',await p.locator('.dia-band .db-dia').innerText(),'· destacado:',await p.locator('.grupo-cam.destello .grupo-tit').innerText().catch(()=>'(ninguno)'),'· buscador vacío:',await p.inputValue('#pd-cam-buscar')==='');
 await p.fill('#pd-cam-buscar','zzz');await p.locator('#pd-cam-buscar').dispatchEvent('input');console.log('sin resultado:',await res());
 await p.click('[data-act="busq-limpiar"]');await p.waitForTimeout(100);console.log('limpiar → grupos:',await p.locator('.grupo-cam').count());
 console.log('desborde:',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errores:',errs.join('|')||'ninguno');}

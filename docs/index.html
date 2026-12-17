@@ -1453,6 +1453,26 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
   .grupo-cam:not([data-gcam=""])>.grupo-tit .badge.cam-ped{background:none!important;box-shadow:none!important;padding:0!important}
   .grupo-cam:not([data-gcam=""])>.grupo-tit .small.muted{color:#eaf6fc!important}
 }
+/* Pedidos: barra de carga compacta y franja del día (opción 2, 17/12/2026) */
+.panel.carga-c{padding:10px 12px;border-style:solid}
+.carga-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cb-tit{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em;color:#17364a;margin-right:2px}
+.cb-btn{padding:7px 12px;font-size:14px;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.cb-btn.off{opacity:.45;pointer-events:none}.cb-btn.activo{background:#2a86b8;color:#fff;border-color:#2a86b8}.cb-btn.dictando{background:#c0392b;color:#fff;border-color:#c0392b}
+.cb-para{color:var(--muted);font-size:14px;margin-left:6px}
+#carga-dia-sel,#carga-dia-otra{width:auto;min-width:0;padding:6px 8px;font-size:14px}
+.cb-sur{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);padding:5px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.cb-sur.on{background:#e7f2fa;color:#17364a;border-color:#2a86b8;font-weight:700}
+.cb-nota{margin:6px 0 0}
+.dia-band{display:flex;align-items:center;gap:12px;background:#2a86b8;color:#fff;border-radius:12px;padding:10px 14px;margin:4px 0 10px}
+.dia-band.hoy{background:#1f8a43}.dia-band.pasado{background:#c0392b}
+.dia-band .btn.step{background:transparent;color:#fff;border-color:rgba(255,255,255,.55);font-size:20px}
+.db-tit{flex:1;text-align:center;min-width:0}
+.db-dia{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;text-transform:uppercase;letter-spacing:.02em}
+.db-sub{font-size:14px;opacity:.9;margin-top:2px}
+.nav.nav-ped,.nav.nav-bajo{justify-content:flex-end}
+@media (max-width:560px){ .db-dia{font-size:22px} .db-sub{font-size:12.5px} .cb-tit{flex-basis:100%} .cb-btn{flex:1 1 calc(50% - 8px);justify-content:center} .cb-para{margin-left:0} }
+@media print{ .carga-c,.dia-band .btn{display:none!important} .dia-band{background:none!important;color:#000!important;padding:0} }
 </style>
 </head>
 <body>

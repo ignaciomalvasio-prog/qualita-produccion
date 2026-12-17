@@ -7,7 +7,7 @@ await p.clock.install({time:new Date('2026-10-30T15:40:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:d,user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);await p.waitForTimeout(300);
 await p.click('[data-act="pv"][data-v="op"]').catch(()=>{});await p.clock.runFor(800);await p.waitForTimeout(300);
-console.log('día:',await p.locator('#view-produccion .nav .tit').innerText());
+console.log('día:',await p.locator('#view-produccion .dia-band .db-dia').innerText());
 const g=await p.evaluate(()=>window.__mock.data.produccion['op-2026-11-02']);
 console.log('lunes 2/11 guardada:',!!g,'· medias:',g&&g.medias,'(del lunes anterior)','· jamón:',g&&g.cortes[0].lineas[0].t,'· copiada de:',g&&g.copiadaDe);
 console.log('aviso:',await p.locator('.op-copia').innerText().catch(()=>'(no)'));

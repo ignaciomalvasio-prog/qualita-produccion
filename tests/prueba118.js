@@ -1,4 +1,4 @@
-// Celular (400 px): arriba ‹ DÍA › en un renglón (sin la fecha repetida); tocando el día se elige otra fecha.
+// Celular (400 px): la franja ‹ DÍA › (17/12/2026) en un renglón en cada pestaña; la fecha se elige con el calendario de abajo.
 const {chromium}=require('playwright');const SP=process.argv[2];
 const L='2026-10-26';const dia=(cl)=>({propios:600,usuarios:0,clientes:cl});
 const sem={id:L,desde:L,dias:[dia([]),dia([{cliente:'JMC',cant:30}]),dia([{cliente:'MONTE',cant:3}]),dia([]),dia([])]};
@@ -13,14 +13,12 @@ const data={faena:{[L]:sem},produccion:{},privado:{},config:{general:{}},pedidos
   await p.click('[data-tab="'+t+'"]:visible');await p.waitForTimeout(300);
   if(t==='medias'){const m=p.locator('[data-act="m-dia"]');if(await m.count())await m.click();await p.waitForTimeout(200);}
   const v='#view-'+t;
-  const r=await p.evaluate(v=>{const n=document.querySelector(v+' .nav.armada');if(!n)return 'sin nav';const q=s=>n.querySelector(s).getBoundingClientRect();
-   const a=q('.step'),tt=q('.tit'),z=n.querySelectorAll('.step')[1].getBoundingClientRect(),i=q('input[type=date]');
-   return 'misma fila: '+(Math.abs(a.top-tt.top)<30&&Math.abs(z.top-tt.top)<30)+' · ‹ a la izq: '+(a.right<=tt.left+1)+' · › a la der: '+(z.left>=tt.right-1)+' · fecha encima del día: '+(Math.abs(i.left-tt.left)<2&&getComputedStyle(n.querySelector('input[type=date]')).opacity==='0');},v);
+  const r=await p.evaluate(v=>{const n=document.querySelector(v+' .dia-band');if(!n)return 'sin franja';const st=n.querySelectorAll('.step'),tt=n.querySelector('.db-dia').getBoundingClientRect(),a=st[0].getBoundingClientRect(),z=st[1].getBoundingClientRect();
+   return 'misma fila: '+(a.right<=tt.left+1&&z.left>=tt.right-1);},v);
   console.log(t+':',r,'· desborde:',await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
-  await p.screenshot({path:SP+'/n118-'+t+'.png',clip:{x:0,y:await p.evaluate(v=>document.querySelector(v+' .nav.armada').getBoundingClientRect().top+scrollY-10,v),width:400,height:200}});
  }
  // tocar el día y elegir otra fecha
  await p.click('[data-tab="logistica"]:visible');await p.waitForTimeout(300);
  await p.locator('#view-logistica .nav input[type=date]').fill('2026-10-28');await p.waitForTimeout(300);
- console.log('después de elegir fecha:',await p.locator('#view-logistica .nav .tit').innerText());
+ console.log('después de elegir fecha:',await p.locator('#view-logistica .dia-band .db-dia').innerText());
  console.log('errores:',errs.join('|')||'ninguno');await b.close();})();

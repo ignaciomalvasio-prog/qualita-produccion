@@ -18,11 +18,11 @@ await p.locator('#lg-buscar').pressSequentially('alfa',{delay:30});await p.waitF
 console.log('cliente "alfa":',await res(),'· foco:',await p.evaluate(()=>document.activeElement.id));
 await p.fill('#lg-buscar','21337');await p.locator('#lg-buscar').dispatchEvent('input');console.log('cuenta 21337:',await res());
 await p.click('[data-act="lbusq-ver"]');await p.waitForTimeout(300);
-console.log('ver cliente → día:',await p.locator('#view-logistica .nav .tit').innerText(),'· marcado:',await p.locator('.log-ped.destello strong').innerText().catch(()=>'(ninguno)'));
+console.log('ver cliente → día:',await p.locator('#view-logistica .dia-band .db-dia').innerText(),'· marcado:',await p.locator('.log-ped.destello strong').innerText().catch(()=>'(ninguno)'));
 await p.locator('#lg-cam-buscar').pressSequentially('lag',{delay:30});await p.waitForTimeout(150);console.log('camión "lag":',await res());
 if(w===400)await p.screenshot({path:SP+'/lgbus'+(user?'ed':'pub')+'.png',fullPage:true});else await p.screenshot({path:SP+'/lgbus1100.png'});
 await p.click('[data-act="lbusq-ver"]');await p.waitForTimeout(300);
-console.log('ver camión → día:',await p.locator('#view-logistica .nav .tit').innerText(),'· marcado:',await p.locator('section.cam.destello h2').innerText().catch(()=>'(ninguno)'));
+console.log('ver camión → día:',await p.locator('#view-logistica .dia-band .db-dia').innerText(),'· marcado:',await p.locator('section.cam.destello h2').innerText().catch(()=>'(ninguno)'));
 await p.fill('#lg-cam-buscar','zzz');await p.locator('#lg-cam-buscar').dispatchEvent('input');console.log('nada:',await res());
 await p.click('[data-act="lbusq-limpiar"]');await p.waitForTimeout(100);console.log('limpiar → camiones:',await p.locator('section.cam').count());
 console.log('desborde:',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errores:',errs.join('|')||'ninguno');}

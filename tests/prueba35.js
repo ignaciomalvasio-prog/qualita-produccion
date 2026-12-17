@@ -7,7 +7,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:900
 await p.clock.install({time:new Date('2026-10-08T10:10:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:null,editores:['yo@example.com'],loginAs:'yo@example.com'}},data);
 const esp=async(ms=400)=>{await p.clock.runFor(ms);await p.waitForTimeout(60)};
-const ver=async()=>(await p.locator('#view-pedidos .nav-ped .tit').innerText()).replace(/\s+/g,' ')+' → '+((await p.locator('#view-pedidos .ped .nom').allInnerTexts()).join(', ')||'(sin pedidos)');
+const ver=async()=>(await p.locator('#view-pedidos .dia-band .db-dia').innerText()).replace(/\s+/g,' ')+' → '+((await p.locator('#view-pedidos .ped .nom').allInnerTexts()).join(', ')||'(sin pedidos)');
 console.log('=== ancho',w);
 await p.goto('http://127.0.0.1:8765/index.html');await p.waitForSelector('.tile');await p.click('[data-act="ingresar"]');await p.click('[data-acc="google"]');await esp(1200);
 await p.click('#tab-pedidos');await p.waitForSelector('.nav-ped');

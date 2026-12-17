@@ -15,7 +15,7 @@ console.log('buscar "alf":',(await p.locator('.busq').innerText()).replace(/\s+/
 await p.fill('#pd-buscar','2100');await p.locator('#pd-buscar').dispatchEvent('input');console.log('buscar cuenta:',(await p.locator('#view-pedidos .busq, #view-pedidos .sin').first().innerText()).replace(/\s+/g,' '));
 if(w===400)await p.screenshot({path:SP+'/busq400.png',fullPage:true});
 await p.fill('#pd-buscar','alfa suc');await p.locator('#pd-buscar').dispatchEvent('input');
-await p.click('[data-act="busq-ver"]');await p.waitForTimeout(150);console.log('ver → día:',await p.locator('.nav-ped .tit').innerText(),'· abierto:',await p.locator('.ped.abierto .nom').innerText());
+await p.click('[data-act="busq-ver"]');await p.waitForTimeout(150);console.log('ver → día:',await p.locator('.dia-band .db-dia').innerText(),'· abierto:',await p.locator('.ped.abierto .nom').innerText());
 // logística: posiciones por número
 await p.click('#tab-logistica');await p.waitForTimeout(200);if(!(await p.locator('section.cam').count())||!(await p.locator('.pos-sel').count())){await p.fill('#l-fecha','2026-10-14');await p.locator('#l-fecha').dispatchEvent('change');await p.waitForTimeout(200);}
 const orden=async()=>(await p.locator('section.cam:not(.suelto)').evaluateAll(cs=>cs.map(c=>c.querySelector('h2').innerText+': '+[...c.querySelectorAll('.log-ped strong')].map(x=>x.innerText).join(',')))).join(' | ');

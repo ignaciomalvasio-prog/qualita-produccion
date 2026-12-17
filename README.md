@@ -587,3 +587,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (17/12/2026) Pedidos y Logística en pantalla: el título de cada camión igual que impreso, franja negra con letra blanca y "CAMIÓN:" adelante.
 - (17/12/2026) Franja del camión en pantalla: celeste fuerte (#2a86b8) en vez de negro; impreso sigue en negro.
 - (17/12/2026) Fecha de cada pestaña en el mismo celeste fuerte que el camión (hoy sigue verde y los días pasados rojo).
+- (17/12/2026) Nuevo diseño (opción 2): en Pedidos la carga es una barra de una línea (+ Pedido · Foto · Texto · A mano · Dictar · para [día] · ☐ Cortes de sur) y el día va en una franja celeste ‹ DÍA › con "mañana · N pedidos · M camiones" (verde hoy, rojo pasado); la misma franja en Producción, Logística, Medias (faena), Rendering y Túnel. La fecha y los botones quedan abajo a la derecha.

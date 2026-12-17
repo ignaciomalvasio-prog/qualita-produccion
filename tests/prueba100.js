@@ -8,7 +8,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:900
  await p.clock.install({time:new Date('2026-10-23T17:30:00-03:00')});
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
  await p.goto('http://127.0.0.1:8765/index.html#pedidos');await p.clock.runFor(1500);
- for(let i=0;i<3;i++){ if((await p.locator('#view-pedidos .nav-ped .tit').innerText()).includes('27'))break; await p.click('#view-pedidos [data-act="pd"][data-d="1"]');await p.waitForTimeout(150);}
+ for(let i=0;i<3;i++){ if((await p.locator('#view-pedidos .dia-band .db-dia').innerText()).includes('27'))break; await p.click('#view-pedidos [data-act="pd"][data-d="1"]');await p.waitForTimeout(150);}
  const orden=()=>p.evaluate(()=>{const l=window.__mock.data.config['log-2026-10-27'];const c=l.camiones[0];return c.orden.map(id=>l.pedidos.find(x=>x.id===id).cliente).join(' > ');});
  // Tildo EMERIC, después GANADOS, después HERNANDEZ (destildo y vuelvo a tildar GANADOS: pasa al final).
  for(const id of ['d','b','c']){await p.locator('input[data-sel="'+id+'"]').check();await p.waitForTimeout(80);}
