@@ -570,7 +570,7 @@
     h += '<div class="op-lista">' + (o.cortes || []).map(function (c) {
       var ls = c.lineas.length ? c.lineas : [{ t: '' }];
       // Al lado: el día que sale (si viene de un pedido) y "¿REPETIDO?" si el mismo cliente está dos veces en el corte (pedido de Renzo, 10/12/2026).
-      var marca = function (l) { var k = famOP(c.corte) + '|' + cliLinea(l.t), rep = cliLinea(l.t) && RE_CANT.test(l.t) && vistos[k] > 1 && S.editor && !S.solo; return (l.p && l.op ? saleTagHTML(l) + (rep ? ' <span class="badge ok no-print">✓ ES EL DEL PEDIDO</span>' : '') : rep ? ' <span class="badge rep-tag no-print">REPETIDO: BORRAR ESTE</span>' : ''); };
+      var marca = function (l) { var k = famOP(c.corte) + '|' + cliLinea(l.t), rep = cliLinea(l.t) && RE_CANT.test(l.t) && vistos[k] > 1 && S.editor && !S.solo; return (l.p && l.op ? (rep ? ' <span class="badge ok no-print">✓ ES EL DEL PEDIDO</span>' : '') : rep ? ' <span class="badge rep-tag no-print">REPETIDO: BORRAR ESTE</span>' : ''); };
       return '<div class="op-c"><p><u class="op-corte">' + esc(c.corte || '') + '</u>: ' + opLineaHTML(ls[0].t) + marca(ls[0]) + '</p>' + ls.slice(1).map(function (l) { return '<p class="op-sig">' + opLineaHTML(l.t) + marca(l) + '</p>'; }).join('') + '</div>';
     }).join('') + '</div>';
     h += '<textarea id="txt-op" class="txt" readonly hidden aria-label="Orden en texto">' + esc(opTexto(o)) + '</textarea></div>';
