@@ -3856,11 +3856,20 @@
   // Saludo de entrada y de salida del mensaje a los choferes: los que se guardaron en "Saludos" o, si no, unos de base.
   function waSaludo(f) {
     var g = String((S.config || {}).waSaludo || '').trim(); if (g) return g;
-    var hr = new Date().getHours(), dd = f === hoy() ? 'de hoy' : f === mas(hoy(), 1) ? 'de mañana' : 'del ' + diaCorto(f).toLowerCase();
-    return (hr < 13 ? '¡Buen día' : '¡Buenas tardes') + '! Paso la carga ' + dd + ':';
+    // Según la hora: mañana "¡Buen día!", tarde "¡Buenas tardes!", noche "¡Buenas noches!" (Renzo, 17/12/2026).
+    var hr = new Date().getHours(), dia = diaCorto(f).toLowerCase(), dd = f === hoy() ? 'de hoy, ' + dia : f === mas(hoy(), 1) ? 'de mañana, ' + dia : 'del ' + dia;
+    return (hr < 13 ? '¡Buen día' : hr < 20 ? '¡Buenas tardes' : '¡Buenas noches') + '! Paso la carga ' + dd + ':';
   }
   // De lunes a jueves "hasta mañana"; viernes (y fin de semana) "buen fin de semana".
-  function waDespedida() { var g = String((S.config || {}).waDespedida || '').trim(), d = new Date().getDay(); return g || 'Cualquier duda me avisan. ' + (d >= 1 && d <= 4 ? '¡Gracias y hasta mañana!' : '¡Gracias y buen fin de semana!'); }
+  // Despedida según lo que viene: día hábil normal "hasta mañana"; viernes (o antes de un fin de semana) "buen fin de semana y hasta el lunes";
+  // antes de un feriado "buen feriado y hasta el <día que sigue>" (Renzo, 17/12/2026).
+  function waDespedida() {
+    var g = String((S.config || {}).waDespedida || '').trim(); if (g) return g;
+    var h = hoy(), m = mas(h, 1), sig = m; while (!trabaja(sig)) sig = mas(sig, 1); var dSig = diaCorto(sig).toLowerCase().replace(/\s+\d.*$/, '');
+    if (trabaja(m)) return 'Cualquier duda me avisan. ¡Gracias y hasta mañana!';
+    var hayFer = false; for (var x = m; x < sig; x = mas(x, 1)) if (esFeriado(x)) hayFer = true;
+    return 'Cualquier duda me avisan. ¡Gracias, ' + (hayFer ? 'buen feriado' : 'buen fin de semana') + ' y hasta el ' + dSig + '!';
+  }
   // El Resumen del día en PDF (los camiones elegidos o todos), con el mismo armado que las demás hojas.
   function resumenDatosPDF(f, ids) {
     var x = String(f).split('-'), cams = camionesDe(f).filter(function (c) { return !ids || ids.indexOf(c.id) >= 0; }), peds = ((logDe(f) || {}).pedidos) || [], R = [];

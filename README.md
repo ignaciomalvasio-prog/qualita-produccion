@@ -581,3 +581,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (17/12/2026) Orden de producción: lo que vino de un pedido resaltado en amarillo, solo en pantalla y para editores (impreso y PDF salen normal).
 - (17/12/2026) PDF e impresión de la Orden de producción (y demás hojas): si no entra en una hoja con la letra normal, se achica lo justo (hasta 8) para que quede en UNA sola hoja (prueba203).
 - (17/12/2026) Mensaje de la carga: "¡Buenas tardes! Paso la carga de mañana:" (antes "Les paso…").
+- (17/12/2026) Mensaje de la carga: saludo según la hora (¡Buen día! / ¡Buenas tardes! / ¡Buenas noches!) + "Paso la carga de mañana, viernes 18/12:" (o "del lunes 21/12"); despedida según lo que viene: "hasta mañana", "buen fin de semana y hasta el lunes" o "buen feriado y hasta el <día>" (prueba204). Si hay saludos guardados en "Saludos", mandan esos.
