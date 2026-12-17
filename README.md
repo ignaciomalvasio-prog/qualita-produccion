@@ -572,3 +572,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › DDJJ desposte (Sabi 17/12): la manta doble es el artículo 221 "PECHO CON MANTO DOBLE" (dentro de Pechito con manta): sus piezas se descuentan del matambrito desde el 16/12.
 - Centro de desposte › DDJJ desposte (Sabi 17/12): si a una tropa se le descuentan todas sus medias porque salieron enteras (1/2 res sin jamón y sin paleta), no va en el ingreso con 0 (ej. 261917); el aviso del descuento queda. Prueba: tests/prueba921.js.
 - Centro de desposte › DDJJ desposte (Sabi 17/12): en el Excel, la hoja PROD se ajusta a una sola página al imprimir (antes escala 45 %) y los renglones de cortes son más bajos (24 en vez de 36).
+- (17/12/2026) Producción: el cliente del pedido sale entre comillas y en rojo (“GRION”) en la planilla de empaque, en la Orden de producción y en sus PDF.

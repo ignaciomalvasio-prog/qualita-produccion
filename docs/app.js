@@ -744,7 +744,8 @@
     if (m) { cli = m[1].trim(); s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(); }
     var q = s.match(/^\s*([\d.,½]+)\s*((?:KGS?|KILOS?|K|CAJAS?|CJS?|C|UND|UNIDAD(?:ES)?|UNID|U|CANASTOS?|BINES?|PALLETS?)\b\.?)?/i), cant = '', desc = s;
     if (q && q[0].trim()) { cant = (q[1] + (q[2] ? ' ' + q[2].toUpperCase().replace(/^KGS?$|^KILOS?$/, 'KG') : '')).trim(); desc = s.slice(q[0].length).trim(); }
-    return '<span class="h-cli' + (cli ? '' : ' vacio') + '">' + esc(cli) + '</span><span class="h-txt">' + (cant ? '<b class="h-cant">' + esc(cant) + '</b> ' : '') + esc(desc) + '</span>';
+    // El cliente del pedido entre comillas y en otro color (Renzo, 17/12/2026: "GRION").
+    return '<span class="h-cli' + (cli ? '' : ' vacio') + '">' + (cli ? '“' + esc(cli) + '”' : '') + '</span><span class="h-txt">' + (cant ? '<b class="h-cant">' + esc(cant) + '</b> ' : '') + esc(desc) + '</span>';
   }
   /* En producción todo se muestra en kilos: una caja o un canasto pesa 20 kg (o lo que diga "CAJAS DE 15KG").
      Lo que va en canastos lo aclara al final. Lo guardado no cambia: es solo cómo se muestra e imprime. */
@@ -1001,7 +1002,7 @@
     return L.PDFDocument.create().then(function (doc) {
       return Promise.all([doc.embedFont(L.StandardFonts.Helvetica), doc.embedFont(L.StandardFonts.HelveticaBold)]).then(function (fs) {
         var F = fs[0], FB = fs[1], AN = 595.28, AL = 841.89, M = 40, maxX = AN - M, cache = {};
-        var negro = L.rgb(0.07, 0.07, 0.07), azul = L.rgb(0.17, 0.48, 0.59), gris = L.rgb(0.42, 0.45, 0.48), linea = L.rgb(0.8, 0.82, 0.84);
+        var negro = L.rgb(0.07, 0.07, 0.07), azul = L.rgb(0.64, 0.13, 0.10), gris = L.rgb(0.42, 0.45, 0.48), linea = L.rgb(0.8, 0.82, 0.84);
         var REEMPLAZO = { '≈': '~', '✓': 'v', '✗': 'x', '→': '->', '⠿': '', '·': '·', ' ': ' ' };
         var limpio = function (t) { return Array.from(String(t || '')).map(function (ch) { if (cache[ch] != null) return cache[ch]; var v = ch; try { F.encodeText(ch); } catch (e) { v = REEMPLAZO[ch] != null ? REEMPLAZO[ch] : '?'; } cache[ch] = v; return v; }).join(''); };
         // Ancho sin "kerning" (la librería lo descuenta al medir pero no al dibujar, y las palabras quedaban pegadas).
@@ -1120,7 +1121,7 @@
         var F = fs[0], FB = fs[1], AN = 595.28, AL = 841.89, M = 30, maxX = AN - M, pag, y, pags = [], cache = {};
         var hex = function (h) { return L.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255); };
         var C = { tinta: hex('#1b2a38'), navy: hex('#17364a'), gris: hex('#6b7783'), linea: hex('#d5dee4'), blanco: hex('#ffffff'), fondo: hex('#f5f9fb'), borde: hex('#e1e8ec'),
-          raya: hex('#e3ecf1'), cliF: hex('#dcebf3'), cliT: hex('#2a6f8f'), punto: hex('#4aa3c4'), det: hex('#2f4a5a'), agr: hex('#fff4e0'), franja: hex('#4aa3c4'), verde: hex('#2e7d3e'), azulT: hex('#1f6f9e') };
+          raya: hex('#e3ecf1'), cliF: hex('#fde8e6'), cliT: hex('#a3201a'), punto: hex('#4aa3c4'), det: hex('#2f4a5a'), agr: hex('#fff4e0'), franja: hex('#4aa3c4'), verde: hex('#2e7d3e'), azulT: hex('#1f6f9e') };
         var REEMPLAZO = { '≈': '~', '✓': 'v', '✗': 'x', '→': '->', '↩': '' };
         var lim = function (x) { return Array.from(String(x || '')).map(function (ch) { if (cache[ch] != null) return cache[ch]; var v = ch; try { F.encodeText(ch); } catch (e) { v = REEMPLAZO[ch] != null ? REEMPLAZO[ch] : '?'; } cache[ch] = v; return v; }).join(''); };
         var an = function (fu, x, tm) { return fu.widthOfTextAtSize(lim(x), tm); };
