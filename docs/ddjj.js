@@ -198,6 +198,16 @@ function menosDe(l, filas) {
   return m;
 }
 
+/* Pecho con manta doble = pecho + matambrito: desde el 16/12/2026 su cantidad se descuenta del matambrito (Sabi 17/12).
+   Si tiene su propio renglón en la planilla se usa esa cantidad (con lo corregido a mano); si no, las piezas del sistema. */
+const MANTA_DOBLE_DESDE = '2026-12-16', esMantaDoble = n => /manta\s*doble/i.test(String(n || ''));
+function mantaDoble(f, c, filas) {
+  if (f < MANTA_DOBLE_DESDE) return 0;
+  const fl = filas.filter(r => esMantaDoble(r.n));
+  if (fl.length) return fl.reduce((a, r) => a + (Number(r.cant) || 0), 0);
+  return (c.d.re || []).filter(r => esMantaDoble(r.den) && destino(r.art, f) !== '#I').reduce((a, r) => a + (r.pz || r.uni || 0), 0);
+}
+
 /* La planilla final: lo del sistema + lo corregido */
 function planilla(f) {
   const c = calcular(f), x = diaDoc(f), ov = x.prod || {};
@@ -218,7 +228,7 @@ function planilla(f) {
   for (const r of filas) {
     const l = eq().lineas.find(z => z.n === r.n); if (!l || r.ov.cant !== undefined) continue;
     if (l.cant === 'medias') r.cant = r.sis.cant = M;
-    else if (l.cant === 'resto') r.cant = r.sis.cant = Math.max(M - menosDe(l, filas).reduce((a, n) => a + cantFinal(n), 0), 0);
+    else if (l.cant === 'resto') r.cant = r.sis.cant = Math.max(M - menosDe(l, filas).reduce((a, n) => a + cantFinal(n), 0) - (l.n === 'Matambrito' ? mantaDoble(f, c, filas) : 0), 0);
   }
   const tot = {
     cant: filas.reduce((a, r) => a + (Number(r.cant) || 0), 0),
