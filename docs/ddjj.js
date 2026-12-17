@@ -164,6 +164,8 @@ function calcular(f) {
     }
     const porFaena = ingreso.slice().sort((a, b) => String(b.faena).localeCompare(String(a.faena)) || b.medias - a.medias);
     for (const row of porFaena) { if (resto <= 0) break; descontar(row, resto); }
+    /* una tropa que salió toda entera queda en 0 medias: no va en la planilla (Sabi 17/12, 261917) */
+    for (let i = ingreso.length - 1; i >= 0; i--) if (!ingreso[i].medias && ingreso[i].cabTropa !== undefined && descEn.some(x => x.startsWith(ingreso[i].tropa + ' ('))) ingreso.splice(i, 1);
   }
   ingreso.forEach(r => { delete r.prom; });
   const rend = d.re.filter(r => destino(r.art, f) === '#R');
