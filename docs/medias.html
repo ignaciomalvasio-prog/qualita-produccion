@@ -1437,6 +1437,13 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
 .resumen-dia mark{color:#000;font-weight:800}
 .res-tit{font-size:22px;color:#000}
 .res-tit mark{font-weight:800}
+/* Al imprimir, el camión (chofer) bien distinto de los clientes: franja negra con letra blanca y "CAMIÓN:" adelante (Renzo, 17/12/2026) */
+@media print{
+  #view-logistica .cam:not(.suelto)>.cam-cab{background:#000!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:7px 12px!important;border-radius:4px;margin-bottom:6px}
+  #view-logistica .cam:not(.suelto)>.cam-cab *{color:#fff!important;border-color:#fff!important;background:none!important}
+  #view-logistica .cam:not(.suelto)>.cam-cab h2{font-size:24px!important;letter-spacing:.04em}
+  #view-logistica .cam:not(.suelto)>.cam-cab h2::before{content:"CAMIÓN: ";font-size:15px;letter-spacing:.08em;opacity:.85}
+}
 </style>
 </head>
 <body>
