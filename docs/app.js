@@ -4020,7 +4020,12 @@
     while (ops.length < 8) { if (f !== S.pd) ops.push(f); f = habilSiguiente(f); }
     var opts = ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + (esFeriado(x) ? ' · feriado' : '') + '</option>'; }).join('');
     return '<select class="cam-dia" data-cam-dia="' + esc(camId) + '" aria-label="Pasar el camión a otro día"><option value="">Pasar a otro día…</option>' + opts + '</select>'
-      + '<select class="cam-dia" data-cam-dup="' + esc(camId) + '" aria-label="Duplicar el camión con su carga en otro día"><option value="">📋 Duplicar en otro día…</option>' + opts + '</select>';
+      + camDupSelHTML(camId, S.pd);
+  }
+  function camDupSelHTML(camId, desde) {
+    var f = hoy(), ops = []; if (!esHabil(f)) f = habilSiguiente(f);
+    while (ops.length < 8) { if (f !== desde) ops.push(f); f = habilSiguiente(f); }
+    return '<select class="cam-dia" data-cam-dup="' + esc(camId) + '" aria-label="Duplicar el camión con su carga en otro día"><option value="">📋 Duplicar en otro día…</option>' + ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + (esFeriado(x) ? ' · feriado' : '') + '</option>'; }).join('') + '</select>';
   }
   /* Duplicar un camión con toda su carga en otro día (Renzo, 17/12/2026): mismo chofer, viaje, hora, capacidad y nota, y una copia
      de cada pedido (medias, cortes, frío, precios, nota) en el mismo orden. Los pedidos nuevos no quedan mandados a producción. */
@@ -4583,7 +4588,7 @@
         + (!ed ? '<span class="log-acc">' + menuHTML('cam-' + cam.id, '⋯', (S.editor && cams.length > 1 ? '<button class="btn sm" data-act="camion-subir" data-id="' + esc(cam.id) + '"' + (k === 0 ? ' disabled' : '') + '>↑ Subir el camión</button><button class="btn sm" data-act="camion-bajar" data-id="' + esc(cam.id) + '"' + (k === cams.length - 1 ? ' disabled' : '') + '>↓ Bajar el camión</button>' : '') + '<button class="btn sm" data-act="ver-carga" data-src="log" data-f="' + esc(f) + '" data-id="' + esc(cam.id) + '">📦 Ver carga</button>' + '<button class="btn sm" data-act="cam-imprimir" data-id="' + esc(cam.id) + '">Imprimir este camión</button>'
           // Mandar un solo camión por WhatsApp (pedido de Renzo, 12/11/2026).
           + '<button class="btn sm" data-act="cam-pdf" data-f="' + esc(f) + '" data-id="' + esc(cam.id) + '">📄 Mandar este camión por WhatsApp (PDF)</button>'
-          + (S.editor ? '<button class="btn sm" data-act="cam-editar" data-id="' + esc(cam.id) + '">Editar camión</button>' + camNotaBtn(cam.id) + botonBorrar('cam-borrar', cam.id, 'Borrar camión') : ''), 'Opciones del camión ' + nomCam(cam)) + '</span>' : '') + '</header>' + (!ed ? camNotaHTML(cam) : '');
+          + (S.editor ? '<button class="btn sm" data-act="cam-editar" data-id="' + esc(cam.id) + '">Editar camión</button>' + camNotaBtn(cam.id) + camDupSelHTML(cam.id, S.fl) + botonBorrar('cam-borrar', cam.id, 'Borrar camión') : ''), 'Opciones del camión ' + nomCam(cam)) + '</span>' : '') + '</header>' + (!ed ? camNotaHTML(cam) : '');
       var tMed = 0, tCaj = 0;
       suyos.forEach(function (p) { tMed += +p.medias || 0; (p.cortes || []).forEach(function (c) { var mc = String(c.texto || '').match(/^\s*([\d.,½]+)\s*(?:CAJAS?|CJS?|C)\b/i); if (mc) tCaj += numero(mc[1].replace('½', '.5')); }); });
       h += '<div class="cam-datos"><div class="cam-res"><b>' + suyos.length + '</b><span>' + (suyos.length === 1 ? 'pedido' : 'pedidos') + '</span></div>'
