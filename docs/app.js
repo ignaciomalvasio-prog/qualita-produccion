@@ -570,8 +570,10 @@
     h += '<div class="op-lista">' + (o.cortes || []).map(function (c) {
       var ls = c.lineas.length ? c.lineas : [{ t: '' }];
       // Al lado: el día que sale (si viene de un pedido) y "¿REPETIDO?" si el mismo cliente está dos veces en el corte (pedido de Renzo, 10/12/2026).
-      var marca = function (l) { var k = famOP(c.corte) + '|' + cliLinea(l.t), rep = cliLinea(l.t) && RE_CANT.test(l.t) && vistos[k] > 1 && S.editor && !S.solo; return (l.p && l.op ? (rep ? ' <span class="badge ok no-print">✓ ES EL DEL PEDIDO</span>' : '') : rep ? ' <span class="badge rep-tag no-print">REPETIDO: BORRAR ESTE</span>' : ''); };
-      return '<div class="op-c"><p><u class="op-corte">' + esc(c.corte || '') + '</u>: ' + opLineaHTML(ls[0].t) + marca(ls[0]) + '</p>' + ls.slice(1).map(function (l) { return '<p class="op-sig">' + opLineaHTML(l.t) + marca(l) + '</p>'; }).join('') + '</div>';
+      var marca = function (l) { var k = famOP(c.corte) + '|' + cliLinea(l.t), rep = cliLinea(l.t) && RE_CANT.test(l.t) && vistos[k] > 1 && S.editor && !S.solo; return (l.p && l.op ? (rep ? ' <span class="badge es-ped no-print">✓ ES EL DEL PEDIDO</span>' : '') : rep ? ' <span class="badge rep-tag no-print">REPETIDO: BORRAR ESTE</span>' : ''); };
+      // Lo que vino de un pedido, resaltado en amarillo solo en pantalla y para el editor (Renzo, 17/12/2026); impreso y en PDF sale normal.
+      var amar = function (l) { return l.p && l.op && S.editor && !S.solo ? ' op-dped' : ''; };
+      return '<div class="op-c"><p class="' + amar(ls[0]).trim() + '"><u class="op-corte">' + esc(c.corte || '') + '</u>: <span class="op-txt">' + opLineaHTML(ls[0].t) + '</span>' + marca(ls[0]) + '</p>' + ls.slice(1).map(function (l) { return '<p class="op-sig' + amar(l) + '"><span class="op-txt">' + opLineaHTML(l.t) + '</span>' + marca(l) + '</p>'; }).join('') + '</div>';
     }).join('') + '</div>';
     h += '<textarea id="txt-op" class="txt" readonly hidden aria-label="Orden en texto">' + esc(opTexto(o)) + '</textarea></div>';
     return h;
