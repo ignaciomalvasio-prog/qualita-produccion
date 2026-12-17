@@ -1444,6 +1444,15 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
   #view-logistica .cam:not(.suelto)>.cam-cab h2{font-size:24px!important;letter-spacing:.04em}
   #view-logistica .cam:not(.suelto)>.cam-cab h2::before{content:"CAMIÓN: ";font-size:15px;letter-spacing:.08em;opacity:.85}
 }
+/* En pantalla, el camión igual que impreso: franja negra con letra blanca y "CAMIÓN:" adelante (Logística y Pedidos; Renzo 17/12/2026) */
+@media screen{
+  #view-logistica .cam:not(.suelto)>.cam-cab{background:#000!important;color:#fff!important}
+  #view-logistica .cam:not(.suelto)>.cam-cab h2{background:none!important;box-shadow:none!important;padding:0!important;color:#fff!important}
+  #view-logistica .cam:not(.suelto)>.cam-cab h2::before,.grupo-cam:not([data-gcam=""])>.grupo-tit .badge.cam-ped::before{content:"CAMIÓN: ";font-size:.55em;letter-spacing:.08em;opacity:.85;vertical-align:middle}
+  .grupo-cam:not([data-gcam=""])>.grupo-tit{background:#000!important;color:#fff;border-bottom-color:#000}
+  .grupo-cam:not([data-gcam=""])>.grupo-tit .badge.cam-ped{background:none!important;box-shadow:none!important;padding:0!important}
+  .grupo-cam:not([data-gcam=""])>.grupo-tit .small.muted{color:#d6dde2!important}
+}
 </style>
 </head>
 <body>
