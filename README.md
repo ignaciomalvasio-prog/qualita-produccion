@@ -586,3 +586,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (17/12/2026) Logística impresa: cada camión en franja negra con letra blanca y "CAMIÓN:" adelante, para no confundirlo con los clientes.
 - (17/12/2026) Pedidos y Logística en pantalla: el título de cada camión igual que impreso, franja negra con letra blanca y "CAMIÓN:" adelante.
 - (17/12/2026) Franja del camión en pantalla: celeste fuerte (#2a86b8) en vez de negro; impreso sigue en negro.
+- (17/12/2026) Fecha de cada pestaña en el mismo celeste fuerte que el camión (hoy sigue verde y los días pasados rojo).
