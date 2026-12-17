@@ -1081,6 +1081,9 @@
           TAM = buscar(tMin, tMax, disp);
           extra = Math.max(0, Math.min((disp - cuerpo(TAM, 0, false)) / bloques, TAM * 0.6));
           if (cuerpo(TAM, extra, false) > disp) extra = 0;
+        } else if (!opc.dos && cuerpo(8, 0, false) <= disp) {
+          // No entra con la letra normal: se achica lo justo para que quede en UNA hoja (hasta 8, que se sigue leyendo bien; Renzo 17/12/2026).
+          TAM = buscar(8, tMin, disp);
         } else if (opc.dos) {
           // Dos hojas: la segunda no repite el encabezado; se deja un margen por lo que se pierde al pasar de hoja.
           var lo2 = opc.dos, hi2 = tMin;
