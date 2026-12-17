@@ -4018,7 +4018,24 @@
   function camDiaSelHTML(camId) {
     var f = hoy(), ops = []; if (!esHabil(f)) f = habilSiguiente(f);
     while (ops.length < 8) { if (f !== S.pd) ops.push(f); f = habilSiguiente(f); }
-    return '<select class="cam-dia" data-cam-dia="' + esc(camId) + '" aria-label="Pasar el camión a otro día"><option value="">Pasar a otro día…</option>' + ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + (esFeriado(x) ? ' · feriado' : '') + '</option>'; }).join('') + '</select>';
+    var opts = ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + (esFeriado(x) ? ' · feriado' : '') + '</option>'; }).join('');
+    return '<select class="cam-dia" data-cam-dia="' + esc(camId) + '" aria-label="Pasar el camión a otro día"><option value="">Pasar a otro día…</option>' + opts + '</select>'
+      + '<select class="cam-dia" data-cam-dup="' + esc(camId) + '" aria-label="Duplicar el camión con su carga en otro día"><option value="">📋 Duplicar en otro día…</option>' + opts + '</select>';
+  }
+  /* Duplicar un camión con toda su carga en otro día (Renzo, 17/12/2026): mismo chofer, viaje, hora, capacidad y nota, y una copia
+     de cada pedido (medias, cortes, frío, precios, nota) en el mismo orden. Los pedidos nuevos no quedan mandados a producción. */
+  function duplicarCamion(f, camId, g) {
+    var cam = camionesDe(f).filter(function (c) { return c.id === camId; })[0]; if (!cam) return Promise.reject(new Error('No encontré el camión.'));
+    var peds = (S.pedidos || []).filter(function (p) { return p.entrega === f && p.camion === camId; }), ord = cam.orden || [];
+    peds.sort(function (a, b) { var i = ord.indexOf(a.id), j = ord.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
+    var ids = [], uno = function (i) {
+      if (i >= peds.length) return Promise.resolve();
+      var pe = peds[i], nid = 'p' + uid(), q = { k: uid(), nuevoId: nid, precioMedias: pe.precioMedias === 0 || pe.precioMedias ? pe.precioMedias : '', ivaMedias: pe.ivaMedias || '', cliente: pe.cliente || '', entrega: g, medias: pe.medias || (pe.medias0 ? '0' : ''), peso: pe.peso || '', frio: pe.frio || '', cuenta: pe.cuenta || '', nota: pe.nota || '', kg: pe.kg || '', origen: 'manual', dudas: [], cortes: clone(cortesDe(pe)).map(function (c, j) { c.texto = sinCliente(c.texto, pe.cliente); c.k = 'i' + j; delete c.op; return c; }) };
+      return Promise.resolve(guardarPropuesta(q, true)).then(function () { ids.push(nid); return uno(i + 1); });
+    };
+    return uno(0).then(function () { return crearCamion(g, cam.nombre, cam.nota || '', ids, cam.kg, null, cam.num || ''); })
+      .then(function (nc) { return cam.hora && nc ? cambiarCamion(g, nc.id, nc.nombre, nc.nota, nc.kg, nc.num || '', cam.hora).then(function () { return nc; }) : nc; })
+      .then(function () { return { nombre: nomCam(cam), n: ids.length }; });
   }
   // Pasar un camión entero a otro día. Antes se llamaba igual que moverCamion (subir/bajar) y la pisaba: "Subir el camión"
   // mandaba los pedidos al día "-1" y se perdían (arreglado el 25/11/2026).
@@ -6505,6 +6522,10 @@
     }
     else if (D.diaProd && t.value) {
       guardarDiaProd(D.diaProd, t.value).then(function () { avisar('Los cortes de este pedido se producen el ' + diaCorto(t.value).toLowerCase() + '.', 3500); render(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); render(); });
+    }
+    else if (D.camDup && t.value) {
+      var gdu = t.value, fdu = S.tab === 'logistica' ? S.fl : S.pd; cerrarMenus(); avisar('Duplicando el camión…', 3000);
+      duplicarCamion(fdu, D.camDup, gdu).then(function (r) { avisar(r.nombre + ' duplicado con ' + r.n + (r.n === 1 ? ' cliente' : ' clientes') + ' en el ' + diaCorto(gdu).toLowerCase() + '. Cambiá lo que necesites ahí.', 6000); render(); }, function (e) { avisar('!No se pudo duplicar: ' + ((e && e.message) || 'revisá la conexión') + '.', 6000); render(); });
     }
     else if (D.camDia && t.value) {
       var gcd = t.value, fcd = S.pd; cerrarMenus(); avisar('Pasando el camión…', 2000);

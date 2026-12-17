@@ -573,3 +573,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › DDJJ desposte (Sabi 17/12): si a una tropa se le descuentan todas sus medias porque salieron enteras (1/2 res sin jamón y sin paleta), no va en el ingreso con 0 (ej. 261917); el aviso del descuento queda. Prueba: tests/prueba921.js.
 - Centro de desposte › DDJJ desposte (Sabi 17/12): en el Excel, la hoja PROD se ajusta a una sola página al imprimir (antes escala 45 %) y los renglones de cortes son más bajos (24 en vez de 36).
 - (17/12/2026) Producción: el cliente del pedido sale entre comillas y en rojo (“GRION”) en la planilla de empaque, en la Orden de producción y en sus PDF.
+- (17/12/2026) Pedidos: camión ⋯ → "📋 Duplicar en otro día…": el mismo camión (chofer, viaje, hora, capacidad, nota) con una copia de cada pedido en el mismo orden en el día elegido; las copias no quedan mandadas a producción (prueba201).
