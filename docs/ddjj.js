@@ -200,12 +200,12 @@ function menosDe(l, filas) {
 
 /* Pecho con manta doble = pecho + matambrito: desde el 16/12/2026 su cantidad se descuenta del matambrito (Sabi 17/12).
    Si tiene su propio renglón en la planilla se usa esa cantidad (con lo corregido a mano); si no, las piezas del sistema. */
-const MANTA_DOBLE_DESDE = '2026-12-16', esMantaDoble = n => /manta\s*doble/i.test(String(n || ''));
+const MANTA_DOBLE_DESDE = '2026-12-16', MANTA_DOBLE_ARTS = [221], esMantaDoble = n => /mant[ao]\s*doble/i.test(String(n || ''));   // en el sistema: 221 · PECHO CON MANTO DOBLE
 function mantaDoble(f, c, filas) {
   if (f < MANTA_DOBLE_DESDE) return 0;
   const fl = filas.filter(r => esMantaDoble(r.n));
   if (fl.length) return fl.reduce((a, r) => a + (Number(r.cant) || 0), 0);
-  return (c.d.re || []).filter(r => esMantaDoble(r.den) && destino(r.art, f) !== '#I').reduce((a, r) => a + (r.pz || r.uni || 0), 0);
+  return (c.d.re || []).filter(r => (MANTA_DOBLE_ARTS.includes(r.art) || esMantaDoble(r.den)) && destino(r.art, f) !== '#I').reduce((a, r) => a + (r.pz || r.uni || 0), 0);   // piezas
 }
 
 /* La planilla final: lo del sistema + lo corregido */

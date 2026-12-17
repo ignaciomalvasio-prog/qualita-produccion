@@ -1,7 +1,7 @@
 // DDJJ desposte: desde el 16/12/2026 el pecho con manta doble (pecho + matambrito) se descuenta de la cantidad del matambrito (Sabi 17/12).
 const {chromium}=require('playwright');
 const TXT=['OK|2026-12-17 07:00',
-'TR|2026-12-16|262001|150|2026-12-15|300|24000','RE|2026-12-16|231|MATAMBRITO|1|10|300|150','RE|2026-12-16|999|PECHO CON MANTA DOBLE|1|5|40|200',
+'TR|2026-12-16|262001|150|2026-12-15|300|24000','RE|2026-12-16|231|MATAMBRITO|1|10|300|150','RE|2026-12-16|221|PECHO CON MANTO DOBLE|1|5|40|200','RE|2026-12-16|211|PECHITO|1|10|300|150',
 'TR|2026-12-15|262000|150|2026-12-14|300|24000','RE|2026-12-15|231|MATAMBRITO|1|10|300|150','RE|2026-12-15|999|PECHO CON MANTA DOBLE|1|5|40|200'].join('\n');
 (async()=>{const b=await chromium.launch();let mal=0;const ok=(c,m)=>{console.log((c?'OK  ':'MAL ')+m);if(!c)mal++;};
 const p=await b.newPage({viewport:{width:1300,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
