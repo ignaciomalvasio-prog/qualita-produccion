@@ -4015,16 +4015,16 @@
   function altaDe(p) { if (+p.alta > 0) return +p.alta; var mm = /^[a-z]([0-9a-z]{8})/.exec(String(p.id || '')), t = mm ? parseInt(mm[1], 36) : 0; return t > 1.6e12 && t < 4e12 ? t : 0; }
   function ultimosArriba(l) { return l.map(function (p, i) { return [p, i]; }).sort(function (a, b) { return altaDe(b[0]) - altaDe(a[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; }); }
   // Pasar un camión entero (con sus clientes) a otro día (pedido de Renzo, 06/11/2026): cada pedido se mueve como con "Cambiar de día".
+  // Días para pasar o duplicar un camión: los próximos 14 días, sábados y domingos incluidos (Renzo, 17/12/2026: "quiero cargar el sábado").
+  function diasCamion(desde) { var ops = [], f = hoy(); for (var i = 0; i < 15; i++) { if (f !== desde) ops.push(f); f = mas(f, 1); } return ops; }
   function camDiaSelHTML(camId) {
-    var f = hoy(), ops = []; if (!esHabil(f)) f = habilSiguiente(f);
-    while (ops.length < 8) { if (f !== S.pd) ops.push(f); f = habilSiguiente(f); }
+    var ops = diasCamion(S.pd);
     var opts = ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + (esFeriado(x) ? ' · feriado' : '') + '</option>'; }).join('');
     return '<select class="cam-dia" data-cam-dia="' + esc(camId) + '" aria-label="Pasar el camión a otro día"><option value="">Pasar a otro día…</option>' + opts + '</select>'
       + camDupSelHTML(camId, S.pd);
   }
   function camDupSelHTML(camId, desde) {
-    var f = hoy(), ops = []; if (!esHabil(f)) f = habilSiguiente(f);
-    while (ops.length < 8) { if (f !== desde) ops.push(f); f = habilSiguiente(f); }
+    var ops = diasCamion(desde);
     return '<select class="cam-dia" data-cam-dup="' + esc(camId) + '" aria-label="Duplicar el camión con su carga en otro día"><option value="">📋 Duplicar en otro día…</option>' + ops.map(function (x) { return '<option value="' + x + '">' + esc(diaCorto(x)) + (x === hoy() ? ' (hoy)' : x === mas(hoy(), 1) ? ' (mañana)' : '') + (esFeriado(x) ? ' · feriado' : '') + '</option>'; }).join('') + '</select>';
   }
   /* Duplicar un camión con toda su carga en otro día (Renzo, 17/12/2026): mismo chofer, viaje, hora, capacidad y nota, y una copia

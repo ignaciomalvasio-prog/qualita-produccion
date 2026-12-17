@@ -17,6 +17,6 @@ const r1=r;
 await p.evaluate(()=>document.querySelector('[data-tab=logistica]').click());await p.waitForTimeout(300);
 await p.evaluate(()=>{const i=document.querySelector('#view-logistica input[type=date]');if(i){i.value='2026-12-18';i.dispatchEvent(new Event('change',{bubbles:true}));}});await p.waitForTimeout(300);
 await p.evaluate(()=>document.querySelector('#view-logistica [data-act=menu]').click());await p.waitForTimeout(150);
-await p.selectOption('#view-logistica [data-cam-dup=c1]','2026-12-22');for(let i=0;i<6;i++){await p.clock.runFor(500);await p.waitForTimeout(100);}
-const r2=await p.evaluate(()=>Object.values(window.__mock.data.pedidos).filter(x=>x.entrega==='2026-12-22').length);console.log('logistica:',r2);
+await p.selectOption('#view-logistica [data-cam-dup=c1]','2026-12-19');for(let i=0;i<6;i++){await p.clock.runFor(500);await p.waitForTimeout(100);}
+const r2=await p.evaluate(()=>Object.values(window.__mock.data.pedidos).filter(x=>x.entrega==='2026-12-19').length);console.log('logistica:',r2);
 console.log(r2===3&&r.cam==='SEMI PASSERI|00:00|28000|frigosteak va al pecho'&&r.orden==='DIGAR,FANTUZ S.A,FRIGOSTEAK'&&r.en&&!r.op&&r.orig===3?'OK':'MAL',errs);await b.close();})();
