@@ -576,3 +576,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (17/12/2026) Pedidos: camión ⋯ → "📋 Duplicar en otro día…": el mismo camión (chofer, viaje, hora, capacidad, nota) con una copia de cada pedido en el mismo orden en el día elegido; las copias no quedan mandadas a producción (prueba201).
 - (17/12/2026) Logística: también "📋 Duplicar en otro día…" en el ⋯ del camión.
 - (17/12/2026) Pasar o duplicar camión a otro día: ahora ofrece los próximos 14 días, sábados y domingos incluidos.
+- (17/12/2026) Flechas ‹ › de Pedidos, Logística y Producción: un sábado, domingo o feriado con carga (pedidos, camiones o producción) aparece como un día normal; sin carga se saltea (prueba202).

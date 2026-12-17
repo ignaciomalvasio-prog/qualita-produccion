@@ -66,6 +66,9 @@
   function trabajoAnterior(s) { var x = mas(s, -1); while (!trabaja(x)) x = mas(x, -1); return x; }
   function diaProdPara(f) { return esFeriado(mas(f, -1)) ? trabajoAnterior(f) : f; }
   function habilSiguiente(s) { var x = mas(s, 1); while (!esHabil(x)) x = mas(x, 1); return x; }
+  // Un sábado, domingo o feriado con carga (pedidos, camiones o producción) se recorre con las flechas como un día normal (Renzo, 17/12/2026).
+  function conCarga(x) { try { return (S.pedidos || []).some(function (p) { return p.entrega === x; }) || camionesDe(x).length > 0 || !!(typeof prodGuardada === 'function' && prodGuardada(x)); } catch (e) { return false; } }
+  function diaNav(x) { return esHabil(x) || conCarga(x); }
   function habilAnterior(s) { var x = mas(s, -1); while (!esHabil(x)) x = mas(x, -1); return x; }
   function lunesDe(s) { var g = fecha(s).getDay(); return mas(s, g === 0 ? -6 : 1 - g); }
   function tituloDe(s) { var d = fecha(s); return SEMANA[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]; }
@@ -5776,7 +5779,7 @@
     else if (a === 'fr') { var y = S.fr; do { y = mas(y, +D.d); } while (!esHabil(y)); S.fr = y; render(); }
     else if (a === 'fr-hoy') { S.fr = rendFechaInicial(); render(); }
     else if (a === 'fr-ir') { S.fr = D.f; render(); window.scrollTo(0, 0); }
-    else if (a === 'fecha') { S.pv = null; S.fechaFija = true; if (S.ep) guardar('prod', true); S.ep = null; var x = S.fecha; do { x = mas(x, +D.d); } while (!esHabil(x)); S.fecha = x; render(); }
+    else if (a === 'fecha') { S.pv = null; S.fechaFija = true; if (S.ep) guardar('prod', true); S.ep = null; var x = S.fecha; do { x = mas(x, +D.d); } while (!diaNav(x)); S.fecha = x; render(); }
     else if (a === 'pv') { if (S.ep) { guardar('prod', true); S.ep = null; } S.pv = D.v; render(); }
     else if (a === 'tu-fecha') { var xt = tuFecha(); do { xt = mas(xt, +D.d); } while (!esHabil(xt)); S.tuF = xt; S.tuEd = null; render(); }
     else if (a === 'pasado') { S.pasados = S.pasados || {}; var dP = clone(S.pasados[D.f] || {}); dP[D.k] = !dP[D.k]; S.pasados[D.f] = dP; render(); var docP = clone(S.pasados); Object.keys(docP).forEach(function (k) { if (k < mas(hoy(), -60)) delete docP[k]; }); store.set('privado', 'pasados', docP).catch(function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); }); }
@@ -6053,7 +6056,7 @@
       borrarPedidos((S.pedidos || []).slice()).then(function () { tocar(); S.msg.fotos = 'Se quitaron todos los pedidos.'; renderPedidos(); }, function () { S.msg.fotos = '!No se pudieron quitar todos.'; renderPedidos(); });
       renderPedidos();
     }
-    else if (a === 'e-dia') { var ye = S.entrega; do { ye = mas(ye, +D.d); } while (!esHabil(ye)); S.entrega = ye; S.sel = {}; renderPedidos(); }
+    else if (a === 'e-dia') { var ye = S.entrega; do { ye = mas(ye, +D.d); } while (!diaNav(ye)); S.entrega = ye; S.sel = {}; renderPedidos(); }
     else if (a === 'recargar') { location.reload(); }
     else if (a === 'mf-abrir') { e.preventDefault(); e.stopPropagation(); S.mfAbierto = S.mfAbierto === D.id ? null : D.id; renderPedidos(); }
     else if (a === 'mf-set') {
@@ -6127,9 +6130,9 @@
       if (a === 'cam-crear') crearCamion(S.selDia, S.camNombre, S.camNota, idsT, S.camKg, null, S.camNum).then(function (cam) { S.msg.fotos = avisoCamion(S.selDia, cam.id, idsT.length); S.camKg = ''; S.camNum = ''; S.camOtro = false; S.camNomOtro = false; S.camHoraOtra = false; S.camChofer = ''; S.camViaje = ''; hecho(); }, mal);
       else asignarCamion(S.selDia, idsT, '').then(hecho, mal);
     }
-    else if (a === 'pd') { var yp = S.pd || habilSiguiente(hoy()); do { yp = mas(yp, +D.d); } while (!esHabil(yp)); S.pd = yp; S.abierto = {}; renderPedidos(); }
+    else if (a === 'pd') { var yp = S.pd || habilSiguiente(hoy()); do { yp = mas(yp, +D.d); } while (!diaNav(yp)); S.pd = yp; S.abierto = {}; renderPedidos(); }
     else if (a === 'pd-ir') { S.pd = D.f; S.abierto = {}; renderPedidos(); window.scrollTo(0, 0); }
-    else if (a === 'fl') { var yl = S.fl; do { yl = mas(yl, +D.d); } while (!esHabil(yl)); S.fl = yl; S.ec = null; S.msg.log = ''; render(); }
+    else if (a === 'fl') { var yl = S.fl; do { yl = mas(yl, +D.d); } while (!diaNav(yl)); S.fl = yl; S.ec = null; S.msg.log = ''; render(); }
     else if (a === 'cam-nuevo') { crearCamion(S.fl, '', '', []).then(function (cam) { S.ec = cam.id; S.ecNum = ''; S.ecHora = ''; S.ecNombre = ''; S.ecNota = ''; S.ecKg = ''; render(); var fn = $('cam-e-nombre'); if (fn) fn.focus(); }, function () { S.msg.log = '!No se pudo crear el camión.'; pintarMsg('log'); }); }
     else if (a === 'cam-editar') { var ce = camionesDe(S.fl).filter(function (c) { return c.id === D.id; })[0]; if (ce) { S.ecNomOtro = false; S.ec = ce.id; S.ecNum = ce.num || ''; S.ecHora = ce.hora || ''; S.ecNombre = nomLimpio(ce.nombre); if (!S.ecNombre && /[A-ZÁÉÍÓÚÑ]/i.test(ce.num || '')) { S.ecNombre = String(ce.num).trim(); S.ecNum = ''; } S.ecNota = ce.nota || ''; S.ecKg = ce.kg || ''; render(); var fn2 = $('cam-e-chof') || $('cam-e-nombre'); if (fn2) fn2.focus(); } }
     else if (a === 'cam-cancelar') { S.ec = null; render(); }
