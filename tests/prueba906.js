@@ -20,5 +20,6 @@ ok(out&&out[0].nombre==='DDJJ desposte 29-10-2026.xlsx','nombre: '+(out&&out[0].
 fs.writeFileSync(SP+'/ddjj-dia.xlsx',Buffer.from(out[0].b64,'base64'));fs.writeFileSync(SP+'/ddjj-mes.xlsx',Buffer.from(out[1].b64,'base64'));
 ok(Buffer.from(out[0].b64,'base64').slice(0,2).toString()==='PK','es un .xlsx (zip)');
 {const t=Buffer.from(out[0].b64,'base64').toString('utf8');const n=(t.match(/Observaciones:/g)||[]).length;ok(n===1,'"Observaciones:" una sola vez en el Excel ('+n+')');}
+{const t=Buffer.from(out[0].b64,'base64').toString('latin1');const n=(t.match(/fitToHeight="1"/g)||[]).length;ok(n===2&&!/scale="45"/.test(t),'INGRESO y PROD ajustadas a una hoja ('+n+')');}
 ok(!errs.length,'errores: '+(errs.join('|')||'ninguno'));
 await b.close();console.log(mal?'FALLARON '+mal:'todo bien');process.exit(mal?1:0);})();

@@ -149,16 +149,16 @@ function libroDJ(dias) {
     hi.set('E' + rt, 'TOTAL', ei('left', { v: 'bottom', bd: tm })).set('F' + rt, { f: 'SUM(E19:E' + ult + ')', v: P.tot.medias }, ei('center', { v: 'bottom', fmt: '0', bd: tm }));
     hi.set('G' + rt, 'TOTAL', ei('left', { v: 'bottom', bd: tm })).set('H' + rt, { f: 'SUM(G19:G' + ult + ')*' + merma, v: P.tot.kgDecl }, ei('center', { v: 'bottom', fmt: '0', bd: tm }));
 
-    /* PROD: tabla desde la fila 32, escala 45 % como la planilla */
+    /* PROD: tabla desde la fila 32, ajustada a una sola hoja al imprimir (Sabi 17/12; antes escala 45 %) */
     const altos = {}; for (let r = 1; r <= 29; r++) altos[r] = 18.75; Object.assign(altos, { 26: 20.25, 30: 28.5, 31: 13.5, 32: 107.25 });
-    const hp = L.hoja('PROD' + suf, { anchos: { A: 3.28, B: 13, C: 38.14, D: 22.14, E: 37.56, F: 37.85, G: 8.7, H: 31.56 }, altos, escala: 45, margenes: { l: 0.708, r: 0.708, t: 0.748, b: 0.394 } });
+    const hp = L.hoja('PROD' + suf, { anchos: { A: 3.28, B: 13, C: 38.14, D: 22.14, E: 37.56, F: 37.85, G: 8.7, H: 31.56 }, altos, ajustar: true, margenes: { l: 0.708, r: 0.708, t: 0.748, b: 0.394 } });
     const ep = (extra) => Object.assign({ sz: 18, h: 'center', v: 'center', bd: { l: T, r: T, t: T, b: T } }, extra || {});
     hp.set('B32', 'Nombre del corte', ep({ b: 1, wrap: 1, bd: { l: M, r: T, t: T, b: T } })).estilo('C32', ep()).merge('B32:C32');
     hp.set('D32', 'Cantidad de Cortes ', ep({ b: 1, wrap: 1 })).set('E32', 'Total de Kilogramos Producidos para Exportación', ep({ b: 1, wrap: 1 }))
       .set('F32', 'Total de Kilogramos Producidos Consumo', ep({ b: 1, wrap: 1 })).set('G32', 'Observaciones/Destino', ep({ b: 1, wrap: 1 })).estilo('H32', ep()).merge('G32:H32');
     const filas = P.filas, ini = 33, fin = ini + Math.max(filas.length, 1) - 1;
     filas.forEach((x, i) => {
-      const r = ini + i; hp.op.altos[r] = 36;
+      const r = ini + i; hp.op.altos[r] = 24;   // más bajas para que entre en una hoja (Sabi 17/12; antes 36)
       hp.set('B' + r, x.n, ep({ h: 'left', bd: { l: M, r: T, t: T, b: T } })).estilo('C' + r, ep()).merge('B' + r + ':C' + r);
       hp.set('D' + r, x.cant ? Number(x.cant) : null, ep());
       hp.set('E' + r, x.exp ? Number(x.exp) : null, ep({ fmt: '0.00' }));
@@ -166,7 +166,7 @@ function libroDJ(dias) {
       hp.set('G' + r, x.dest || '', ep({ b: 1 })).estilo('H' + r, ep()).merge('G' + r + ':H' + r);
     });
     const rT = fin + 1, rO = fin + 2, et = (h, extra) => Object.assign({ sz: 14, b: 1, h, v: 'center', bd: { l: T, r: T, t: T, b: T } }, extra || {});
-    hp.op.altos[rT] = 36;
+    hp.op.altos[rT] = 26;
     hp.set('B' + rT, 'Totales', et('left', { bd: { l: M, r: T, t: T, b: T } })).estilo('C' + rT, et('left')).merge('B' + rT + ':C' + rT);
     hp.set('D' + rT, { f: 'SUM(D' + ini + ':D' + fin + ')', v: P.tot.cant }, et('center'));
     hp.set('E' + rT, { f: 'SUM(E' + ini + ':E' + fin + ')', v: P.tot.exp }, et('center', { fmt: '0.00' }));
