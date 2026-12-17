@@ -1925,7 +1925,8 @@
     var cnt = {}, ult = {};
     (S.pedidos || []).forEach(function (p) { var n = String(p.cliente || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!n || !esFechaOk(p.entrega)) return; var k = norm(n); cnt[k] = (cnt[k] || 0) + 1; if (!ult[k] || p.entrega > ult[k].f) ult[k] = { f: p.entrega, n: n }; });
     Object.keys(S.dirs || {}).forEach(function (k) { if (k !== 'id' && !cnt[k] && S.dirs[k] && S.dirs[k].cli) { cnt[k] = 0; ult[k] = { f: '', n: S.dirs[k].cli }; } });
-    return Object.keys(cnt).map(function (k) { return { k: k, n: ult[k].n, veces: cnt[k] }; }).sort(function (a, b) { return b.veces - a.veces || a.n.localeCompare(b.n); });
+    // Los quitados con 🗑 (Renzo, 17/12/2026: "que se borre todo inclusive el cliente") no aparecen más, aunque tengan pedidos.
+    return Object.keys(cnt).filter(function (k) { return !(S.dirs && S.dirs[k] && S.dirs[k].oculto); }).map(function (k) { return { k: k, n: ult[k].n, veces: cnt[k] }; }).sort(function (a, b) { return b.veces - a.veces || a.n.localeCompare(b.n); });
   }
   function dirHTML() {
     var l = dirFrecuentes(), d = S.dirs || {}, q = norm(S.dirQ || ''), conDir = l.filter(function (x) { return d[x.k] && d[x.k].calle; }).length;
@@ -1941,7 +1942,7 @@
       // N° de cuenta y borrar los datos mal cargados (Renzo, 17/12/2026).
       + vis.map(function (x) { var r = d[x.k] || {}, cta = r.c || cuentaDe(x.n) || ''; return '<tr><td><b>' + esc(x.n) + '</b> <span class="small muted">' + x.veces + '</span>'
         + '<div class="dir-cta"><input type="text" inputmode="numeric" data-dir="' + esc(x.k) + '" data-campo="c" value="' + esc(cta) + '" placeholder="N° de cuenta" aria-label="N° de cuenta de ' + esc(x.n) + '" autocomplete="off">'
-        + (d[x.k] ? '<button class="btn sm dir-borrar' + (S.dirBorrar === x.k ? ' conf' : '') + '" data-act="dir-borrar" data-k="' + esc(x.k) + '" title="Borrar la dirección, zona y link de este cliente">' + (S.dirBorrar === x.k ? '¿Seguro? Tocá de nuevo' : '🗑 Borrar datos') + '</button>' : '') + '</div></td>'
+        + ('<button class="btn sm dir-borrar' + (S.dirBorrar === x.k ? ' conf' : '') + '" data-act="dir-borrar" data-k="' + esc(x.k) + '" title="Borra la dirección, la zona, el link y el cliente de la lista de Clientes (los pedidos no se tocan)">' + (S.dirBorrar === x.k ? '¿Seguro? Tocá de nuevo' : '🗑 Borrar') + '</button>') + '</div></td>'
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="calle" value="' + esc(r.calle || '') + '" placeholder="Ej.: Av. Colón 1234" autocomplete="off"></td>'
         + '<td><input type="text" data-dir="' + esc(x.k) + '" data-campo="loc" value="' + esc(r.loc || '') + '" placeholder="Ej.: Alberdi" autocomplete="off"></td>'
         + '<td><input type="text" list="dir-zonas" data-dir="' + esc(x.k) + '" data-campo="zona" value="' + esc(r.zona || '') + '" placeholder="Elegí la zona" autocomplete="off"></td>'
@@ -5813,7 +5814,7 @@
     }
     else if (a === 'dir-agregar') {
       var nn = String(S.dirQ || '').toUpperCase().replace(/\s+/g, ' ').trim(), kn = norm(nn); if (!kn) return;
-      S.dirs = S.dirs || {}; S.dirs[kn] = Object.assign({}, S.dirs[kn] || {}, { cli: nn, nuevo: 1 });
+      S.dirs = S.dirs || {}; S.dirs[kn] = Object.assign({}, S.dirs[kn] || {}, { cli: nn, nuevo: 1 }); delete S.dirs[kn].oculto;
       var dd = clone(S.dirs); delete dd.id;
       store.set('privado', 'direcciones', dd).then(function () { renderClientes(); var ic = document.querySelector('input[data-dir="' + kn + '"][data-campo="calle"]'); if (ic) ic.focus(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); });
     }
@@ -5892,8 +5893,11 @@
     else if (a === 'zona-ubicar') { var zo = zonaOk(), zn = {}, lim = mas(hoy(), -7); Object.keys(zo).forEach(function (k) { if (zo[k] >= lim) zn[k] = zo[k]; }); (D.sel ? Object.keys(S.sel || {}).filter(function (k) { return S.sel[k]; }) : String(D.ids || '').split(',')).forEach(function (k) { if (k) zn[k] = hoy(); }); if (D.sel) S.sel = {}; try { localStorage.setItem('qualita-zona-ok', JSON.stringify(zn)); } catch (e) {} renderPedidos(); }
     else if (a === 'dir-borrar') {
       if (S.dirBorrar !== D.k) { S.dirBorrar = D.k; renderClientes(); setTimeout(function () { if (S.dirBorrar === D.k) { S.dirBorrar = null; if (S.tab === 'clientes' && !escribiendo()) renderClientes(); } }, 5000); return; }
-      S.dirBorrar = null; var db = clone(S.dirs || {}); delete db.id; var nomB = (db[D.k] && db[D.k].cli) || D.k; delete db[D.k]; S.dirs = db;
-      store.set('privado', 'direcciones', db).then(function () { avisar(nomB + ': datos borrados.', 3500); renderClientes(); }, function () { avisar('!No se pudo borrar. Revisá la conexión.', 6000); });
+      S.dirBorrar = null; var db = clone(S.dirs || {}); delete db.id; var xb = dirFrecuentes().filter(function (y) { return y.k === D.k; })[0], nomB = (db[D.k] && db[D.k].cli) || (xb && xb.n) || D.k;
+      db[D.k] = { cli: nomB, oculto: 1 }; S.dirs = db;
+      // También sale de la lista de Clientes (mismo nombre). Los pedidos quedan como están.
+      var lc = clone(clientes()), lc2 = lc.filter(function (c) { return norm(c.n) !== norm(nomB); });
+      store.set('privado', 'direcciones', db).then(function () { return lc2.length !== lc.length ? escribirClientes(lc2) : null; }).then(function () { avisar(nomB + ': borrado' + (lc2.length !== lc.length ? ' (también de la lista de Clientes)' : '') + '. Los pedidos no se tocaron.', 5000); renderClientes(); }, function () { avisar('!No se pudo borrar. Revisá la conexión.', 6000); });
     }
     else if (a === 'kgmes-copiar') {
       var lk = kgMesDatos(D.m), txt = 'KILOS POR CLIENTE · ' + D.m.slice(5) + '/' + D.m.slice(0, 4) + '\n' + lk.map(function (r) { return r.n + ': ' + n(Math.round(r.tot)) + ' kg (' + r.ped + (r.ped === 1 ? ' pedido' : ' pedidos') + (r.medias ? ', ' + n(r.medias) + ' medias' : '') + ')'; }).join('\n') + '\nTOTAL: ' + n(Math.round(lk.reduce(function (t, r) { return t + r.tot; }, 0))) + ' kg';
