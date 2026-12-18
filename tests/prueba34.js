@@ -10,7 +10,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:900
 await p.clock.install({time:new Date('2026-10-07T12:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');
-for(let k=0;k<3&&!(await p.locator('.cam').count());k++){await p.click('[data-act="fl"][data-d="1"]');await p.waitForTimeout(100);}
+for(let k=0;k<3&&!(await p.locator('.cam').count());k++){await p.click('[data-act="fl"][data-d="1"]:visible');await p.waitForTimeout(100);}
 console.log(w,'fila de flete:',await p.locator('[data-flete], .cam-flete').count(),'(esperado 0) · texto "costo del flete":',/costo del flete/i.test(await p.locator('#view-logistica').innerText()),'· guardado sigue:',await p.evaluate(()=>window.__mock.data.privado['fletes-2026-10-08'].camiones.fa.valor));
 console.log(w,'desborde',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'· errores',errs.join('|')||'ninguno');}
 await b.close();})();

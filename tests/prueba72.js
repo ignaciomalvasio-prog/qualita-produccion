@@ -10,7 +10,7 @@ for(const w of [1280,400]){const p=await b.newPage({viewport:{width:w,height:900
 await p.clock.install({time:new Date('2026-10-20T12:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#pedidos');await p.clock.runFor(1500);await p.waitForTimeout(200);
-if(!(await p.locator('#view-pedidos .ped').count())){await p.click('[data-act="pd"][data-d="-1"]');await p.waitForTimeout(150);}
+if(!(await p.locator('#view-pedidos .ped').count())){await p.click('[data-act="pd"][data-d="-1"]:visible');await p.waitForTimeout(150);}
 await p.click('#view-pedidos [data-act="ped-abrir"] .nom');await p.waitForTimeout(150);
 console.log(w,'selectores:',await p.$$eval('.ped.abierto select.uni',x=>x.map(s=>s.value||'?').join(',')),'· kg antes:',await p.locator('.ped .col-kg').innerText());
 await p.selectOption('.ped.abierto select.uni[data-k="k0"]','kg');await p.clock.runFor(1500);await p.waitForTimeout(200);

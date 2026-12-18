@@ -13,7 +13,7 @@ for(const [w,ed] of [[1100,1],[400,1],[1100,0]]){const p=await b.newPage({viewpo
 await p.clock.install({time:new Date('2026-10-16T12:00:00-03:00')});
 await p.addInitScript(([d,ed])=>{window.print=()=>{};window.__mock={data:JSON.parse(JSON.stringify(d)),user:ed?{email:'yo@x.com'}:null,editores:['yo@x.com']}},[data,ed]);
 await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');
-for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]');await p.waitForTimeout(100);}
+for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]:visible');await p.waitForTimeout(100);}
 console.log(w,ed?'editor':'público','lugares:',await p.$$eval('.log-num',x=>x.map(e=>e.textContent).join(',')),'· recuadros:',await p.locator('.log-ped').count(),'· cantidades:',await p.$$eval('.lc-cant',x=>x.map(e=>e.innerText.replace(/\s+/g,' ').trim()).join(' | ')));
 await p.screenshot({path:SP+'/logprolijo'+w+(ed?'':'pub')+'.png',fullPage:true});
 if(ed){await p.locator('.log-ped',{hasText:'ACHAVAL'}).locator('[data-act="menu"]').click();await p.locator('.log-ped',{hasText:'ACHAVAL'}).locator('[data-act="cam-subir"]').click();await p.clock.runFor(1500);await p.waitForTimeout(200);

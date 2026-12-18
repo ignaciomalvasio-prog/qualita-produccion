@@ -9,7 +9,7 @@ for(const w of [1280,400]){const p=await b.newPage({viewport:{width:w,height:900
 await p.clock.install({time:new Date('2026-10-20T13:00:00-03:00')});
 await p.addInitScript(d=>{window.print=()=>{};window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');
-for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]');await p.waitForTimeout(100);}
+for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]:visible');await p.waitForTimeout(100);}
 console.log(w,'títulos:',await p.$$eval('.cam>.cam-cab h2',x=>x.map(e=>e.textContent).join(' | ')));
 const val=(k,c)=>p.inputValue('[data-plog="a"][data-k="'+k+'"][data-cual="'+c+'"]');
 console.log(w,'pecho ya cargado (5000 final): sin IVA',await val('k1','iva'),'· final',await val('k1','final'));
@@ -32,7 +32,7 @@ const pub=await p.evaluate(()=>JSON.parse(JSON.stringify(window.__mock.data)));
 const q=await b.newPage({viewport:{width:w,height:900}});await q.clock.install({time:new Date('2026-10-20T13:00:00-03:00')});
 await q.addInitScript(d=>{window.__mock={data:d,user:{email:'yo@x.com'},editores:['yo@x.com']}},pub);
 await q.goto('http://127.0.0.1:8765/logistica.html');await q.clock.runFor(1500);await q.waitForTimeout(300);
-for(let k=0;k<3&&!(await q.locator('.log-ped').count());k++){await q.click('[data-act="fl"][data-d="1"]').catch(()=>{});await q.waitForTimeout(100);}
+for(let k=0;k<3&&!(await q.locator('.log-ped').count());k++){await q.click('[data-act="fl"][data-d="1"]:visible').catch(()=>{});await q.waitForTimeout(100);}
 console.log(w,'link: casilleros',await q.locator('[data-plog], input').count(),'· precios:',await q.$$eval('.log-precio',x=>x.map(e=>e.textContent).join(' | ')));
 await q.screenshot({path:SP+'/precioslink'+w+'.png',fullPage:true});}
 await b.close();})();

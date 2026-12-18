@@ -7,7 +7,7 @@ const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('
 await p.clock.install({time:new Date('2026-10-16T12:00:00-03:00')});
 await p.addInitScript(d=>{window.print=()=>{};window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');
-for(let k=0;k<3&&!(await p.locator('.cam').count());k++){await p.click('[data-act="fl"][data-d="1"]');await p.waitForTimeout(100);}
+for(let k=0;k<3&&!(await p.locator('.cam').count());k++){await p.click('[data-act="fl"][data-d="1"]:visible');await p.waitForTimeout(100);}
 console.log('por camión:',(await p.locator('#view-logistica').innerText()).replace(/\s+/g,' ').slice(0,700));
 await p.click('[data-act="resumen"]');await p.waitForTimeout(150);
 console.log('horas en resumen:',await p.evaluate(()=>[...document.querySelectorAll('.res-hora')].map(i=>i.value).join(',')),'· notas:',(await p.locator('.res-nota').allInnerTexts()).join('|'));
@@ -28,7 +28,7 @@ console.log('errores:',errs.join('|')||'ninguno');
 const d2=await p.evaluate(()=>window.__mock.data);
 for(const w of [1100,400]){const v=await b.newPage({viewport:{width:w,height:900}});await v.clock.install({time:new Date('2026-10-16T12:00:00-03:00')});await v.addInitScript(d=>{window.__mock={data:d,user:null,editores:[]}},d2);
 await v.goto('http://127.0.0.1:8765/logistica.html');await v.clock.runFor(1500);await v.waitForTimeout(200);
-for(let k=0;k<3&&!(await v.locator('.cam').count());k++){await v.click('[data-act="fl"][data-d="1"]');await v.waitForTimeout(100);}
+for(let k=0;k<3&&!(await v.locator('.cam').count());k++){await v.click('[data-act="fl"][data-d="1"]:visible');await v.waitForTimeout(100);}
 console.log(w,'link logística:',(await v.locator('#view-logistica').innerText()).replace(/\s+/g,' ').slice(0,400),'· desborde',await v.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
 await v.screenshot({path:SP+'/logprecio'+w+'.png',fullPage:true});}
 await b.close();})();

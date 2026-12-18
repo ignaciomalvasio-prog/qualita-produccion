@@ -35,7 +35,7 @@ await q.goto('http://127.0.0.1:8765/index.html');await q.clock.runFor(1500);awai
 console.log('cel desborde:',await q.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
 const v=await b.newPage({viewport:{width:400,height:900}});const e3=[];v.on('pageerror',e=>e3.push(e.message));await v.clock.install({time:new Date('2026-10-13T19:00:00-03:00')});
 await v.addInitScript(d=>{window.__mock={data:d,user:null,editores:[]}},d2);
-await v.goto('http://127.0.0.1:8765/ciclo3.html');await v.clock.runFor(1500);await v.waitForTimeout(300);if(!(await v.locator('.hoja').count())){await v.click('[data-act="fecha"][data-d="1"]');}
+await v.goto('http://127.0.0.1:8765/ciclo3.html');await v.clock.runFor(1500);await v.waitForTimeout(300);if(!(await v.locator('.hoja').count())){await v.click('[data-act="fecha"][data-d="1"]:visible');}
 console.log('link ciclo3:',await v.title(),'·',(await v.locator('#view-ciclo3').innerText()).replace(/\s+/g,' ').slice(0,200),'· errores',e3.join('|')||'ninguno');
 await v.goto('http://127.0.0.1:8765/index.html');await v.clock.runFor(1500);await v.waitForSelector('.dash');await v.screenshot({path:SP+'/ini-vis400.png',fullPage:true});console.log('inicio sin cuenta:',(await v.locator('.dash').innerText()).replace(/\s+/g,' ').slice(0,300));
 await b.close();})();

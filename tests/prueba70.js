@@ -13,7 +13,7 @@ let dialogo='aceptar',vistos=[];p.on('dialog',d=>{vistos.push(d.message().split(
 await p.clock.install({time:new Date('2026-10-20T13:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#pedidos');await p.clock.runFor(1500);await p.waitForTimeout(200);
-if(!(await p.locator('#view-pedidos .ped').count())){await p.click('[data-act="pd"][data-d="-1"]');await p.waitForTimeout(150);}
+if(!(await p.locator('#view-pedidos .ped').count())){await p.click('[data-act="pd"][data-d="-1"]:visible');await p.waitForTimeout(150);}
 const tildar=async c=>{await p.locator('#view-pedidos .ped',{hasText:c}).locator('input[data-sel]').check();await p.waitForTimeout(80);};
 const lista=()=>p.$$eval('#view-pedidos .ped .nom',x=>x.map(e=>e.textContent).join(', '));
 console.log(w,'al empezar:',await lista());

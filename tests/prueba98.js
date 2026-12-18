@@ -11,7 +11,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:800
   hoja:(url,c)=>{if(c)window.__mock.posts.push(c.semanas.map(s=>s.lunes+':'+s.nota));return {ok:true,semanas:[]};}}},data);
  await p.goto('http://127.0.0.1:8765/index.html#camara');await p.clock.runFor(1500);await p.waitForSelector('#cam-nota-sem');
  await p.click('#tab-pedidos');await p.clock.runFor(800);
- for(let i=0;i<3;i++){ if((await p.locator('#view-pedidos .dia-band .db-dia').innerText()).includes('26'))break; await p.click('#view-pedidos [data-act="pd"][data-d="1"]');await p.waitForTimeout(150);}
+ for(let i=0;i<3;i++){ if((await p.locator('#view-pedidos .dia-band .db-dia').innerText()).includes('26'))break; await p.click('#view-pedidos [data-act="pd"][data-d="1"]:visible');await p.waitForTimeout(150);}
  await p.locator('input[data-sel="b"]').check();await p.waitForTimeout(100);
  await p.selectOption('#cam-a','nuevo').catch(()=>{});await p.waitForTimeout(100);
  await p.fill('#cam-chofer','FABRO ANIBAL (F');await p.selectOption('#cam-hora-sel','13:00');

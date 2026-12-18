@@ -7,7 +7,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:900
 await p.clock.install({time:new Date('2026-10-16T12:00:00-03:00')});
 await p.addInitScript(d=>{window.print=()=>{};window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');
-for(let k=0;k<3&&!(await p.locator('.cam').count());k++){await p.click('[data-act="fl"][data-d="1"]');await p.waitForTimeout(100);}
+for(let k=0;k<3&&!(await p.locator('.cam').count());k++){await p.click('[data-act="fl"][data-d="1"]:visible');await p.waitForTimeout(100);}
 await p.locator('.log-ped',{hasText:'QUALITA EXPRESS'}).locator('[data-act="menu"]').click();await p.locator('.log-ped',{hasText:'QUALITA EXPRESS'}).locator('[data-act="log-editar"]').click();await p.waitForTimeout(100);
 console.log(w,'editor abierto:',await p.locator('#view-logistica .log-edit textarea').count(),'textareas · foco en',await p.evaluate(()=>document.activeElement.id));
 await p.screenshot({path:SP+'/logedit'+w+'.png',fullPage:true});

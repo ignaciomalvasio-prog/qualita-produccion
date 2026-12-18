@@ -14,10 +14,10 @@ await p.click('#tab-pedidos');await p.waitForSelector('.nav-ped');
 console.log('al entrar:',await ver());
 console.log('otros días:',(await p.locator('.otros-dias .btn').allInnerTexts()).map(t=>t.replace(/\s+/g,' ')).join(' | '));
 if(w===400)await p.screenshot({path:SP+'/ped-dia400.png'});else await p.screenshot({path:SP+'/ped-dia1100.png'});
-await p.click('[data-act="pd"][data-d="-1"]');console.log('‹:',await ver());
-await p.click('[data-act="pd"][data-d="-1"]');console.log('‹:',await ver());
+await p.click('[data-act="pd"][data-d="-1"]:visible');console.log('‹:',await ver());
+await p.click('[data-act="pd"][data-d="-1"]:visible');console.log('‹:',await ver());
 await p.click('[data-act="pd-ir"]:has-text("Volver a mañana")');console.log('volver:',await ver());
-await p.click('[data-act="pd"][data-d="1"]');console.log('› (salta el fin de semana):',await ver());
+await p.click('[data-act="pd"][data-d="1"]:visible');console.log('› (salta el fin de semana):',await ver());
 await p.click('.otros-dias [data-act="pd-ir"] >> nth=-1');console.log('chip último:',await ver());
 await p.fill('#pd-fecha','2026-10-07');await p.locator('#pd-fecha').dispatchEvent('change');console.log('fecha 7/10:',await ver());
 // cambiar de día un pedido: me quedo en el día donde estaba
@@ -25,6 +25,6 @@ await p.click('[data-act="pd-ir"]:has-text("Volver a mañana")');await p.locator
 await p.locator('.ped',{hasText:'MAÑANA 1'}).locator('select[data-mover]').selectOption('2026-10-12');await esp(900);
 console.log('después de mover MAÑANA 1 al lunes:',await ver(),'· aviso:',await p.locator('#toast').innerText());
 // ir a inicio y volver: arranca otra vez en mañana
-await p.click('[data-act="pd"][data-d="1"]');await p.click('#logo');await p.click('#tab-pedidos');console.log('inicio y volver:',await ver());
+await p.click('[data-act="pd"][data-d="1"]:visible');await p.click('#logo');await p.click('#tab-pedidos');console.log('inicio y volver:',await ver());
 console.log('desborde:',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'· errores:',errs.join('|')||'ninguno');await p.close();}
 await b.close();})();

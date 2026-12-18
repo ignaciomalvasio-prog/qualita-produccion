@@ -29,7 +29,7 @@ await p.screenshot({path:SP+'/op'+w+'.png',fullPage:true});
 await p.click('[data-act="pv"][data-v="frescos"]');await p.waitForTimeout(150);
 console.log(w,'frescos:',(await p.locator('.hoja-corte').first().innerText()).replace(/\s+/g,' '));
 // día siguiente: armar desde la anterior
-await p.click('.nav [data-act="fecha"][data-d="1"]');await p.waitForTimeout(100);await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(100);
+await p.click('.nav [data-act="fecha"][data-d="1"]:visible');await p.waitForTimeout(100);await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(100);
 await p.clock.runFor(800);await p.waitForTimeout(200);
 console.log(w,'otro día → copiada sola:',await p.locator('.op-copia').innerText().catch(()=>'(no)'));
 await p.click('.op-hoja [data-act="p-editar"]');await p.clock.runFor(500);await p.waitForTimeout(200);

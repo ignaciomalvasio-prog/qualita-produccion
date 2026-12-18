@@ -596,3 +596,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (18/12/2026) Pedidos: botón "📍 Dirección y ubicación" al abrir un pedido (para el celular, donde no hay clic derecho): abre la dirección con "📤 Mandar ubicación al chofer".
 - (18/12/2026) Pedidos: el clic derecho sobre el cliente abre la dirección y, con otro clic derecho, la cierra.
 - (18/12/2026) Flechas ‹ › juntas, al lado del calendario de la fecha (debajo de la franja del día), en Pedidos, Producción, Logística, Medias, Rendering y Túnel.
+- (18/12/2026) Flechas del día: en el celular vuelven a la franja del día (como antes); en la compu siguen al lado del calendario.

@@ -9,7 +9,7 @@ const data={faena:{'2026-10-12':{desde:'2026-10-12',stockInicial:0,dias:[0,1,2,3
 for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.clock.install({time:new Date('2026-10-13T18:20:00-03:00')});
 await p.addInitScript(d=>{window.print=()=>{};window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
-await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]');await p.waitForTimeout(100);}
+await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]:visible');await p.waitForTimeout(100);}
 const notas=()=>p.evaluate(()=>{const m=window.__mock.data;return 'pedido: '+['a','b'].map(k=>m.pedidos[k].nota||'—').join(' | ')+' · publicado: '+m.config['log-2026-10-14'].pedidos.map(x=>x.nota||'—').join(' | ');});
 console.log('=== ',w,'editables:',await p.locator('textarea[data-nota-ped]').count(),'· botón +Nota:',await p.locator('[data-act="nota-abrir"]').count());
 await p.screenshot({path:SP+'/nota-antes'+w+'.png',fullPage:true});
@@ -27,6 +27,6 @@ await p.emulateMedia({media:'print'});console.log('impreso:',await p.evaluate(()
 console.log('desborde:',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errores:',errs.join('|')||'ninguno');
 if(w===400){const q=await b.newPage({viewport:{width:w,height:900}});await q.clock.install({time:new Date('2026-10-13T18:20:00-03:00')});
 await q.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:null,editores:['yo@x.com']}},data);
-await q.goto('http://127.0.0.1:8765/logistica.html');await q.clock.runFor(1500);await q.waitForSelector('#view-logistica .nav');for(let k=0;k<3&&!(await q.locator('.log-ped').count());k++){await q.click('[data-act="fl"][data-d="1"]');await q.waitForTimeout(100);}
+await q.goto('http://127.0.0.1:8765/logistica.html');await q.clock.runFor(1500);await q.waitForSelector('#view-logistica .nav');for(let k=0;k<3&&!(await q.locator('.log-ped').count());k++){await q.click('[data-act="fl"][data-d="1"]:visible');await q.waitForTimeout(100);}
 console.log('link compartido: editables',await q.locator('textarea[data-nota-ped]').count(),'· +Nota',await q.locator('[data-act="nota-abrir"]').count(),'· nota:',await q.locator('.log-nota').innerText());}}
 await b.close();})();

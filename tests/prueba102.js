@@ -8,7 +8,7 @@ const data={faena:{},config:{general:{}},privado:{clientes:{lista:[]}},pedidos:{
  await p.clock.install({time:new Date('2026-10-23T18:00:00-03:00')});
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
  await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);
- for(let i=0;i<4;i++){ if((await p.locator('#view-produccion .dia-band .db-dia').innerText()).includes('27'))break; await p.click('#view-produccion [data-act="fecha"][data-d="1"]');await p.waitForTimeout(150);}
+ for(let i=0;i<4;i++){ if((await p.locator('#view-produccion .dia-band .db-dia').innerText()).includes('27'))break; await p.click('#view-produccion [data-act="fecha"][data-d="1"]:visible');await p.waitForTimeout(150);}
  await p.click('[data-act="pv"][data-v="frescos"]');await p.waitForTimeout(200);
  console.log('botones:',(await p.locator('[data-act="hoja-imprimir"]').allInnerTexts()).join(' | '));
  for(const [i,n] of [[0,'cortes'],[1,'faena'],[2,'embutidos']]){

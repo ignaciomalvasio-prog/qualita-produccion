@@ -10,7 +10,7 @@ const data={faena:{},privado:{clientes:{lista:[]}},config:{general:{},['log-'+F]
 await p.clock.install({time:new Date('2026-10-16T12:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#logistica');await p.clock.runFor(1500);await p.waitForSelector('#view-logistica .nav');
-for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]');await p.waitForTimeout(100);}
+for(let k=0;k<3&&!(await p.locator('.log-ped').count());k++){await p.click('[data-act="fl"][data-d="1"]:visible');await p.waitForTimeout(100);}
 // esperado: bondiola 4*2.5=10, piernas(jamon por corte) 3*12=36, pechitos (pecho por corte) 2*5=10, cinta de lomo 10*3.5=35, matambre 5*1.5=7.5, chorizo sin peso
 console.log('kg del pedido:',await p.locator('.log-ped .log-cab .small').innerText(),'(esperado ≈ 99 kg + renglones sin peso)');
 await p.click('[data-act="fl-editar"]');await p.waitForTimeout(100);

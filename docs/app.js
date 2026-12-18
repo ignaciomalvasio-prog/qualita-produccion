@@ -4296,8 +4296,8 @@
     var f = S.pd, lista = (S.pedidos || []).filter(function (p) { return p.entrega === f && pasaFiltro(p.vendedor); }), tild = S.selDia === f ? lista.filter(function (p) { return S.sel[p.id]; }) : [];
     // Franja del día (opción 2, Renzo 17/12/2026): ‹ título grande + "mañana · N pedidos · M camiones" ›; la fecha y lo demás a la derecha.
     var nCamD = camionesDe(f).length, subD = [f === hy ? 'hoy' : f === mas(hy, 1) ? 'mañana' : f < hy ? 'ya pasó' : '', lista.length + (lista.length === 1 ? ' pedido' : ' pedidos'), nCamD ? nCamD + (nCamD === 1 ? ' camión' : ' camiones') : '', esFeriado(f) ? 'feriado' : ''].filter(Boolean).join(' · ');
-    h += '<section class="dia-ped" id="dia-' + f + '"><div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '">'
-      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div><div class="db-sub">' + esc(subD) + '</div></div></div>'
+    h += '<section class="dia-ped" id="dia-' + f + '"><div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '"><button class="btn step fl-cel" data-act="pd" data-d="-1" aria-label="Día anterior">‹</button>'
+      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div><div class="db-sub">' + esc(subD) + '</div></div><button class="btn step fl-cel" data-act="pd" data-d="1" aria-label="Día siguiente">›</button></div>'
       + '<div class="nav nav-ped">' + flechasHTML('pd') + '<input type="date" id="pd-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
       + (f !== habilSiguiente(hy) ? '<button class="btn" data-act="pd-ir" data-f="' + habilSiguiente(hy) + '">Volver a mañana</button>' : '')
       + (lista.length ? botonBorrar('ped-borrar-todos', f, 'Eliminar todos los pedidos') : '') + '</div>'
@@ -5340,8 +5340,8 @@
     var hy = hoy(), rel = f === hy ? 'hoy' : f === mas(hy, 1) ? 'mañana' : f === mas(hy, -1) ? 'ayer' : f < hy ? 'ya pasó' : '', sub = [rel];
     if (conCarga) { var np = (S.pedidos || []).filter(function (p) { return p.entrega === f; }).length || ((logDe(f) || {}).pedidos || []).length, nc = camionesDe(f).length; if (np) sub.push(np + (np === 1 ? ' pedido' : ' pedidos')); if (nc) sub.push(nc + (nc === 1 ? ' camión' : ' camiones')); }
     if (esFeriado(f)) sub.push('feriado');
-    return '<div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '">'
-      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div>' + (sub.filter(Boolean).length ? '<div class="db-sub">' + esc(sub.filter(Boolean).join(' · ')) + '</div>' : '') + '</div></div>';
+    return '<div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '"><button class="btn step fl-cel" data-act="' + act + '" data-d="-1" aria-label="Día anterior">‹</button>'
+      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div>' + (sub.filter(Boolean).length ? '<div class="db-sub">' + esc(sub.filter(Boolean).join(' · ')) + '</div>' : '') + '</div><button class="btn step fl-cel" data-act="' + act + '" data-d="1" aria-label="Día siguiente">›</button></div>';
   }
   // Las flechas van juntas, al lado del calendario de la fecha (Renzo, 18/12/2026).
   function flechasHTML(act) { return '<span class="flechas"><button class="btn step" data-act="' + act + '" data-d="-1" aria-label="Día anterior">‹</button><button class="btn step" data-act="' + act + '" data-d="1" aria-label="Día siguiente">›</button></span>'; }
