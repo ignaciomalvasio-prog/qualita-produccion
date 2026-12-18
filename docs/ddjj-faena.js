@@ -15,7 +15,7 @@ const pct2 = v => (v == null || !isFinite(v)) ? '' : (v * 100).toLocaleString('e
 const titulo = s => String(s || '').toLowerCase().replace(/(^|[\s(])\S/g, c => c.toUpperCase()).replace(/ S\.a\./g, ' S.A.');
 
 function parseAnual(txt) {
-  const o = { hora: '', fa: [], mu: [], tq: [], fe: [], fx: null };
+  const o = { hora: '', fa: [], mu: [], tq: [], fe: [], fx: null, mh: {}, mhx: null };
   for (const l of String(txt || '').split(/\r?\n/)) {
     const p = l.replace(/^﻿/, '').split('|');
     if (p[0] === 'OK') o.hora = p[1];
@@ -23,6 +23,8 @@ function parseAnual(txt) {
     else if (p[0] === 'MU') o.mu.push({ fecha: p[1], tropa: p[2], cab: num(p[3]), lugar: p[4] === 'C' ? 'CORRAL' : 'VIAJE', patente: p[5], cue: +p[6], prod: p[7], loc: p[8], obs: p[9], sis: true });
     else if (p[0] === 'FE') o.fe.push({ fecha: p[1], tropa: String(p[2] || '').trim(), lista: p[3], cab: num(p[4]), nro: p[5], cabTropa: num(p[6]), patente: p[7], cue: +p[8], prod: p[9], loc: p[10] });
     else if (p[0] === 'FX') o.fx = p.slice(1);
+    else if (p[0] === 'MH') { const hh = String(p[2] || '').trim(); if (hh && hh !== '00:00') o.mh[String(p[1]).trim()] = hh.length === 4 && !hh.includes(':') ? hh.slice(0, 2) + ':' + hh.slice(2) : hh.slice(0, 5); }   // hora de arribo de la jaula (Sabi 18/12)
+    else if (p[0] === 'MHX') o.mhx = p.slice(1);
     else if (p[0] === 'TQ') o.tq.push({ mes: p[1], cue: +p[2], prod: p[3], loc: p[4], tropas: num(p[5]), cab: num(p[6]) });
   }
   return o;
@@ -50,6 +52,13 @@ function muertosAnio(a) {
   return (S.anual ? S.anual.mu : []).concat(muertosA1(), man).filter(m => m.fecha.startsWith(String(a))).sort((x, y) => x.fecha.localeCompare(y.fecha));
 }
 /* si la notebook no encontró la tabla de la consulta de faena, se avisa con lo que vio (para corregir dj_sync.ps1) */
+function avisoHora() {   // de dónde sale la hora de arribo (para revisar si no aparece)
+  if (soloVer() || !S.anual) return '';
+  const x = S.anual.mhx, n = Object.keys(S.anual.mh || {}).length;
+  if (!x) return '<br><span class="muted" style="font-size:12px">Hora de arribo: el programa de la PC todavía no la buscó (se actualiza sola en la próxima hora).</span>';
+  return '<br><span class="muted" style="font-size:12px;overflow-wrap:anywhere">Hora de arribo: ' + (x[0] === 'error' ? 'no se pudo leer: ' + esc(x.slice(1).join(' ')) : 'columna ' + esc(x[0]) + ' · ' + n + ' tropas con hora' + (x[1] ? ' · vistas: ' + esc(x[1]) : '')) + '</span>';
+}
+function horaArribo(m) { return m.hora || ((S.anual && S.anual.mh) || {})[String(m.tropa).trim()] || ''; }
 function avisoA1() {
   if (soloVer() || !S.anual) return '';
   const x = S.anual.fx;
@@ -119,9 +128,9 @@ function renderFaena() {
     meses.filter(i => TQ.some(t => Number(t.mes.slice(5, 7)) === i + 1)).map(i => '<tr><td><b>' + MESES[i] + '</b></td>' + fila('', TQ.filter(t => Number(t.mes.slice(5, 7)) === i + 1), MQ.filter(m => Number(m.fecha.slice(5, 7)) === i + 1)) + '</tr>').join('') + '</tbody></table></div></section>';
 
   /* ---- listado ---- */
-  h += '<section><div class="dj-top"><div><h2>Muertos ' + A + ' (' + z0(tm) + ')</h2><p class="sub" style="margin:0">Del sistema, de la playa de emergencia (renglones A1 de la consulta de faena, marcados) y cargados a mano.' + avisoA1() + '</p></div>' + (soloVer() ? '' : '<button class="primary" onclick="agregarMuerto()">+ Agregar un muerto que no está en el sistema</button>') + '</div>';
-  h += '<div class="tw" style="max-height:520px"><table class="planilla dj-rm"><thead><tr><th>Fecha</th><th>Tropa</th><th class="num">Cant.</th><th>Lugar</th><th>Jaula</th><th>Productor</th><th>Granja</th><th>Observación</th><th></th></tr></thead><tbody>' +
-    MU.slice().reverse().map(m => '<tr><td>' + ddmm(m.fecha) + '</td><td>' + esc(m.tropa) + '</td><td class="num">' + z0(m.cab) + '</td><td>' + esc(m.lugar) + '</td><td>' + esc(m.patente || '') + '</td><td>' + esc(titulo(m.prod)) + '</td><td>' + esc(titulo(m.loc)) + '</td><td class="muted">' + esc(m.obs || '') + '</td><td>' +
+  h += '<section><div class="dj-top"><div><h2>Muertos ' + A + ' (' + z0(tm) + ')</h2><p class="sub" style="margin:0">Del sistema, de la playa de emergencia (renglones A1 de la consulta de faena, marcados) y cargados a mano.' + avisoA1() + avisoHora() + '</p></div>' + (soloVer() ? '' : '<button class="primary" onclick="agregarMuerto()">+ Agregar un muerto que no está en el sistema</button>') + '</div>';
+  h += '<div class="tw" style="max-height:520px"><table class="planilla dj-rm"><thead><tr><th>Fecha</th><th>Tropa</th><th class="num">Cant.</th><th>Lugar</th><th>Jaula</th><th>Hora arribo</th><th>Productor</th><th>Granja</th><th>Observación</th><th></th></tr></thead><tbody>' +
+    MU.slice().reverse().map(m => '<tr><td>' + ddmm(m.fecha) + '</td><td>' + esc(m.tropa) + '</td><td class="num">' + z0(m.cab) + '</td><td>' + esc(m.lugar) + '</td><td>' + esc(m.patente || '') + '</td><td>' + esc(horaArribo(m)) + '</td><td>' + esc(titulo(m.prod)) + '</td><td>' + esc(titulo(m.loc)) + '</td><td class="muted">' + esc(m.obs || '') + '</td><td>' +
       (m.a1 ? '<span class="chip sm info" title="Renglón A1 de la consulta de faena: animal muerto en corrales que pasó por la playa de emergencia">emergencia A1</span>' : '') +
       (m.man && m.emerg ? '<span class="chip sm info" title="Pasó por la playa de emergencia">emergencia</span>' : '') +
       (m.man ? '<span class="chip sm warn">a mano</span>' + (soloVer() ? '' : ' <button class="small" title="Editar" onclick="agregarMuerto(\'' + esc(m.id) + '\')">✎</button> <button class="small danger" title="Borrar" onclick="borrarMuerto(\'' + esc(m.id) + '\')">✕</button>') : '') + '</td></tr>').join('') + '</tbody></table></div></section>';
@@ -136,17 +145,18 @@ function agregarMuerto(id) {
   $('dlg-h').textContent = ed ? 'Editar el muerto cargado a mano (tropa ' + ed.tropa + ')' : 'Agregar un muerto que no está en el sistema';
   const tropas = [...new Set((S.anual.mu || []).map(m => m.tropa))];
   $('dlg-b').innerHTML = '<div class="campos dj-campos"><label>Fecha<input type="date" id="mu-f" value="' + hoyIso() + '"></label><label>Nº de tropa<input id="mu-t" inputmode="numeric"></label><label>Cantidad<input id="mu-c" value="1" inputmode="numeric"></label>' +
-    '<label>Lugar<select id="mu-l"><option>CORRAL</option><option>VIAJE</option></select></label><label>Jaula (patente)<input id="mu-p"></label><label>Productor<input id="mu-pr" value="LA QUIMERA S.A."></label><label>Granja<input id="mu-g" placeholder="Candelaria Sud, El Rodeo…"></label><label>Observación<input id="mu-o"></label><label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="mu-e" style="width:auto;margin:0"> Pasó por la playa de emergencia</label></div>' +
+    '<label>Lugar<select id="mu-l"><option>CORRAL</option><option>VIAJE</option></select></label><label>Jaula (patente)<input id="mu-p"></label><label>Hora de arribo<input id="mu-h" type="time"></label><label>Productor<input id="mu-pr" value="LA QUIMERA S.A."></label><label>Granja<input id="mu-g" placeholder="Candelaria Sud, El Rodeo…"></label><label>Observación<input id="mu-o"></label><label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="mu-e" style="width:auto;margin:0"> Pasó por la playa de emergencia</label></div>' +
     '<p class="sub">Si la tropa ya tiene otros muertos en el sistema, la jaula, el productor y la granja se completan solos.</p>';
   $('dlg-f').innerHTML = '<button onclick="cerrarDlg()">Cancelar</button><button class="primary" id="mu-ok">' + (ed ? 'Guardar' : 'Agregar') + '</button>';
   if (ed) {
     $('mu-f').value = ed.fecha || ''; $('mu-t').value = ed.tropa || ''; $('mu-c').value = ed.cab || 1; $('mu-l').value = ed.lugar === 'VIAJE' ? 'VIAJE' : 'CORRAL';
-    $('mu-p').value = ed.patente || ''; $('mu-pr').value = ed.prod || ''; $('mu-g').value = ed.loc || ''; $('mu-o').value = ed.obs || ''; $('mu-e').checked = !!ed.emerg;
+    $('mu-p').value = ed.patente || ''; $('mu-h').value = ed.hora || ''; $('mu-pr').value = ed.prod || ''; $('mu-g').value = ed.loc || ''; $('mu-o').value = ed.obs || ''; $('mu-e').checked = !!ed.emerg;
   }
   $('mu-e').onchange = () => { if ($('mu-e').checked) $('mu-l').value = 'CORRAL'; };
+  $('mu-t').addEventListener('change', () => { const hh = ((S.anual && S.anual.mh) || {})[$('mu-t').value.trim()]; if (hh && !$('mu-h').value) $('mu-h').value = hh; });
   $('mu-t').onchange = () => { const x = (S.anual.mu || []).find(m => m.tropa === $('mu-t').value.trim()) || (S.muertos.lista || []).find(m => m.tropa === $('mu-t').value.trim()); if (x) { $('mu-p').value = x.patente || ''; $('mu-pr').value = x.prod || ''; $('mu-g').value = x.loc || ''; } };
   $('mu-ok').onclick = async () => {
-    const m = { id: ed ? ed.id : Date.now().toString(36), fecha: $('mu-f').value, tropa: $('mu-t').value.trim(), cab: leerNum($('mu-c').value) || 1, lugar: $('mu-l').value, patente: $('mu-p').value.trim().toUpperCase(), prod: $('mu-pr').value.trim().toUpperCase(), loc: $('mu-g').value.trim().toUpperCase(), obs: $('mu-o').value.trim(), por: quien(), ts: new Date().toISOString() };
+    const m = { id: ed ? ed.id : Date.now().toString(36), fecha: $('mu-f').value, tropa: $('mu-t').value.trim(), cab: leerNum($('mu-c').value) || 1, lugar: $('mu-l').value, patente: $('mu-p').value.trim().toUpperCase(), hora: $('mu-h').value || '', prod: $('mu-pr').value.trim().toUpperCase(), loc: $('mu-g').value.trim().toUpperCase(), obs: $('mu-o').value.trim(), por: quien(), ts: new Date().toISOString() };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(m.fecha) || !m.tropa) { toast('Falta la fecha o la tropa', true); return; }
     const ref = (S.anual.mu || []).find(x => x.tropa === m.tropa); if (ref) m.cue = ref.cue;
     m.lq = /QUIMERA|CONSULTORES/.test(m.prod);

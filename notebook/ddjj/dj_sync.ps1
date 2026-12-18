@@ -153,6 +153,26 @@ SELECT 'FR|'||t.tro_numero||'|'||FLOOR(r.rom_kilos)||'|'||COUNT(*)
 "@
 }
 
+# Hora de arribo de la jaula (pedido de Sabi 18/12; en la Consulta de Tropa es el campo "Hora" al lado de Chapa, ej. 13:30), para el listado de muertos: MH|tropa|HH:MI de las tropas con muertos
+# (y las de los últimos 4 meses, por los muertos cargados a mano). La columna se busca sola en TROPAS: primero una con HORA
+# (y LLEG/ARRIB/INGR) en el nombre; si no hay, la hora de TRO_FECHA. MHX|columna usada|columnas vistas (para revisar desde la web).
+function Get-Hora {
+  $d0 = "DATE '$((Get-Date).Year - 1)-01-01'"
+  $c = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' AND (column_name LIKE '%HORA%' OR column_name LIKE '%LLEG%' OR column_name LIKE '%ARRIB%') ORDER BY column_id;" | Where-Object { $_ -like 'DH|*' } | ForEach-Object { $x = $_.Substring(3).Trim().Split('|'); [pscustomobject]@{ n = $x[0]; t = $x[1] } })
+  $h = @($c | Where-Object { $_.n -like '*HORA*' -and ($_.n -like '*LLEG*' -or $_.n -like '*ARRIB*' -or $_.n -like '*INGR*') }) + @($c | Where-Object { $_.n -like '*HORA*' }) + @($c)
+  $col = $h | Select-Object -First 1
+  if ($col) {
+    $expr = if ($col.t -eq 'DATE' -or $col.t -like 'TIMESTAMP*') { "TO_CHAR(t." + $col.n + ",'HH24:MI')" } elseif ($col.t -eq 'NUMBER') { $x = "t." + $col.n; "CASE WHEN $x IS NULL THEN NULL WHEN $x < 24 THEN TO_CHAR(TRUNC($x),'FM00')||':'||TO_CHAR(ROUND(MOD($x,1)*100),'FM00') ELSE TO_CHAR(TRUNC($x/100),'FM00')||':'||TO_CHAR(MOD($x,100),'FM00') END" } else { "TRIM(t." + $col.n + ")" }
+    $usada = $col.n
+  } else { $expr = "TO_CHAR(t.tro_fecha,'HH24:MI')"; $usada = 'TRO_FECHA' }
+  $vistas = ($c | ForEach-Object { $_.n + ' ' + $_.t }) -join ', '
+  return Invoke-Sql @"
+SELECT 'MHX|$usada|$vistas' FROM dual;
+SELECT 'MH|'||t.tro_numero||'|'||$expr FROM tropas t
+ WHERE t.tro_nroint IN (SELECT m.tro_nroint FROM muertos m WHERE m.mue_fecha >= $d0) OR t.tro_fecha >= ADD_MONTHS(TRUNC(SYSDATE,'MM'),-4);
+"@
+}
+
 # Muertos de la playa de emergencia (pedido de Sabi 30/10): en la consulta de faena, un renglón de lista A1 con 1 sola cabeza,
 # de una tropa que tiene más animales, es un animal muerto en corrales que pasó por la playa de emergencia.
 # La tabla de la consulta de faena se busca sola en el diccionario de Oracle (la que tiene una columna LISTA y TRO_NROINT).
@@ -209,6 +229,8 @@ try {
   $Paso = 'buscar muertos de la playa de emergencia (A1)'
   try { $anual += "`n" + (((Get-A1) | Where-Object { "$_".Trim() -ne '' }) -join "`n") }
   catch { $m1 = ($_.Exception.Message -replace '[\r\n|]+', ' '); $anual += "`nFX|no|error: " + $m1.Substring(0, [Math]::Min(200, $m1.Length)) }
+  try { $anual += "`n" + (((Get-Hora) | Where-Object { "$_".Trim() -ne '' }) -join "`n") }
+  catch { $m1 = ($_.Exception.Message -replace '[\r\n|]+', ' '); $anual += "`nMHX|error|" + $m1.Substring(0, [Math]::Min(200, $m1.Length)) }
   # Si el sistema no devolvió nada (ni siquiera la hora), no se sube nada: así nunca se pisan los datos de la web con vacío.
   foreach ($x in @($datos.Values) + @($anual)) {
     if ("$x" -notmatch '(^|\n)OK\|') {
