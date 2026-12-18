@@ -3611,13 +3611,15 @@
      y/o link de Google Maps — y la zona sale sola; al guardar el pedido se acomoda en su zona (Renzo, 15/12/2026). */
   var CBA_CENTRO = [-31.4167, -64.1833];
   function coordsDe(url) {
-    var u = String(url || '').trim(), m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || u.match(/^(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/);
+    // Primero el punto marcado (!3d…!4d…, /place/lat,lng, ?q=lat,lng); el @lat,lng es solo el centro de la pantalla: último recurso (18/12/2026).
+    var u = decodeURIComponent(String(url || '').trim().replace(/%(?![0-9a-f]{2})/gi, '%25')).replace(/\+/g, ' '), m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/\/(?:place|search|dir)\/(?:[^/@]*\/)?(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/) || u.match(/[?&](?:q|query|ll|destination|daddr)=(?:loc:)?(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/i) || u.match(/^(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
     if (!m) return null; var la = +m[1], lo = +m[2]; return la < -20 && la > -56 && lo < -53 && lo > -74 ? [la, lo] : null;
   }
   /* Buscar la ubicación exacta por la dirección (Renzo, 15/12/2026: "si hay que pegar un link más largo buscalo vos").
      Se busca en OpenStreetMap (Nominatim; si no, Photon) con calle + barrio/localidad; solo se acepta un resultado de calle,
      edificio o barrio (no el centro de la ciudad). Queda en r.geo y sirve para la zona y para mandar la ubicación. */
-  function coordsDir(r) { return (r && (coordsDe(r.mapa) || (r.geo && r.geo.length === 2 ? r.geo : null))) || null; }
+  // Si se cargó un link de Google Maps, manda ese: la ubicación buscada por la calle no lo pisa nunca (Renzo, 18/12/2026).
+  function coordsDir(r) { if (!r) return null; var c = coordsDe(r.mapa); if (c) return c; if (/^https?:\/\//i.test(String(r.mapa || '').trim())) return null; return r.geo && r.geo.length === 2 ? r.geo : null; }
   function geoQuery(r) {
     var bm = String(r.calle || '').match(/(?:B[°º]|BARRIO)\s*:?\s*([^,.\-]+)/i), barrio = bm ? bm[1].replace(/\s+/g, ' ').trim() : '';
     var calle = String(r.calle || '').replace(/\b(DPTO|DTO|LOCAL|PISO|M|L|LOTE|MZA?|MNA)\b\s*:?\s*\S+/gi, ' ').replace(/\s+-\s+.*$/, '').replace(/\bS\/N\b|\b0\b$/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -3650,7 +3652,7 @@
   // Link para abrir o mandar: el que se cargó, o uno armado con las coordenadas o con la dirección.
   function linkMapa(r) {
     var m = String((r && r.mapa) || '').trim(), c = coordsDir(r);
-    if (/^https?:\/\//.test(m) && (coordsDe(m) || !c)) return m;
+    if (/^https?:\/\//.test(m)) return m;
     if (c) return 'https://www.google.com/maps/search/?api=1&query=' + c[0] + ',' + c[1];
     var q = [r && r.calle, r && r.loc].filter(Boolean).join(', '); return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q + (/(CORDOBA|MENDOZA|SAN JUAN|RIOJA)/.test(norm(q)) ? '' : ', Córdoba')) : '';
   }
@@ -6008,7 +6010,7 @@
     else if (a === 'dir-geo') {
       if (S.geoCorriendo) return;
       var dg = clone(S.dirs || {}); delete dg.id;
-      var cola = Object.keys(dg).filter(function (k) { var r = dg[k], q = r && geoQuery(r); return q && !coordsDe(r.mapa) && !(r.geo && r.geoQ === q) && r.geoNo !== q; });
+      var cola = Object.keys(dg).filter(function (k) { var r = dg[k], q = r && geoQuery(r); return q && !r.mapa && !(r.geo && r.geoQ === q) && r.geoNo !== q; });
       if (!cola.length) { avisar('No hay direcciones nuevas para buscar (las que tienen ubicación ya están).', 5000); return; }
       S.geoCorriendo = true; var hechos = 0, hall = 0, g0 = function (t) { var g = $('g-dir'); if (g) g.textContent = t; };
       // Lo encontrado se junta aparte y se mezcla con lo último guardado (si llega una actualización en el medio no se pierde).
@@ -6036,12 +6038,13 @@
       r2.zona = ($('dp-zona').value || '').trim() || zonaAuto(r2.calle, r2.loc, r2.mapa);
       if ($('dp-zona').dataset.mano && r2.zona) r2.zonaMano = 1;
       if (pd2.cuenta && !r2.c) r2.c = String(pd2.cuenta).trim();
+      if (r2.mapa || r2.calle !== ((dd2[k2] || {}).calle || '') || r2.loc !== ((dd2[k2] || {}).loc || '')) { delete r2.geo; delete r2.geoQ; delete r2.geoNo; }
       dd2[k2] = r2; S.dirs = dd2; S.dirMenu = null;
       var mano2 = $('dp-zona') && $('dp-zona').dataset.mano, q2 = geoQuery(r2);
       store.set('privado', 'direcciones', dd2).then(function () {
         avisar(pd2.cliente + ': dirección guardada' + (r2.zona ? ' · ' + r2.zona : '') + '.', 4000); renderPedidos();
         // Si no tiene ubicación exacta, se busca en el mapa y, si la zona no se puso a mano, se acomoda con eso.
-        if (!coordsDe(r2.mapa) && q2 && !(r2.geo && r2.geoQ === q2)) geoBuscar(q2).then(function (c) {
+        if (!r2.mapa && q2 && !(r2.geo && r2.geoQ === q2)) geoBuscar(q2).then(function (c) {
           if (!c) return; var d3 = clone(S.dirs || {}); delete d3.id; var r3 = d3[k2]; if (!r3) return;
           r3.geo = c; r3.geoQ = q2; if (!mano2 && !r3.zonaMano) { var z3 = zonaConGeo(r3); if (z3) r3.zona = z3; }
           S.dirs = d3; store.set('privado', 'direcciones', d3).then(function () { if (S.tab === 'pedidos' && !escribiendo()) renderPedidos(); });

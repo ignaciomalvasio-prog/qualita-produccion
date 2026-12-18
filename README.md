@@ -597,3 +597,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (18/12/2026) Pedidos: el clic derecho sobre el cliente abre la dirección y, con otro clic derecho, la cierra.
 - (18/12/2026) Flechas ‹ › juntas, al lado del calendario de la fecha (debajo de la franja del día), en Pedidos, Producción, Logística, Medias, Rendering y Túnel.
 - (18/12/2026) Flechas del día: en el celular vuelven a la franja del día (como antes); en la compu siguen al lado del calendario.
+- (18/12/2026) Ubicaciones: si el cliente tiene link de Google Maps, manda siempre ese (para la zona, el mapa y lo que se le manda al chofer); la ubicación buscada por la calle ya no lo pisa. Del link se toma el punto marcado, no el centro de la pantalla.
