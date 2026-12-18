@@ -594,3 +594,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › Faena y mortalidad (Sabi 18/12): la hora de arribo tomaba las horas de viaje (1:00, 2:00); Get-Hora ahora descarta columnas de viaje/horas y prefiere TRO_HORA.
 - (18/12/2026) Nuevo corte TOCINO C/CUERO con (COD 465) siempre (fresco o congelado); al leer un pedido, "tocino con cuero" o "c/cuero" va a ese corte (prueba205).
 - (18/12/2026) Pedidos: botón "📍 Dirección y ubicación" al abrir un pedido (para el celular, donde no hay clic derecho): abre la dirección con "📤 Mandar ubicación al chofer".
+- (18/12/2026) Pedidos: el clic derecho sobre el cliente abre la dirección y, con otro clic derecho, la cierra.

@@ -22,7 +22,7 @@ const z4=await dirDe('c','','','-31.66, -64.43');
  const d=await p.evaluate(()=>window.__mock.data.privado.direcciones);
 const tit=await p.evaluate(()=>[...document.querySelectorAll('.zona-tit')].map(x=>x.childNodes[0].textContent.trim()).join(' | '));
 console.log(w,z1,'·',z2,'·',z3,'·',tit);
-if(w===1366){await p.click('.ped[data-ped=a] .nom',{button:'right'});await p.waitForTimeout(200);await p.screenshot({path:dir+'/p194.png'});await p.click('[data-act=dirp-cerrar]');}
+if(w===1366){await p.click('.ped[data-ped=a] .nom',{button:'right'});await p.waitForTimeout(200);await p.screenshot({path:dir+'/p194.png'});await p.click('.ped[data-ped=a] .nom',{button:'right'});await p.waitForTimeout(200);console.log('se cierra con clic derecho:',await p.evaluate(()=>!document.querySelector('.dir-menu'))?'OK':'MAL');}
 const ancho=await p.evaluate(()=>document.documentElement.scrollWidth);
 const ok=/^Cba Este/.test(z1)&&/^Cba Noroeste/.test(z2)&&z3==='Caroya / Jesús María'&&zm==='Villa Corina'&&z4==='Alta Gracia / Paravachasca'&&/JESUS\nSarmiento 185 · Jesús María\nhttps:\/\/www.google.com\/maps\/search\/\?api=1&query=-31.66,-64.43/.test(comp)&&ancho<=w;
 console.log(w,ok?'OK':'MAL','ancho',ancho);todo=todo&&ok;await p.close();}

@@ -6289,8 +6289,9 @@
   });
   document.addEventListener('contextmenu', function (e) {
     if (S.tab !== 'pedidos' || !S.editor || S.solo) return;
-    var row = e.target.closest && e.target.closest('.ped[data-ped]'); if (!row || e.target.closest('input, textarea, select, .dir-menu')) return;
-    e.preventDefault(); S.dirMenu = row.dataset.ped; S.frioMenu = null; S.recMenu = null; S.camMenu = null; renderPedidos();
+    var row = e.target.closest && e.target.closest('.ped[data-ped]'); if (!row || e.target.closest('input, textarea, select')) return;
+    // Clic derecho abre y, si ya está abierta la dirección de ese cliente, la cierra (Renzo, 18/12/2026).
+    e.preventDefault(); if (S.dirMenu === row.dataset.ped) { S.dirMenu = null; renderPedidos(); return; } S.dirMenu = row.dataset.ped; S.frioMenu = null; S.recMenu = null; S.camMenu = null; renderPedidos();
     var ic = $('dp-calle'); if (ic) { ic.focus(); var m = document.querySelector('.dir-menu'); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'nearest' }); }
   });
   // Mientras se escribe la dirección, la zona se va eligiendo sola (si no se la cambió a mano).
