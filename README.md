@@ -591,3 +591,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › Faena y mortalidad (Sabi 18/12): columna "Hora arribo" en el listado de muertos (campo "Hora" de la Consulta de Tropa; renglones MH|tropa|HH:MI de dj-anual que arma Get-Hora en dj_sync.ps1, la columna de TROPAS se busca sola; MHX = diagnóstico); en los cargados a mano se puede escribir y se completa sola con la de la tropa. Prueba: tests/prueba922.js.
 - Centro de desposte (Sabi 18/12): el menú de arriba (Rendimiento, Faena y mortalidad, …, Equivalencias) en mayúsculas.
 - Centro de desposte › DDJJ desposte (Sabi 18/12): en el Excel, los renglones de la hoja PROD vuelven a ser más altos (32; 24 quedaba muy apretado), sigue ajustada a una página.
+- Centro de desposte › Faena y mortalidad (Sabi 18/12): la hora de arribo tomaba las horas de viaje (1:00, 2:00); Get-Hora ahora descarta columnas de viaje/horas y prefiere TRO_HORA.

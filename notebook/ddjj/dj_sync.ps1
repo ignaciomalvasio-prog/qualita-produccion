@@ -159,7 +159,9 @@ SELECT 'FR|'||t.tro_numero||'|'||FLOOR(r.rom_kilos)||'|'||COUNT(*)
 function Get-Hora {
   $d0 = "DATE '$((Get-Date).Year - 1)-01-01'"
   $c = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' AND (column_name LIKE '%HORA%' OR column_name LIKE '%LLEG%' OR column_name LIKE '%ARRIB%') ORDER BY column_id;" | Where-Object { $_ -like 'DH|*' } | ForEach-Object { $x = $_.Substring(3).Trim().Split('|'); [pscustomobject]@{ n = $x[0]; t = $x[1] } })
-  $h = @($c | Where-Object { $_.n -like '*HORA*' -and ($_.n -like '*LLEG*' -or $_.n -like '*ARRIB*' -or $_.n -like '*INGR*') }) + @($c | Where-Object { $_.n -like '*HORA*' }) + @($c)
+  # ojo: las horas de viaje ("Hs.Viaje") también tienen HORA en el nombre y no son la hora de arribo (daba 1:00 o 2:00, Sabi 18/12)
+  $ok = @($c | Where-Object { $_.n -notlike '*VIAJE*' -and $_.n -notlike '*HSV*' -and $_.n -notlike '*HORAS*' })
+  $h = @($ok | Where-Object { $_.n -eq 'TRO_HORA' }) + @($ok | Where-Object { $_.n -like '*HORA*' -and ($_.n -like '*LLEG*' -or $_.n -like '*ARRIB*' -or $_.n -like '*INGR*') }) + @($ok | Where-Object { $_.n -like '*HORA*' }) + @($ok)
   $col = $h | Select-Object -First 1
   if ($col) {
     $expr = if ($col.t -eq 'DATE' -or $col.t -like 'TIMESTAMP*') { "TO_CHAR(t." + $col.n + ",'HH24:MI')" } elseif ($col.t -eq 'NUMBER') { $x = "t." + $col.n; "CASE WHEN $x IS NULL THEN NULL WHEN $x < 24 THEN TO_CHAR(TRUNC($x),'FM00')||':'||TO_CHAR(ROUND(MOD($x,1)*100),'FM00') ELSE TO_CHAR(TRUNC($x/100),'FM00')||':'||TO_CHAR(MOD($x,100),'FM00') END" } else { "TRIM(t." + $col.n + ")" }
