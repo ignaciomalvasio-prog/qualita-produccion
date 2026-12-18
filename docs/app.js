@@ -3862,46 +3862,55 @@
     S.ventas = poner(S.ventas, v.id, x); return store.set('ventas', v.id, x);
   }
   // Texto del resumen para WhatsApp: un bloque por camión, cada cliente en su renglón.
+  /* Mensaje de carga para WhatsApp como "Hoja de ruta" (modelo de Renzo, 18/12/2026):
+     🚚 HOJA DE RUTA — LUNES 21/12/26 🗓️ / 👤 Chofer / 🕗 Horario de carga / 📍 DESTINOS con 1️⃣ 2️⃣… / despedida con emojis. */
+  var WA_NUM = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+  function waNum(i) { return i <= 10 ? WA_NUM[i] : i + '.'; }
+  function waRenglon(p, i) {
+    var r = waNum(i + 1) + ' ' + (p.cliente || 'Sin cliente');
+    if (+p.medias) r += ' 📦 (' + n(+p.medias) + '½)';
+    if ((p.cortes || []).length) r += ' 🥩 (+ cortes)';
+    if (frioPed(p) === 'CONGELADO') r += ' ❄️ (congelado)';
+    return r;
+  }
   function resumenTexto(f, ids) {
     var x = String(f).split('-'), cams = camionesDe(f).filter(function (c) { return !ids || ids.indexOf(c.id) >= 0; });
     var peds = ((logDe(f) || {}).pedidos) || [];
-    // El día y la fecha van una sola vez: en el saludo (Renzo, 18/12/2026). Si el saludo guardado no tiene la fecha, va abajo.
-    var sal = waSaludo(f), t = [sal];
-    if (sal.indexOf(x[2] + '/' + x[1]) < 0) t.push('', '*' + diaDe(f).toUpperCase() + ' ' + x[2] + '-' + x[1] + '-' + x[0].slice(2) + '*');
+    var t = []; // La hoja de ruta reemplaza a los saludos guardados (Renzo, 18/12/2026).
+    t.push('🚚 *HOJA DE RUTA — ' + diaDe(f).toUpperCase() + ' ' + x[2] + '/' + x[1] + '/' + x[0].slice(2) + '* 🗓️');
     cams.forEach(function (c) {
       var tit = (c.num && nomLimpio(c.nombre) ? 'N° ' + c.num + ' · ' : '') + nomCam(c);
-      t.push('', '*' + tit.toUpperCase() + '*' + (c.hora ? ' — ' + c.hora + ' hs' : ''));
+      t.push('', '👤 Chofer: *' + tit.toUpperCase() + '*');
+      if (c.hora && c.hora !== '00:00') t.push('🕗 Horario de carga: ' + c.hora + ' hs');
+      if (c.nota) t.push('📝 _' + c.nota + '_');
+      t.push('📍 DESTINOS:');
       var o = c.orden || [], l = peds.filter(function (p) { return p.camion === c.id; }).sort(function (a, b) { var i = o.indexOf(a.id), j = o.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
-      l.forEach(function (p, i) { t.push((i + 1) + '. ' + (p.cliente || 'Sin cliente') + (+p.medias ? ' ' + n(+p.medias) + '½' : '') + ((p.cortes || []).length ? ' + cortes' : '') + (frioPed(p) === 'CONGELADO' ? ' (congelado)' : '')); });
+      l.forEach(function (p, i) { t.push(waRenglon(p, i)); });
       if (!l.length) t.push('Sin pedidos');
-      if (c.nota) t.push('_' + c.nota + '_');
     });
     // Los que todavía no tienen camión (pedido de Renzo, para ir adelantando): solo si se eligieron ("_sin").
     if (ids && ids.indexOf('_sin') >= 0) {
       var sl = peds.filter(function (p) { return !p.camion; });
-      t.push('', '*SIN CAMIÓN TODAVÍA*');
-      sl.forEach(function (p, i) { t.push((i + 1) + '. ' + (p.cliente || 'Sin cliente') + (+p.medias ? ' ' + n(+p.medias) + '½' : '') + ((p.cortes || []).length ? ' + cortes' : '') + (frioPed(p) === 'CONGELADO' ? ' (congelado)' : '')); });
+      t.push('', '📍 *SIN CAMIÓN TODAVÍA:*');
+      sl.forEach(function (p, i) { t.push(waRenglon(p, i)); });
       if (!sl.length) t.push('Ninguno');
     }
-    t.push('', waDespedida());
+    t.push('', '💬 Cualquier duda o consulta, me avisan por acá. 📲', '🙌 ¡Muchas gracias!', waDespedida());
     return t.join('\n');
   }
-  // Saludo de entrada y de salida del mensaje a los choferes: los que se guardaron en "Saludos" o, si no, unos de base.
+  // Saludo de antes (queda de ejemplo en "Saludos"); si se guarda uno, va arriba de la hoja de ruta.
   function waSaludo(f) {
     var g = String((S.config || {}).waSaludo || '').trim(); if (g) return g;
-    // Según la hora: mañana "¡Buen día!", tarde "¡Buenas tardes!", noche "¡Buenas noches!" (Renzo, 17/12/2026).
     var hr = new Date().getHours(), dia = diaCorto(f).toLowerCase(), dd = f === hoy() ? 'de hoy, ' + dia : f === mas(hoy(), 1) ? 'de mañana, ' + dia : 'del ' + dia;
     return (hr < 13 ? '¡Buen día' : hr < 20 ? '¡Buenas tardes' : '¡Buenas noches') + '! Paso la carga ' + dd + ':';
   }
-  // De lunes a jueves "hasta mañana"; viernes (y fin de semana) "buen fin de semana".
-  // Despedida según lo que viene: día hábil normal "hasta mañana"; viernes (o antes de un fin de semana) "buen fin de semana y hasta el lunes";
-  // antes de un feriado "buen feriado y hasta el <día que sigue>" (Renzo, 17/12/2026).
+  // Despedida según lo que viene: día hábil "excelente día y nos vemos mañana"; antes de fin de semana "…fin de semana y nos vemos el lunes";
+  // antes de un feriado "…feriado y nos vemos el <día que sigue>" (Renzo, 17 y 18/12/2026).
   function waDespedida() {
-    var g = String((S.config || {}).waDespedida || '').trim(); if (g) return g;
     var h = hoy(), m = mas(h, 1), sig = m; while (!trabaja(sig)) sig = mas(sig, 1); var dSig = diaCorto(sig).toLowerCase().replace(/\s+\d.*$/, '');
-    if (trabaja(m)) return 'Cualquier duda me avisan. ¡Gracias y hasta mañana!';
+    if (trabaja(m)) return '¡Que tengan un excelente día y nos vemos mañana! 🚀☀️';
     var hayFer = false; for (var x = m; x < sig; x = mas(x, 1)) if (esFeriado(x)) hayFer = true;
-    return 'Cualquier duda me avisan. ¡Gracias, ' + (hayFer ? 'buen feriado' : 'buen fin de semana') + ' y hasta el ' + dSig + '!';
+    return '¡Que tengan un excelente ' + (hayFer ? 'feriado' : 'fin de semana') + ' y nos vemos el ' + dSig + '! 🚀☀️';
   }
   // El Resumen del día en PDF (los camiones elegidos o todos), con el mismo armado que las demás hojas.
   function resumenDatosPDF(f, ids) {
@@ -4008,8 +4017,9 @@
     return d.length === 10 ? '549' + d : d;
   }
   function compartirWhatsApp(txt, tel) {
-    // Sin emojis: al compartir desde Windows llegaban como "?" (y rompían la negrita del nombre del camión).
-    txt = String(txt || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ');
+    // Con emojis (Hoja de ruta, Renzo 18/12/2026). Antes se sacaban porque el "Compartir" de Windows los cambiaba por "?";
+    // ahora en la compu se abre WhatsApp directo con el texto (UTF-8), que los respeta.
+    txt = String(txt || '').replace(/[ \t]+\n/g, '\n');
     var movil = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
     var nro = telWA(tel);
     if (window.__mock) { window.__mock.compartido = txt; window.__mock.waTel = nro; return; }
@@ -4045,7 +4055,7 @@
         + '<p class="res-lista">' + (lista.length ? lista.map(cli).join(' – ') : '<span class="muted">Sin pedidos</span>') + '</p>'
         + (nota ? '<p class="res-nota">' + esc(nota) + '</p>' : '') + '</div>';
     };
-    var comp = cams.length ? '<div class="res-comp"><span class="small muted">Compartir por WhatsApp:</span><button class="btn sm wa" data-act="res-wa" data-f="' + esc(f) + '" data-cual="sel"' + (nSel ? '' : ' disabled') + '>' + (nSel > 1 ? 'Mandar los ' + nSel + ' juntos' : nSel ? 'Mandar el elegido' : 'Los elegidos') + '</button><button class="btn sm wa" data-act="res-wa" data-f="' + esc(f) + '" data-cual="todos">Todos</button><button class="btn sm wa res-pdf" data-act="res-pdf" data-f="' + esc(f) + '">PDF por WhatsApp' + (nSel ? ' (' + nSel + ')' : '') + '</button>' + (nSel ? '<button class="btn sm lnk" data-act="res-sel-nada" data-f="' + esc(f) + '">Destildar</button>' : '') + (ed ? '<button class="btn sm lnk" data-act="res-saludos">' + (S.resSaludos ? 'Cerrar saludos' : '✎ Saludos') + '</button><button class="btn sm lnk" data-act="res-tels">' + (S.resTels ? 'Cerrar teléfonos' : '☎ Teléfonos de choferes') + '</button>' : '') + '<span class="small muted">' + (nSel ? 'Van todos en un solo mensaje, al WhatsApp que elijas.' : 'Tildá ☐ los camiones que quieras mandar juntos al mismo WhatsApp.') + '</span></div>'
+    var comp = cams.length ? '<div class="res-comp"><span class="small muted">Compartir por WhatsApp:</span><button class="btn sm wa" data-act="res-wa" data-f="' + esc(f) + '" data-cual="sel"' + (nSel ? '' : ' disabled') + '>' + (nSel > 1 ? 'Mandar los ' + nSel + ' juntos' : nSel ? 'Mandar el elegido' : 'Los elegidos') + '</button><button class="btn sm wa" data-act="res-wa" data-f="' + esc(f) + '" data-cual="todos">Todos</button><button class="btn sm wa res-pdf" data-act="res-pdf" data-f="' + esc(f) + '">PDF por WhatsApp' + (nSel ? ' (' + nSel + ')' : '') + '</button>' + (nSel ? '<button class="btn sm lnk" data-act="res-sel-nada" data-f="' + esc(f) + '">Destildar</button>' : '') + (ed ? '<button class="btn sm lnk" data-act="res-tels">' + (S.resTels ? 'Cerrar teléfonos' : '☎ Teléfonos de choferes') + '</button>' : '') + '<span class="small muted">' + (nSel ? 'Van todos en un solo mensaje, al WhatsApp que elijas.' : 'Tildá ☐ los camiones que quieras mandar juntos al mismo WhatsApp.') + '</span></div>'
       + (ed && S.resSaludos ? '<div class="res-saludos"><label class="campo"><span>Saludo de entrada</span><textarea id="wa-saludo" rows="2" placeholder="' + esc(waSaludo(f)) + '">' + esc((S.config || {}).waSaludo || '') + '</textarea></label><label class="campo"><span>Saludo de salida</span><textarea id="wa-despedida" rows="2" placeholder="' + esc(waDespedida()) + '">' + esc((S.config || {}).waDespedida || '') + '</textarea></label><p class="small muted">Si los dejás vacíos se usan los de base (el de entrada cambia solo según la hora: buen día o buenas tardes; el de salida, hasta mañana o buen fin de semana si es viernes). Se guardan solos.</p></div>' : '') : '';
     if (ed && S.resTels && cams.length) {
       var ks = []; cams.forEach(function (c) { var k = choferKey(nomCam(c)); if (k && ks.indexOf(k) < 0) ks.push(k); });
