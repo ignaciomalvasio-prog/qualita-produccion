@@ -3874,13 +3874,15 @@
   /* Mensaje de carga para WhatsApp como "Hoja de ruta" (modelo de Renzo, 18/12/2026):
      🚚 HOJA DE RUTA — LUNES 21/12/26 🗓️ / 👤 Chofer / 🕗 Horario de carga / 📍 DESTINOS con 1️⃣ 2️⃣… / despedida con emojis. */
   var WA_NUM = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+  var WA_RAYA = '➖➖➖➖➖➖➖➖➖➖';
   function waNum(i) { return i <= 10 ? WA_NUM[i] : i + '.'; }
   function waRenglon(p, i) {
-    var r = waNum(i + 1) + ' ' + (p.cliente || 'Sin cliente');
-    if (+p.medias) r += ' 📦 (' + n(+p.medias) + '½)';
-    if ((p.cortes || []).length) r += ' 🥩 (+ cortes)';
-    if (frioPed(p) === 'CONGELADO') r += ' ❄️ (congelado)';
-    return r;
+    // Formato "ticket" (Renzo, 18/12/2026): 1️⃣ *CLIENTE* ➜ 📦 _14½_ · 🥩 _+ cortes_
+    var q = [];
+    if (+p.medias) q.push('📦 _' + n(+p.medias) + '½_');
+    if ((p.cortes || []).length) q.push('🥩 _+ cortes_');
+    if (frioPed(p) === 'CONGELADO') q.push('❄️ _congelado_');
+    return waNum(i + 1) + ' *' + String(p.cliente || 'Sin cliente').trim() + '*' + (q.length ? ' ➜ ' + q.join(' · ') : '');
   }
   function resumenTexto(f, ids) {
     var x = String(f).split('-'), cams = camionesDe(f).filter(function (c) { return !ids || ids.indexOf(c.id) >= 0; });
@@ -3889,10 +3891,10 @@
     t.push('🚚 *HOJA DE RUTA — ' + diaDe(f).toUpperCase() + ' ' + x[2] + '/' + x[1] + '/' + x[0].slice(2) + '* 🗓️');
     cams.forEach(function (c) {
       var tit = (c.num && nomLimpio(c.nombre) ? 'N° ' + c.num + ' · ' : '') + nomCam(c);
-      t.push('', '👤 Chofer: *' + tit.toUpperCase() + '*');
-      if (c.hora && c.hora !== '00:00') t.push('🕗 Horario de carga: ' + c.hora + ' hs');
+      t.push(WA_RAYA, '👤 *Chofer:* ' + tit.toUpperCase());
+      if (c.hora && c.hora !== '00:00') t.push('🕗 *Horario de carga:* ' + c.hora + ' hs');
       if (c.nota) t.push('📝 _' + c.nota + '_');
-      t.push('📍 DESTINOS:');
+      t.push('📍 *DESTINOS:*');
       var o = c.orden || [], l = peds.filter(function (p) { return p.camion === c.id; }).sort(function (a, b) { var i = o.indexOf(a.id), j = o.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
       l.forEach(function (p, i) { t.push(waRenglon(p, i)); });
       if (!l.length) t.push('Sin pedidos');
@@ -3900,11 +3902,11 @@
     // Los que todavía no tienen camión (pedido de Renzo, para ir adelantando): solo si se eligieron ("_sin").
     if (ids && ids.indexOf('_sin') >= 0) {
       var sl = peds.filter(function (p) { return !p.camion; });
-      t.push('', '📍 *SIN CAMIÓN TODAVÍA:*');
+      t.push(WA_RAYA, '📍 *SIN CAMIÓN TODAVÍA:*');
       sl.forEach(function (p, i) { t.push(waRenglon(p, i)); });
       if (!sl.length) t.push('Ninguno');
     }
-    t.push('', '💬 Cualquier duda o consulta, me avisan por acá. 📲', '🙌 ¡Muchas gracias!', waDespedida());
+    t.push(WA_RAYA, '💬 Cualquier duda o consulta, me avisan por acá. 📲', '🙌 *¡Muchas gracias!*', waDespedida());
     return t.join('\n');
   }
   // Saludo de antes (queda de ejemplo en "Saludos"); si se guarda uno, va arriba de la hoja de ruta.
