@@ -167,6 +167,12 @@ input.n{width:76px;text-align:right;font-variant-numeric:tabular-nums}
 .op .op-c.colg{background:var(--warn-soft);border-left:4px solid var(--warn);padding:8px 10px;border-radius:0 4px 4px 0}
 .op-doc{font:inherit;font-weight:700;text-transform:uppercase;line-height:1.5;width:100%;min-height:320px;resize:none;overflow:hidden;border:1px dashed var(--line);border-radius:4px;padding:12px;background:var(--surface);color:var(--ink)}
 .op-doc:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+/* Renglones del pedido en amarillo también al editar (Renzo, 18/12/2026). */
+.op-doc-wrap{position:relative}
+.op-doc-wrap textarea.op-doc{position:relative;background:transparent;z-index:1}
+.op-doc-fondo{position:absolute;inset:0;height:auto;min-height:0;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;color:transparent;background:var(--surface);pointer-events:none;overflow:hidden;box-sizing:border-box}
+.op-doc-fondo .op-amar{background:#fff1a8;box-shadow:0 0 0 2px #fff1a8}
+@media print{.op-doc-fondo .op-amar{background:none;box-shadow:none}}
 .colgados{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.colgados .chip{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;text-transform:uppercase}
 .ed-corte{border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .ed-corte.colg{border-color:var(--warn);background:var(--warn-soft)}

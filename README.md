@@ -601,3 +601,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (18/12/2026) Flechas ‹ › juntas, centradas debajo de la fecha grande y del mismo color que la franja (celeste; verde hoy, rojo días pasados), en todas las pestañas, en compu y celular.
 - (18/12/2026) Mensaje de carga por WhatsApp: el día y la fecha van una sola vez (en el saludo); si el saludo guardado no tiene la fecha, sigue el renglón con la fecha.
 - (18/12/2026) Mensaje de carga por WhatsApp como «Hoja de ruta» con emojis (modelo de Renzo): 🚚 HOJA DE RUTA — día y fecha, 👤 Chofer, 🕗 Horario de carga, 📍 DESTINOS 1️⃣ 2️⃣… (📦 medias, 🥩 cortes, ❄️ congelado) y despedida según el día (mañana / fin de semana / feriado). Se sacó «✎ Saludos».
+- (18/12/2026) Orden de producción: al editarla, los renglones que vienen de un pedido también se ven en amarillo (y siguen marcados mientras se escribe). Prueba: tests/prueba206.js.

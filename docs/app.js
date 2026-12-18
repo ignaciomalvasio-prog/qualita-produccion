@@ -1415,8 +1415,17 @@
   }
   // Agranda el cuadro de texto a su contenido. Al medir se achica un instante y la página saltaba al final:
   // se guarda dónde estaba la pantalla (y el cuadro mantiene su alto mientras mide) y se vuelve ahí.
+  /* Al editar la orden, lo que vino de un pedido también se ve en amarillo (Renzo, 18/12/2026): una capa de atrás del cuadro
+     con el mismo texto, donde se pintan los renglones que coinciden con los del pedido. */
+  function pintarFondoOP(e) {
+    var fo = $('p-doc-fondo'); if (!fo || !S.ep || !S.ep.doc) return;
+    var k = function (t) { return norm(String(t || '').toUpperCase()).replace(/\s+/g, ' ').trim(); }, set = {};
+    (S.ep.doc.cortes || []).forEach(function (c) { (c.lineas || []).forEach(function (l, i) { if (l.p && l.op) { set[k(l.t)] = 1; if (!i) set[k(String(c.corte || '') + ': ' + l.t)] = 1; } }); });
+    fo.innerHTML = String(e.value).split('\n').map(function (ln) { var x = k(ln); return '<span' + (x && set[x] ? ' class="op-amar"' : '') + '>' + (esc(ln) || ' ') + '</span>'; }).join('\n') + '\n';
+  }
   function crecer(e) {
     if (!e) return;
+    if (e.id === 'p-doc') pintarFondoOP(e);
     var y = window.scrollY, x = window.scrollX;
     e.style.height = 'auto';
     var nuevo = e.scrollHeight + 4; e.style.height = nuevo + 'px';
@@ -1433,7 +1442,7 @@
     if (o.linea === 'op') h += '<div class="panel"><div class="acciones"><button class="btn" data-act="op-base">Guardar como orden base</button><span class="small muted">La orden base es la que se usa para armar un día nuevo: los destinos de siempre de cada corte.</span></div></div>';
     h += '<div class="panel"><p class="small muted">Cada corte empieza con su nombre y dos puntos (JAMON: …); los renglones de abajo son de ese corte. Se guarda solo.</p>'
       + '<article class="op"><p class="op-f">' + esc(diaDe(o.fecha)) + ' ' + esc(fechaCorta(o.fecha)) + (o.linea === 'ciclo3' ? ' · Embutidos' : '') + '</p>'
-      + '<textarea id="p-doc" class="op-doc" spellcheck="false" autocapitalize="characters" aria-label="Planilla de producción">' + esc(docDeOrden(o)) + '</textarea></article></div>';
+      + '<div class="op-doc-wrap"><div class="op-doc op-doc-fondo" id="p-doc-fondo" aria-hidden="true"></div><textarea id="p-doc" class="op-doc" spellcheck="false" autocapitalize="characters" aria-label="Planilla de producción">' + esc(docDeOrden(o)) + '</textarea></div></article></div>';
     return h;
   }
   function stockParaFecha(f) {
