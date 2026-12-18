@@ -158,7 +158,7 @@ function libroDJ(dias) {
       .set('F32', 'Total de Kilogramos Producidos Consumo', ep({ b: 1, wrap: 1 })).set('G32', 'Observaciones/Destino', ep({ b: 1, wrap: 1 })).estilo('H32', ep()).merge('G32:H32');
     const filas = P.filas, ini = 33, fin = ini + Math.max(filas.length, 1) - 1;
     filas.forEach((x, i) => {
-      const r = ini + i; hp.op.altos[r] = 24;   // más bajas para que entre en una hoja (Sabi 17/12; antes 36)
+      const r = ini + i; hp.op.altos[r] = 32;   // para que entre en una hoja (Sabi 17/12: antes 36; 24 quedaba muy apretado, 18/12)
       hp.set('B' + r, x.n, ep({ h: 'left', bd: { l: M, r: T, t: T, b: T } })).estilo('C' + r, ep()).merge('B' + r + ':C' + r);
       hp.set('D' + r, x.cant ? Number(x.cant) : null, ep());
       hp.set('E' + r, x.exp ? Number(x.exp) : null, ep({ fmt: '0.00' }));
@@ -166,7 +166,7 @@ function libroDJ(dias) {
       hp.set('G' + r, x.dest || '', ep({ b: 1 })).estilo('H' + r, ep()).merge('G' + r + ':H' + r);
     });
     const rT = fin + 1, rO = fin + 2, et = (h, extra) => Object.assign({ sz: 14, b: 1, h, v: 'center', bd: { l: T, r: T, t: T, b: T } }, extra || {});
-    hp.op.altos[rT] = 26;
+    hp.op.altos[rT] = 32;
     hp.set('B' + rT, 'Totales', et('left', { bd: { l: M, r: T, t: T, b: T } })).estilo('C' + rT, et('left')).merge('B' + rT + ':C' + rT);
     hp.set('D' + rT, { f: 'SUM(D' + ini + ':D' + fin + ')', v: P.tot.cant }, et('center'));
     hp.set('E' + rT, { f: 'SUM(E' + ini + ':E' + fin + ')', v: P.tot.exp }, et('center', { fmt: '0.00' }));
