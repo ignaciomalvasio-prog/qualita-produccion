@@ -599,3 +599,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (18/12/2026) Flechas del día: en el celular vuelven a la franja del día (como antes); en la compu siguen al lado del calendario.
 - (18/12/2026) Ubicaciones: si el cliente tiene link de Google Maps, manda siempre ese (para la zona, el mapa y lo que se le manda al chofer); la ubicación buscada por la calle ya no lo pisa. Del link se toma el punto marcado, no el centro de la pantalla.
 - (18/12/2026) Flechas ‹ › juntas, centradas debajo de la fecha grande y del mismo color que la franja (celeste; verde hoy, rojo días pasados), en todas las pestañas, en compu y celular.
+- (18/12/2026) Mensaje de carga por WhatsApp: el día y la fecha van una sola vez (en el saludo); si el saludo guardado no tiene la fecha, sigue el renglón con la fecha.

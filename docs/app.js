@@ -3865,7 +3865,9 @@
   function resumenTexto(f, ids) {
     var x = String(f).split('-'), cams = camionesDe(f).filter(function (c) { return !ids || ids.indexOf(c.id) >= 0; });
     var peds = ((logDe(f) || {}).pedidos) || [];
-    var t = [waSaludo(f), '', '*' + diaDe(f).toUpperCase() + ' ' + x[2] + '-' + x[1] + '-' + x[0].slice(2) + '*'];
+    // El día y la fecha van una sola vez: en el saludo (Renzo, 18/12/2026). Si el saludo guardado no tiene la fecha, va abajo.
+    var sal = waSaludo(f), t = [sal];
+    if (sal.indexOf(x[2] + '/' + x[1]) < 0) t.push('', '*' + diaDe(f).toUpperCase() + ' ' + x[2] + '-' + x[1] + '-' + x[0].slice(2) + '*');
     cams.forEach(function (c) {
       var tit = (c.num && nomLimpio(c.nombre) ? 'N° ' + c.num + ' · ' : '') + nomCam(c);
       t.push('', '*' + tit.toUpperCase() + '*' + (c.hora ? ' — ' + c.hora + ' hs' : ''));
