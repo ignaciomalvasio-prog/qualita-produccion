@@ -196,7 +196,7 @@
     if (cargando(el, S.faena)) return;
     if (!S.fm) S.fm = fmInicial();
     var f = S.fm, x = diaFaena(f), cl = x ? conMedias(x.d) : [];
-    var h = diaBandHTML(f, 'fm', false) + '<div class="nav nav-bajo">'
+    var h = diaBandHTML(f, 'fm', false) + '<div class="nav nav-bajo">' + flechasHTML('fm')
       + '<input type="date" id="m-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
       + (cl.length ? '<button class="btn" data-act="imprimir">Imprimir</button><button class="btn wa" data-act="m-pdf" data-f="' + esc(f) + '">PDF<span class="m-largo"> por WhatsApp</span></button>' : '')
       + (S.editor && !S.solo && cl.length ? '<button class="btn' + (S.mdEdit ? ' pri' : '') + '" data-act="md-editar">' + (S.mdEdit ? 'Listo' : 'Editar') + '</button>' : '')
@@ -1318,7 +1318,7 @@
     var ultAgr = !nAgr && hayImp ? [f, 'c3-' + f].reduce(function (t, id) { var a = yaImpreso(id) && agregadoDe(id); return a && a.ult ? Math.max(t, a.ts || 1) : t; }, 0) : 0;
     hayImp = nAgr > 0 || ultAgr > 0;   // la solapa Agregado aparece solo si hay algo nuevo (o un último agregado para volver a mandar)
     if (pv === 'agr' && !hayImp) pv = 'frescos';
-    var h = diaBandHTML(f, 'fecha', true) + '<div class="nav nav-bajo">'
+    var h = diaBandHTML(f, 'fecha', true) + '<div class="nav nav-bajo">' + flechasHTML('fecha')
       + '<input type="date" id="p-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">';
     if (pv === 'op' ? op : (o || o3)) h += '<button class="btn" data-act="imprimir">Imprimir</button>';
     if (edit) h += '<button class="btn pri" data-act="p-editar">Listo</button>';
@@ -4296,10 +4296,9 @@
     var f = S.pd, lista = (S.pedidos || []).filter(function (p) { return p.entrega === f && pasaFiltro(p.vendedor); }), tild = S.selDia === f ? lista.filter(function (p) { return S.sel[p.id]; }) : [];
     // Franja del día (opción 2, Renzo 17/12/2026): ‹ título grande + "mañana · N pedidos · M camiones" ›; la fecha y lo demás a la derecha.
     var nCamD = camionesDe(f).length, subD = [f === hy ? 'hoy' : f === mas(hy, 1) ? 'mañana' : f < hy ? 'ya pasó' : '', lista.length + (lista.length === 1 ? ' pedido' : ' pedidos'), nCamD ? nCamD + (nCamD === 1 ? ' camión' : ' camiones') : '', esFeriado(f) ? 'feriado' : ''].filter(Boolean).join(' · ');
-    h += '<section class="dia-ped" id="dia-' + f + '"><div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '"><button class="btn step" data-act="pd" data-d="-1" aria-label="Día anterior">‹</button>'
-      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div><div class="db-sub">' + esc(subD) + '</div></div>'
-      + '<button class="btn step" data-act="pd" data-d="1" aria-label="Día siguiente">›</button></div>'
-      + '<div class="nav nav-ped"><input type="date" id="pd-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
+    h += '<section class="dia-ped" id="dia-' + f + '"><div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '">'
+      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div><div class="db-sub">' + esc(subD) + '</div></div></div>'
+      + '<div class="nav nav-ped">' + flechasHTML('pd') + '<input type="date" id="pd-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
       + (f !== habilSiguiente(hy) ? '<button class="btn" data-act="pd-ir" data-f="' + habilSiguiente(hy) + '">Volver a mañana</button>' : '')
       + (lista.length ? botonBorrar('ped-borrar-todos', f, 'Eliminar todos los pedidos') : '') + '</div>'
       + '<div class="pd-busca"><input type="search" id="pd-buscar" value="' + esc(S.pdBuscar || '') + '" placeholder="Buscar cliente" aria-label="Buscar un cliente en los pedidos (en todos los días)" autocomplete="off">'
@@ -4610,7 +4609,7 @@
     if (!S.fl) S.fl = fmInicial();
     var f = S.fl, lg = logDe(f), peds = (lg && lg.pedidos) || [], cams = camionesDe(f);
     // Quien mira por el link ve todo, también los que todavía no tienen camión (pedido de Renzo, para ir adelantando); solo lee.
-    var h = diaBandHTML(f, 'fl', true) + '<div class="nav nav-bajo">'
+    var h = diaBandHTML(f, 'fl', true) + '<div class="nav nav-bajo">' + flechasHTML('fl')
       + '<input type="date" id="l-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
       + (peds.length ? '<button class="btn" data-act="resumen" aria-pressed="' + !!S.resumen + '">' + (S.resumen ? 'Ver por camión' : 'Resumen del día') + '</button><span class="imp-grupo"><button class="btn" data-act="imprimir">' + (S.resumen ? 'Imprimir resumen' : 'Imprimir') + '</button>' + ((!S.resumen && cams.length > 1) || impEstado() ? menuHTML('log-imp', '▾', (!S.resumen && cams.length > 1 ? '<button class="btn sm" data-act="imprimir-camiones">Cada camión en su hoja</button>' : '') + (impEstado() ? '<button class="btn sm" data-act="imprimir-remoto">🖨 En la compu' + (S.impresora && S.impresora.nombre ? ' (' + esc(S.impresora.nombre) + ')' : '') + (impEstado() === 'off' ? ' · apagada' : '') + '</button>' : ''), 'Más formas de imprimir') : '') + '</span>' + (S.resumen ? '' : '<button class="btn wa" data-act="log-pdf" data-f="' + esc(f) + '" title="Todo el día, camión por camión, en PDF para mandar por WhatsApp">WhatsApp</button>') : '')
       + (S.editor && cams.filter(function (c) { return c.hora; }).length > 1 ? '<button class="btn" data-act="cam-por-hora" title="Ordenar los camiones por horario">Ordenar x hora</button>' : '')
@@ -5012,7 +5011,7 @@
     var el = $('view-tunel');
     if (!S.camaraOk) { el.innerHTML = '<div class="panel"><p class="state">Esta sección es privada.</p></div>'; return; }
     var f = tuFecha(), d = tuDoc(f), ed = S.tuEd && S.tuEd.f === f;
-    var h = diaBandHTML(f, 'tu-fecha', false) + '<div class="nav nav-bajo">'
+    var h = diaBandHTML(f, 'tu-fecha', false) + '<div class="nav nav-bajo">' + flechasHTML('tu-fecha')
       + '<input type="date" id="tu-fecha-in" value="' + esc(f) + '" aria-label="Ir a una fecha"></div>';   // Imprimir va con los otros botones de la hoja (pedido de Renzo)
     h += tuPegarHTML();
     if (ed) h += tuEditHTML();
@@ -5341,10 +5340,11 @@
     var hy = hoy(), rel = f === hy ? 'hoy' : f === mas(hy, 1) ? 'mañana' : f === mas(hy, -1) ? 'ayer' : f < hy ? 'ya pasó' : '', sub = [rel];
     if (conCarga) { var np = (S.pedidos || []).filter(function (p) { return p.entrega === f; }).length || ((logDe(f) || {}).pedidos || []).length, nc = camionesDe(f).length; if (np) sub.push(np + (np === 1 ? ' pedido' : ' pedidos')); if (nc) sub.push(nc + (nc === 1 ? ' camión' : ' camiones')); }
     if (esFeriado(f)) sub.push('feriado');
-    return '<div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '"><button class="btn step" data-act="' + act + '" data-d="-1" aria-label="Día anterior">‹</button>'
-      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div>' + (sub.filter(Boolean).length ? '<div class="db-sub">' + esc(sub.filter(Boolean).join(' · ')) + '</div>' : '') + '</div>'
-      + '<button class="btn step" data-act="' + act + '" data-d="1" aria-label="Día siguiente">›</button></div>';
+    return '<div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '">'
+      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div>' + (sub.filter(Boolean).length ? '<div class="db-sub">' + esc(sub.filter(Boolean).join(' · ')) + '</div>' : '') + '</div></div>';
   }
+  // Las flechas van juntas, al lado del calendario de la fecha (Renzo, 18/12/2026).
+  function flechasHTML(act) { return '<span class="flechas"><button class="btn step" data-act="' + act + '" data-d="-1" aria-label="Día anterior">‹</button><button class="btn step" data-act="' + act + '" data-d="1" aria-label="Día siguiente">›</button></span>'; }
   function fechaTit(f) { var h = hoy(), c = f < h ? 'pasado' : f === h ? 'hoy' : '', fe = esFeriado(f) ? ' <span class="tag-feriado" title="Feriado: no hay actividad">FERIADO</span>' : ''; return (c ? '<span class="tit-dia ' + c + '" title="' + (c === 'hoy' ? 'Es hoy' : 'Este día ya pasó') + '">' + esc(tituloDe(f)) + '</span>' : esc(tituloDe(f))) + fe; }
   function plural(k, uno, muchos) { return k === 1 ? uno : muchos; }
   /* ---------- inicio ----------
@@ -6797,7 +6797,7 @@
     if (cargando(el, S.faena)) return;
     if (!S.fr) S.fr = rendFechaInicial();
     var f = S.fr, r = rendDia(f), ed = S.editor && !S.solo, kg = function (v) { return v == null ? '—' : n(v) + ' kg'; };
-    var h = diaBandHTML(f, 'fr', false) + '<div class="nav nav-bajo">'
+    var h = diaBandHTML(f, 'fr', false) + '<div class="nav nav-bajo">' + flechasHTML('fr')
       + '<input type="date" id="r-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
       + (f !== rendFechaInicial() ? '<button class="btn" data-act="fr-hoy">Hoy</button>' : '')
       + '<button class="btn" data-act="imprimir">Imprimir</button>'

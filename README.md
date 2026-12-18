@@ -595,3 +595,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (18/12/2026) Nuevo corte TOCINO C/CUERO con (COD 465) siempre (fresco o congelado); al leer un pedido, "tocino con cuero" o "c/cuero" va a ese corte (prueba205).
 - (18/12/2026) Pedidos: botón "📍 Dirección y ubicación" al abrir un pedido (para el celular, donde no hay clic derecho): abre la dirección con "📤 Mandar ubicación al chofer".
 - (18/12/2026) Pedidos: el clic derecho sobre el cliente abre la dirección y, con otro clic derecho, la cierra.
+- (18/12/2026) Flechas ‹ › juntas, al lado del calendario de la fecha (debajo de la franja del día), en Pedidos, Producción, Logística, Medias, Rendering y Túnel.

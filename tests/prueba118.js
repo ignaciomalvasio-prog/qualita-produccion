@@ -1,4 +1,4 @@
-// Celular (400 px): la franja ‹ DÍA › (17/12/2026) en un renglón en cada pestaña; la fecha se elige con el calendario de abajo.
+// Celular (400 px): franja del día arriba y las flechas ‹ › juntas al lado del calendario (18/12/2026), en cada pestaña.
 const {chromium}=require('playwright');const SP=process.argv[2];
 const L='2026-10-26';const dia=(cl)=>({propios:600,usuarios:0,clientes:cl});
 const sem={id:L,desde:L,dias:[dia([]),dia([{cliente:'JMC',cant:30}]),dia([{cliente:'MONTE',cant:3}]),dia([]),dia([])]};
@@ -13,8 +13,8 @@ const data={faena:{[L]:sem},produccion:{},privado:{},config:{general:{}},pedidos
   await p.click('[data-tab="'+t+'"]:visible');await p.waitForTimeout(300);
   if(t==='medias'){const m=p.locator('[data-act="m-dia"]');if(await m.count())await m.click();await p.waitForTimeout(200);}
   const v='#view-'+t;
-  const r=await p.evaluate(v=>{const n=document.querySelector(v+' .dia-band');if(!n)return 'sin franja';const st=n.querySelectorAll('.step'),tt=n.querySelector('.db-dia').getBoundingClientRect(),a=st[0].getBoundingClientRect(),z=st[1].getBoundingClientRect();
-   return 'misma fila: '+(a.right<=tt.left+1&&z.left>=tt.right-1);},v);
+  const r=await p.evaluate(v=>{const n=document.querySelector(v+' .dia-band'),fl=document.querySelector(v+' .flechas');if(!n||!fl)return 'falta';const st=fl.querySelectorAll('.step'),a=st[0].getBoundingClientRect(),z=st[1].getBoundingClientRect(),i=fl.nextElementSibling;
+   return 'juntas: '+(Math.abs(a.top-z.top)<3&&z.left-a.right<12)+' · al lado del calendario: '+(!!i&&i.type==='date'&&Math.abs(i.getBoundingClientRect().top-a.top)<20);},v);
   console.log(t+':',r,'· desborde:',await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
  }
  // tocar el día y elegir otra fecha
