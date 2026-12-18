@@ -147,3 +147,7 @@ body.vista-m .hoja::before{display:none}
 @media print{.h3-rd .h3-tab tr.th td,.h3-rd .h3-tab tr.tt td:first-child{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* Anexo I SENASA impreso (Sabi 09/12) */
 .h3-rd .h3-anexo{margin-top:16pt!important}.h3-rd .h3-anexo tr.fi td{height:22pt}
+/* menú de arriba en mayúsculas (Sabi 18/12) */
+#nav a{text-transform:uppercase;letter-spacing:.3px;font-size:13.5px}
+@media (max-width:1400px){#nav a{font-size:12.5px;letter-spacing:.1px}}
+@media (max-width:1150px){#nav a{font-size:11.5px;letter-spacing:0;padding:0 6px}}
