@@ -1,4 +1,4 @@
-// Celular (400 px): las flechas ‹ › dentro de la franja del día, como antes; en la compu van al lado del calendario (18/12/2026).
+// Las flechas ‹ › juntas, centradas debajo de la franja del día y del mismo color (18/12/2026).
 const {chromium}=require('playwright');const SP=process.argv[2];
 const L='2026-10-26';const dia=(cl)=>({propios:600,usuarios:0,clientes:cl});
 const sem={id:L,desde:L,dias:[dia([]),dia([{cliente:'JMC',cant:30}]),dia([{cliente:'MONTE',cant:3}]),dia([]),dia([])]};
@@ -13,8 +13,8 @@ const data={faena:{[L]:sem},produccion:{},privado:{},config:{general:{}},pedidos
   await p.click('[data-tab="'+t+'"]:visible');await p.waitForTimeout(300);
   if(t==='medias'){const m=p.locator('[data-act="m-dia"]');if(await m.count())await m.click();await p.waitForTimeout(200);}
   const v='#view-'+t;
-  const r=await p.evaluate(v=>{const n=document.querySelector(v+' .dia-band');if(!n)return 'falta';const st=[...n.querySelectorAll('.fl-cel')],t=n.querySelector('.db-tit').getBoundingClientRect();if(st.length<2||!st[0].offsetParent)return 'sin flechas en la franja';const a=st[0].getBoundingClientRect(),z=st[1].getBoundingClientRect(),fl=document.querySelector(v+' .flechas');
-   return 'flechas en la franja: '+(a.right<=t.left+2&&z.left>=t.right-2&&Math.abs(a.top-z.top)<3)+' · ocultas abajo: '+(!fl||!fl.offsetParent);},v);
+  const r=await p.evaluate(v=>{const n=document.querySelector(v+' .dia-band'),fl=document.querySelector(v+' .flechas');if(!n||!fl)return 'falta';const st=fl.querySelectorAll('.step'),a=st[0].getBoundingClientRect(),z=st[1].getBoundingClientRect(),b=n.getBoundingClientRect(),mid=(a.left+z.right)/2;
+   return 'juntas abajo de la fecha: '+(Math.abs(a.top-z.top)<3&&a.top>=b.bottom-2&&a.top-b.bottom<20&&Math.abs(mid-(b.left+b.right)/2)<6)+' · celeste: '+(getComputedStyle(st[0]).backgroundColor===getComputedStyle(n).backgroundColor);},v);
   console.log(t+':',r,'· desborde:',await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
  }
  // tocar el día y elegir otra fecha
