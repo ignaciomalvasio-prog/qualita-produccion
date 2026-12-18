@@ -3764,6 +3764,8 @@
     else if (S.editor && !S.solo) h += '<button class="btn lnk sm log-nota-mas" data-act="nota-abrir" data-id="' + id + '">+ Nota</button>';
     else if (p.nota) h += '<p class="log-nota">' + esc(p.nota) + '</p>';
     h += '<div class="acciones">' + (cs.length ? diaProdSelHTML(p) : '') + (cs.length - enP > 1 ? '<button class="btn sm" data-act="c-todos" data-id="' + id + '">Sumar todos a empaque</button>' : '')
+      // En el celular no hay clic derecho: botón para la dirección y mandar la ubicación (Renzo, 18/12/2026).
+      + '<button class="btn sm" data-act="dir-abrir" data-id="' + id + '">📍 Dirección y ubicación</button>'
       + '<button class="btn sm" data-act="ped-editar" data-id="' + id + '">Editar</button><button class="btn sm" data-act="ped-dup" data-id="' + id + '" title="Hace otro pedido igual, para cambiarlo antes de guardar">Duplicar</button><button class="btn sm" data-act="ped-txt" data-id="' + id + '" title="Copia el pedido como texto para pegarlo en WhatsApp o en Pegar texto">Copiar texto</button>' + opcionesDia(p)
       + '<button class="btn sm rojo" data-act="ped-borrar" data-id="' + id + '" data-i="' + id + '">' + (S._c2 === 'ped-borrar' + p.id ? 'Tocá de nuevo para confirmar' : 'Quitar') + '</button></div>';
     return h + '</div></div>';
