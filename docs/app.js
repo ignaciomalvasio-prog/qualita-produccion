@@ -2494,6 +2494,20 @@
     if (pe.nota) l.push('Nota: ' + pe.nota);
     return l.join('\n');
   }
+  // Pedido por WhatsApp, con el mismo estilo de la hoja de ruta y sin precios (Renzo, 20/12/2026).
+  function pedidoWA(pe) {
+    var t = ['📋 *PEDIDO — ' + String(pe.cliente || 'Sin cliente').toUpperCase().trim() + '*' + (cuentaPedido(pe) ? ' (N° ' + cuentaPedido(pe) + ')' : '')];
+    if (pe.entrega) t.push('🗓️ Entrega: ' + diaCorto(pe.entrega).toLowerCase());
+    var cam = pe.camion && camionesDe(pe.entrega).filter(function (c) { return c.id === pe.camion; })[0];
+    if (cam) t.push('🚚 Camión: ' + nomCam(cam));
+    if (pe.frio) t.push((/CONG/i.test(pe.frio) ? '❄️ ' : '🌡️ ') + String(pe.frio).toUpperCase());
+    if (+pe.medias) t.push('', '📦 *MEDIAS:* ' + textoMedias(pe));
+    var cs = [];
+    cortesDe(pe).forEach(function (c) { var x = String(sinCliente(c.texto, pe.cliente) || '').toUpperCase().trim(); if (!x) return; cs.push('▪️ ' + (norm(x).indexOf(norm(c.corte)) >= 0 ? x : '*' + c.corte + ':* ' + x)); });
+    if (cs.length) t = t.concat(['', '🥩 *CORTES:*'], cs);
+    if (pe.nota) t.push('', '📝 _' + pe.nota + '_');
+    return t.join('\n');
+  }
   function copiarPedido(id) {
     var pe = pedidoDe(id); if (!pe) return;
     var t = pedidoTexto(pe), ok = function () { if (window.__mock) window.__mock.copiado = t; avisar('Pedido copiado. Pegalo en WhatsApp o en "Pegar texto".', 5000); };
@@ -3777,7 +3791,7 @@
     h += '<div class="acciones">' + (cs.length ? diaProdSelHTML(p) : '') + (cs.length - enP > 1 ? '<button class="btn sm" data-act="c-todos" data-id="' + id + '">Sumar todos a empaque</button>' : '')
       // En el celular no hay clic derecho: botón para la dirección y mandar la ubicación (Renzo, 18/12/2026).
       + '<button class="btn sm" data-act="dir-abrir" data-id="' + id + '">📍 Dirección y ubicación</button>'
-      + '<button class="btn sm" data-act="ped-editar" data-id="' + id + '">Editar</button><button class="btn sm" data-act="ped-dup" data-id="' + id + '" title="Hace otro pedido igual, para cambiarlo antes de guardar">Duplicar</button><button class="btn sm" data-act="ped-txt" data-id="' + id + '" title="Copia el pedido como texto para pegarlo en WhatsApp o en Pegar texto">Copiar texto</button>' + opcionesDia(p)
+      + '<button class="btn sm" data-act="ped-editar" data-id="' + id + '">Editar</button><button class="btn sm" data-act="ped-dup" data-id="' + id + '" title="Hace otro pedido igual, para cambiarlo antes de guardar">Duplicar</button><button class="btn sm" data-act="ped-txt" data-id="' + id + '" title="Copia el pedido como texto para pegarlo en WhatsApp o en Pegar texto">Copiar texto</button><button class="btn sm wa" data-act="ped-wa" data-id="' + id + '" title="Manda el pedido por WhatsApp (sin precios), para que lo saquen o para mostrárselo al vendedor">📤 WhatsApp</button>' + opcionesDia(p)
       + '<button class="btn sm rojo" data-act="ped-borrar" data-id="' + id + '" data-i="' + id + '">' + (S._c2 === 'ped-borrar' + p.id ? 'Tocá de nuevo para confirmar' : 'Quitar') + '</button></div>';
     return h + '</div></div>';
   }
@@ -5985,6 +5999,7 @@
     else if (a === 'pegar-cancelar') { S.copiados = []; renderPedidos(); }
     else if (a === 'pegar-dia') { var fpg = S.pd; if (S._pegando) return; S._pegando = true; pegarCopiados(fpg).then(function (nn) { S._pegando = false; S.copiados = []; avisar('Listo: ' + nn + (nn === 1 ? ' pedido pegado' : ' pedidos pegados') + ' en ' + diaCorto(fpg).toLowerCase() + '. Modificalos como quieras.', 6000); renderPedidos(); }, function () { S._pegando = false; avisar('!No se pudo pegar. Revisá la conexión.', 6000); renderPedidos(); }); }
     else if (a === 'ped-txt') copiarPedido(D.id);
+    else if (a === 'ped-wa') { var pw = pedidoDe(D.id); if (pw) { if (window.__mock) window.__mock.wa = pedidoWA(pw); compartirWhatsApp(pedidoWA(pw)); } }
     else if (a === 'log-editar') {
       var pl = pedidoDe(D.id);
       if (pl && !S.prop.some(function (x) { return x.editaId === pl.id; })) S.prop.push({ k: uid(), editaId: pl.id, cliente: pl.cliente || '', entrega: pl.entrega || '', medias: pl.medias || '', peso: pl.peso || '', frio: pl.frio || '', cuenta: pl.cuenta || '', nota: pl.nota || '', kg: pl.kg || '', origen: pl.origen || 'manual', dudas: (pl.dudas || []).slice(), cortes: clone(cortesDe(pl)).map(function (c) { c.texto = sinCliente(c.texto, pl.cliente); return c; }) });
