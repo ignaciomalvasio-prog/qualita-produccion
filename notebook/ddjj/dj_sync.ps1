@@ -158,16 +158,30 @@ SELECT 'FR|'||t.tro_numero||'|'||FLOOR(r.rom_kilos)||'|'||COUNT(*)
 # (y LLEG/ARRIB/INGR) en el nombre; si no hay, la hora de TRO_FECHA. MHX|columna usada|columnas vistas (para revisar desde la web).
 function Get-Hora {
   $d0 = "DATE '$((Get-Date).Year - 1)-01-01'"
-  $c = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' AND (column_name LIKE '%HORA%' OR column_name LIKE '%LLEG%' OR column_name LIKE '%ARRIB%') ORDER BY column_id;" | Where-Object { $_ -like 'DH|*' } | ForEach-Object { $x = $_.Substring(3).Trim().Split('|'); [pscustomobject]@{ n = $x[0]; t = $x[1] } })
-  # ojo: las horas de viaje ("Hs.Viaje") también tienen HORA en el nombre y no son la hora de arribo (daba 1:00 o 2:00, Sabi 18/12)
-  $ok = @($c | Where-Object { $_.n -notlike '*VIAJE*' -and $_.n -notlike '*HSV*' -and $_.n -notlike '*HORAS*' })
-  $h = @($ok | Where-Object { $_.n -eq 'TRO_HORA' }) + @($ok | Where-Object { $_.n -like '*HORA*' -and ($_.n -like '*LLEG*' -or $_.n -like '*ARRIB*' -or $_.n -like '*INGR*') }) + @($ok | Where-Object { $_.n -like '*HORA*' }) + @($ok)
-  $col = $h | Select-Object -First 1
+  # 1) todas las columnas de TROPAS con su valor en la última tropa cargada: la hora de arribo es la que tiene forma de hora (13:30)
+  #    (21/12: buscarla por el nombre no alcanzó: tomaba las horas de viaje o ninguna)
+  $cols = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' AND data_type NOT LIKE '%LOB%' AND data_type NOT LIKE 'LONG%' AND data_type NOT LIKE 'RAW%' ORDER BY column_id;" | Where-Object { $_ -like 'DH|*' } | ForEach-Object { $x = $_.Substring(3).Trim().Split('|'); [pscustomobject]@{ n = $x[0]; t = $x[1] } })
+  $q = ($cols | ForEach-Object {
+    $v = if ($_.t -eq 'DATE' -or $_.t -like 'TIMESTAMP*') { "TO_CHAR(t." + $_.n + ",'YYYY-MM-DD HH24:MI')" } else { "SUBSTR(TRIM(TO_CHAR(t." + $_.n + ")),1,30)" }
+    "SELECT 'MV|" + $_.n + "|'||" + $v + " FROM tropas t WHERE t.tro_nroint=(SELECT MAX(tro_nroint) FROM tropas);"
+  }) -join "`r`n"
+  $val = @{}
+  if ($q) { foreach ($l in @(Invoke-Sql $q | Where-Object { $_ -like 'MV|*' })) { $x = $l.Substring(3).Split('|', 2); $val[$x[0].Trim()] = if ($x.Count -gt 1) { $x[1].Trim() } else { '' } } }
+  $esHora = { param($c) $c.n -notlike '*VIAJE*' -and $c.n -notlike '*HSV*' -and $c.t -ne 'DATE' -and $c.t -notlike 'TIMESTAMP*' -and ("" + $val[$c.n]) -match '^\d{1,2}[:.]\d{1,2}$' }
+  $col = @($cols | Where-Object { (& $esHora $_) -and $_.n -like '*HORA*' }) + @($cols | Where-Object { & $esHora $_ }) | Select-Object -First 1
+  if (-not $col) {   # 2) por el nombre, sin las horas de viaje
+    $ok = @($cols | Where-Object { ($_.n -like '*HORA*' -or $_.n -like '*LLEG*' -or $_.n -like '*ARRIB*') -and $_.n -notlike '*VIAJE*' -and $_.n -notlike '*HSV*' -and $_.n -notlike '*HORAS*' })
+    $col = @($ok | Where-Object { $_.n -eq 'TRO_HORA' }) + @($ok | Where-Object { $_.n -like '*HORA*' }) + @($ok) | Select-Object -First 1
+  }
   if ($col) {
-    $expr = if ($col.t -eq 'DATE' -or $col.t -like 'TIMESTAMP*') { "TO_CHAR(t." + $col.n + ",'HH24:MI')" } elseif ($col.t -eq 'NUMBER') { $x = "t." + $col.n; "CASE WHEN $x IS NULL THEN NULL WHEN $x < 24 THEN TO_CHAR(TRUNC($x),'FM00')||':'||TO_CHAR(ROUND(MOD($x,1)*100),'FM00') ELSE TO_CHAR(TRUNC($x/100),'FM00')||':'||TO_CHAR(MOD($x,100),'FM00') END" } else { "TRIM(t." + $col.n + ")" }
-    $usada = $col.n
-  } else { $expr = "TO_CHAR(t.tro_fecha,'HH24:MI')"; $usada = 'TRO_FECHA' }
-  $vistas = ($c | ForEach-Object { $_.n + ' ' + $_.t }) -join ', '
+    $x = "t." + $col.n
+    $expr = if ($col.t -eq 'DATE' -or $col.t -like 'TIMESTAMP*') { "TO_CHAR($x,'HH24:MI')" } elseif ($col.t -eq 'NUMBER') { "CASE WHEN $x IS NULL THEN NULL WHEN $x < 24 THEN TO_CHAR(TRUNC($x),'FM00')||':'||TO_CHAR(ROUND(MOD($x,1)*100),'FM00') ELSE TO_CHAR(TRUNC($x/100),'FM00')||':'||TO_CHAR(MOD($x,100),'FM00') END" } else { "REPLACE(TRIM($x),'.',':')" }
+    $usada = $col.n + ' (' + $col.t + ', ej. ' + $val[$col.n] + ')'
+  } else { $expr = "TO_CHAR(t.tro_fecha,'HH24:MI')"; $usada = 'ninguna: TRO_FECHA' }
+  # para revisar desde la web: las columnas con algo que parece hora o con HORA en el nombre, con su valor de la última tropa
+  $vistas = (($cols | Where-Object { $_.n -like '*HOR*' -or $_.n -like '*HS*' -or ("" + $val[$_.n]) -match '\d:\d\d' } | ForEach-Object { $_.n + '=' + $val[$_.n] }) -join ', ') -replace '[|\r\n]', ' '
+  $vistas = ($vistas -replace "'", '');  if ($vistas.Length -gt 1500) { $vistas = $vistas.Substring(0, 1500) }
+  $usada = $usada -replace "'", '' -replace '\|', ' '
   return Invoke-Sql @"
 SELECT 'MHX|$usada|$vistas' FROM dual;
 SELECT 'MH|'||t.tro_numero||'|'||$expr FROM tropas t
