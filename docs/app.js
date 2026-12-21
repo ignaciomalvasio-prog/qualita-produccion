@@ -3899,7 +3899,7 @@
   function resumenTexto(f, ids) {
     var x = String(f).split('-'), cams = camionesDe(f).filter(function (c) { return !ids || ids.indexOf(c.id) >= 0; });
     var peds = ((logDe(f) || {}).pedidos) || [];
-    var t = []; // La hoja de ruta reemplaza a los saludos guardados (Renzo, 18/12/2026).
+    var hr0 = new Date().getHours(), t = [(hr0 < 13 ? '¡Buen día!' : hr0 < 20 ? '¡Buenas tardes!' : '¡Buenas noches!') + ' 👋', '']; // Saludo según la hora (Renzo, 21/12/2026).
     t.push('🚚 *HOJA DE RUTA — ' + diaDe(f).toUpperCase() + ' ' + x[2] + '/' + x[1] + '/' + x[0].slice(2) + '* 🗓️');
     cams.forEach(function (c) {
       var tit = (c.num && nomLimpio(c.nombre) ? 'N° ' + c.num + ' · ' : '') + nomCam(c);
