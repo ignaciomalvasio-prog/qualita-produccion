@@ -3918,9 +3918,15 @@
       sl.forEach(function (p, i) { t.push(waRenglon(p, i)); });
       if (!sl.length) t.push('Ninguno');
     }
-    t.push('', '💬 Cualquier duda o consulta, me avisan por acá. 📲', '🙌 ¡Muchas gracias!', waDespedida());
+    // Primer viaje de un chofer que después hace otro: sin la despedida; va recién con el último viaje (Renzo, 21/12/2026).
+    var todos = camionesDe(f), sinDesp = cams.length && !(ids && ids.indexOf('_sin') >= 0) && cams.every(function (c) {
+      var v = viajeDe(c); return v && todos.some(function (x) { var w = viajeDe(x); return cams.indexOf(x) < 0 && w && w.base === v.base && w.n > v.n; });
+    });
+    t.push('', '💬 Cualquier duda o consulta, me avisan por acá. 📲', '🙌 ¡Muchas gracias!');
+    if (!sinDesp) t.push(waDespedida());
     return t.join('\n');
   }
+  if (window.__mock) window.__resumenTexto = resumenTexto;
   // Saludo de antes (queda de ejemplo en "Saludos"); si se guarda uno, va arriba de la hoja de ruta.
   function waSaludo(f) {
     var g = String((S.config || {}).waSaludo || '').trim(); if (g) return g;

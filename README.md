@@ -606,3 +606,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (20/12/2026) Pedidos: botón «📤 WhatsApp» en el pedido abierto: manda el pedido (cliente, N° de cuenta, día, camión, medias, cortes y nota; sin precios) con el estilo de la hoja de ruta. Prueba: tests/prueba207.js.
 - Centro de desposte › Faena y mortalidad (Sabi 21/12): la hora de arribo se busca por la forma del valor (13:30) entre todas las columnas de TROPAS de la última tropa, y si no, por el nombre; MHX muestra la columna usada y las candidatas con su valor.
 - (21/12/2026) Hoja de ruta por WhatsApp: arranca con el saludo según la hora (¡Buen día! / ¡Buenas tardes! / ¡Buenas noches! 👋).
+- (21/12/2026) Hoja de ruta: si se manda solo el primer viaje de un chofer que tiene otro viaje ese día, sale sin la despedida; la despedida va con el último viaje (o cuando se mandan juntos). Prueba: tests/prueba208.js.
