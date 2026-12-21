@@ -160,7 +160,9 @@ function Get-Hora {
   $d0 = "DATE '$((Get-Date).Year - 1)-01-01'"
   # 1) todas las columnas de TROPAS con su valor en la última tropa cargada: la hora de arribo es la que tiene forma de hora (13:30)
   #    (21/12: buscarla por el nombre no alcanzó: tomaba las horas de viaje o ninguna)
-  $cols = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' AND data_type NOT LIKE '%LOB%' AND data_type NOT LIKE 'LONG%' AND data_type NOT LIKE 'RAW%' ORDER BY column_id;" | Where-Object { $_ -like 'DH|*' } | ForEach-Object { $x = $_.Substring(3).Trim().Split('|'); [pscustomobject]@{ n = $x[0]; t = $x[1] } })
+  # (21/12: con filtros por tipo en el SQL no volvía ninguna columna; se pide igual que antes y se filtra acá)
+  $raw = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' ORDER BY column_id;")
+  $cols = @($raw | Where-Object { "$_" -like 'DH|*' } | ForEach-Object { $x = "$_".Substring(3).Trim().Split('|'); [pscustomobject]@{ n = $x[0].Trim(); t = ($x[1] + '').Trim() } } | Where-Object { $_.t -notlike '*LOB*' -and $_.t -notlike 'LONG*' -and $_.t -notlike '*RAW*' })
   $q = ($cols | ForEach-Object {
     $v = if ($_.t -eq 'DATE' -or $_.t -like 'TIMESTAMP*') { "TO_CHAR(t." + $_.n + ",'YYYY-MM-DD HH24:MI')" } else { "SUBSTR(TRIM(TO_CHAR(t." + $_.n + ")),1,30)" }
     "SELECT 'MV|" + $_.n + "|'||" + $v + " FROM tropas t WHERE t.tro_nroint=(SELECT MAX(tro_nroint) FROM tropas);"
@@ -182,6 +184,7 @@ function Get-Hora {
   $vistas = (($cols | Where-Object { $_.n -like '*HOR*' -or $_.n -like '*HS*' -or ("" + $val[$_.n]) -match '\d:\d\d' } | ForEach-Object { $_.n + '=' + $val[$_.n] }) -join ', ') -replace '[|\r\n]', ' '
   $vistas = ($vistas -replace "'", '');  if ($vistas.Length -gt 1500) { $vistas = $vistas.Substring(0, 1500) }
   $usada = $usada -replace "'", '' -replace '\|', ' '
+  $usada = $usada + ' [' + $cols.Count + ' columnas, ' + $val.Count + ' valores, ' + $raw.Count + ' renglones]'
   return Invoke-Sql @"
 SELECT 'MHX|$usada|$vistas' FROM dual;
 SELECT 'MH|'||t.tro_numero||'|'||$expr FROM tropas t
