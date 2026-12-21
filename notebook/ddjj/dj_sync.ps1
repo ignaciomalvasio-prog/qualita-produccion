@@ -161,14 +161,14 @@ function Get-Hora {
   # 1) todas las columnas de TROPAS con su valor en la última tropa cargada: la hora de arribo es la que tiene forma de hora (13:30)
   #    (21/12: buscarla por el nombre no alcanzó: tomaba las horas de viaje o ninguna)
   # (21/12: con filtros por tipo en el SQL no volvía ninguna columna; se pide igual que antes y se filtra acá)
-  $raw = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' ORDER BY column_id;")
+  $raw = @(Invoke-Sql "SELECT 'DH|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner='FRIGO' AND table_name='TROPAS' ORDER BY column_id;" | ForEach-Object { $_ })   # el ForEach abre la lista que devuelve Invoke-Sql
   $cols = @($raw | Where-Object { "$_" -like 'DH|*' } | ForEach-Object { $x = "$_".Substring(3).Trim().Split('|'); [pscustomobject]@{ n = $x[0].Trim(); t = ($x[1] + '').Trim() } } | Where-Object { $_.t -notlike '*LOB*' -and $_.t -notlike 'LONG*' -and $_.t -notlike '*RAW*' })
   $q = ($cols | ForEach-Object {
     $v = if ($_.t -eq 'DATE' -or $_.t -like 'TIMESTAMP*') { "TO_CHAR(t." + $_.n + ",'YYYY-MM-DD HH24:MI')" } else { "SUBSTR(TRIM(TO_CHAR(t." + $_.n + ")),1,30)" }
     "SELECT 'MV|" + $_.n + "|'||" + $v + " FROM tropas t WHERE t.tro_nroint=(SELECT MAX(tro_nroint) FROM tropas);"
   }) -join "`r`n"
   $val = @{}
-  if ($q) { foreach ($l in @(Invoke-Sql $q | Where-Object { $_ -like 'MV|*' })) { $x = $l.Substring(3).Split('|', 2); $val[$x[0].Trim()] = if ($x.Count -gt 1) { $x[1].Trim() } else { '' } } }
+  if ($q) { foreach ($l in @(Invoke-Sql $q | ForEach-Object { $_ } | Where-Object { "$_" -like 'MV|*' })) { $x = $l.Substring(3).Split('|', 2); $val[$x[0].Trim()] = if ($x.Count -gt 1) { $x[1].Trim() } else { '' } } }
   $esHora = { param($c) $c.n -notlike '*VIAJE*' -and $c.n -notlike '*HSV*' -and $c.t -ne 'DATE' -and $c.t -notlike 'TIMESTAMP*' -and ("" + $val[$c.n]) -match '^\d{1,2}[:.]\d{1,2}$' }
   $col = @($cols | Where-Object { (& $esHora $_) -and $_.n -like '*HORA*' }) + @($cols | Where-Object { & $esHora $_ }) | Select-Object -First 1
   if (-not $col) {   # 2) por el nombre, sin las horas de viaje
