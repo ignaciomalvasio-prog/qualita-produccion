@@ -169,7 +169,8 @@ function Get-Hora {
   }) -join "`r`n"
   $val = @{}
   if ($q) { foreach ($l in @(Invoke-Sql $q | ForEach-Object { $_ } | Where-Object { "$_" -like 'MV|*' })) { $x = $l.Substring(3).Split('|', 2); $val[$x[0].Trim()] = if ($x.Count -gt 1) { $x[1].Trim() } else { '' } } }
-  $esHora = { param($c) $c.n -notlike '*VIAJE*' -and $c.n -notlike '*HSV*' -and $c.t -ne 'DATE' -and $c.t -notlike 'TIMESTAMP*' -and ("" + $val[$c.n]) -match '^\d{1,2}[:.]\d{1,2}$' }
+  # forma de hora: texto/número 13:30 o 13.3, o una fecha "vacía" (año 1899/1900) que solo guarda la hora
+  $esHora = { param($c) $v = "" + $val[$c.n]; $c.n -notlike '*VIAJE*' -and $c.n -notlike '*HSV*' -and ((($c.t -ne 'DATE' -and $c.t -notlike 'TIMESTAMP*') -and $v -match '^\d{1,2}[:.]\d{1,2}$') -or (($c.t -eq 'DATE' -or $c.t -like 'TIMESTAMP*') -and $v -match '^(18|19)\d\d-\d\d-\d\d \d\d:\d\d$' -and $v -notmatch '00:00$')) }
   $col = @($cols | Where-Object { (& $esHora $_) -and $_.n -like '*HORA*' }) + @($cols | Where-Object { & $esHora $_ }) | Select-Object -First 1
   if (-not $col) {   # 2) por el nombre, sin las horas de viaje
     $ok = @($cols | Where-Object { ($_.n -like '*HORA*' -or $_.n -like '*LLEG*' -or $_.n -like '*ARRIB*') -and $_.n -notlike '*VIAJE*' -and $_.n -notlike '*HSV*' -and $_.n -notlike '*HORAS*' })
