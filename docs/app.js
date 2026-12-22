@@ -1122,6 +1122,7 @@
       })
     };
   }
+  if (window.__mock) window.__hojaColorPDF = function (d) { return hojaColorPDF(d); };
   function hojaColorPDF(d) {
     var L = window.PDFLib;
     return L.PDFDocument.create().then(function (doc) {
@@ -1157,7 +1158,12 @@
           // Medidas: el recuadro y el desglose, y el alto de cada renglón (el detalle largo baja a otro renglón).
           var nomL = partir(c.nom.toUpperCase(), FB, 12.5, wIz - 16), hBox = 10 + nomL.length * 14 + (c.tot ? 26 : 2);
           var hDet = c.det.length ? 6 + c.det.length * 15 : 0, hIz = hBox + hDet;
-          var filas = c.filas.map(function (f) { var dl = partir([f.desc, f.extra].filter(Boolean).join(' · '), F, tF, wDesc); return { f: f, dl: dl, h: Math.max(1, dl.length) * 12 + 7 }; });
+          var filas = c.filas.map(function (f) {
+            var dl = partir([f.desc, f.extra].filter(Boolean).join(' · '), F, tF, wDesc);
+            // Cliente largo: baja a otro renglón dentro de su recuadro en vez de pisar la cantidad (Renzo, 22/12/2026).
+            var tCl = f.cli ? achicar(f.cli, FB, 9, wCli - 10, 7.5) : 9, cl = f.cli ? (an(FB, f.cli, tCl) <= wCli - 10 ? [f.cli] : partir(f.cli, FB, (tCl = 8), wCli - 10)) : [];
+            return { f: f, dl: dl, cl: cl, tCl: tCl, h: Math.max(1, dl.length, cl.length) * 12 + 7 };
+          });
           var i = 0, primero = true;
           while (primero || i < filas.length) {
             var hMin = primero ? Math.min(hIz, 60) + 16 : 40;
@@ -1182,7 +1188,7 @@
               var r = filas[k], f = r.f, top = yr;
               if (f.agr || (k % 2)) pag.drawRectangle({ x: xR - 4, y: top - r.h, width: maxX - xR, height: r.h, color: f.agr ? C.agr : C.raya });
               var yl = top - 12;
-              if (f.cli) { var tCl = achicar(f.cli, FB, 9, wCli - 10, 6.5); pag.drawRectangle({ x: xR, y: yl - 3.5, width: wCli, height: 14, color: C.cliF }); txt(f.cli, xR + 5, yl, tCl, FB, C.cliT); }
+              if (r.cl.length) { pag.drawRectangle({ x: xR, y: yl - 3.5 - (r.cl.length - 1) * 12, width: wCli, height: 14 + (r.cl.length - 1) * 12, color: C.cliF }); r.cl.forEach(function (l, m) { txt(l, xR + 5, yl - m * 12, Math.min(r.tCl, achicar(l, FB, r.tCl, wCli - 10, 6)), FB, C.cliT); }); }
               if (f.cant) txt(f.cant, xCant, yl, achicar(f.cant, FB, tC, wCant - 4, 7), FB, C.tinta);
               r.dl.forEach(function (l, m) { txt(l, xDesc, yl - m * 12, tF, F, C.tinta); });
               if (f.sale) { var tS = achicar(f.sale, FB, 7.5, wSale - 8, 6); pag.drawRectangle({ x: xSale, y: yl - 3, width: wSale, height: 12.5, color: C.navy }); txt(f.sale, xSale + (wSale - an(FB, f.sale, tS)) / 2, yl, tS, FB, C.blanco); }
