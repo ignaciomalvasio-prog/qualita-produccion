@@ -58,6 +58,30 @@ function avisoHora() {   // de dónde sale la hora de arribo (para revisar si no
   if (!x) return '<br><span class="muted" style="font-size:12px">Hora de arribo: el programa de la PC todavía no la buscó (se actualiza sola en la próxima hora).</span>';
   return '<br><span class="muted" style="font-size:12px;overflow-wrap:anywhere">Hora de arribo: ' + (x[0] === 'error' ? 'no se pudo leer: ' + esc(x.slice(1).join(' ')) : 'columna ' + esc(x[0]) + ' · ' + n + ' tropas con hora' + (x[1] ? ' · vistas: ' + esc(x[1]) : '')) + '</span>';
 }
+/* temperatura ambiente de Colonia Caroya a la hora de arribo (Sabi 22/12): Open-Meteo (gratis, sin clave; datos de modelo/reanálisis,
+   no de una estación). Histórico del año + últimos 92 días; se guarda por hora 'AAAA-MM-DDTHH' → °C. En prueba usa window.__mock.clima. */
+const CLIMA_LL = 'latitude=-31.03&longitude=-64.09&hourly=temperature_2m&timezone=America%2FArgentina%2FCordoba';
+function cargarClima(anio) {
+  if (S.clima && S.clima.anio === anio) return;
+  S.clima = { anio, t: {}, listo: false };
+  if (window.__mock) { S.clima.t = window.__mock.clima || {}; S.clima.listo = true; return; }
+  const hoy = new Date().toISOString().slice(0, 10), fin = anio + '-12-31' < hoy ? anio + '-12-31' : hoy;
+  const urls = ['https://archive-api.open-meteo.com/v1/archive?' + CLIMA_LL + '&start_date=' + anio + '-01-01&end_date=' + fin];
+  if (fin === hoy) urls.push('https://api.open-meteo.com/v1/forecast?' + CLIMA_LL + '&past_days=92&forecast_days=1');
+  Promise.all(urls.map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))).then(rs => {
+    for (const j of rs) if (j && j.hourly) j.hourly.time.forEach((t, i) => { const v = j.hourly.temperature_2m[i]; if (v != null) S.clima.t[t.slice(0, 13)] = v; });
+    S.clima.listo = true; S.clima.error = !rs.some(j => j && j.hourly);
+    if (S.tab === 'faena') render();
+  });
+}
+function tempArribo(m) {
+  const h = horaArribo(m); if (!h || !S.clima) return '';
+  const [hh, mm] = h.split(':').map(Number); if (isNaN(hh)) return '';
+  let f = m.fecha, H = hh + ((mm || 0) >= 30 ? 1 : 0);
+  if (H === 24) { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + 1); f = d.toISOString().slice(0, 10); H = 0; }
+  const v = S.clima.t[f + 'T' + String(H).padStart(2, '0')];
+  return v == null ? '' : String(Math.round(v * 10) / 10).replace('.', ',') + ' °C';
+}
 function horaArribo(m) { return m.hora || ((S.anual && S.anual.mh) || {})[String(m.tropa).trim()] || ''; }
 function avisoA1() {
   if (soloVer() || !S.anual) return '';
@@ -80,7 +104,7 @@ function renderFaena() {
   const A = Number(S.mes.slice(0, 4)), Ant = A - 1, hoyM = hoyIso().slice(0, 7);
   const meses = [...Array(12).keys()];
   const fa = meses.map(i => faenaMes(A, i)), fb = meses.map(i => faenaMes(Ant, i));
-  const MU = muertosAnio(A), MUb = muertosAnio(Ant);
+  const MU = muertosAnio(A), MUb = muertosAnio(Ant); cargarClima(A);
   const muMes = (L, i, lugar) => L.filter(m => Number(m.fecha.slice(5, 7)) === i + 1 && (!lugar || m.lugar === lugar)).reduce((t, m) => t + m.cab, 0);
   /* año con totales por mes de la planilla (incluyen la playa de emergencia, que el sistema no tiene): se usan esos en lugar de los del sistema */
   const PLm = y => MU_PLANILLA[y] || null, muAnt = i => PLm(Ant) ? PLm(Ant)[i] : muMes(MUb, i), totAnt = () => PLm(Ant) ? PLm(Ant).reduce((a, x) => a + x, 0) : sum(MUb, 'cab');
@@ -128,9 +152,9 @@ function renderFaena() {
     meses.filter(i => TQ.some(t => Number(t.mes.slice(5, 7)) === i + 1)).map(i => '<tr><td><b>' + MESES[i] + '</b></td>' + fila('', TQ.filter(t => Number(t.mes.slice(5, 7)) === i + 1), MQ.filter(m => Number(m.fecha.slice(5, 7)) === i + 1)) + '</tr>').join('') + '</tbody></table></div></section>';
 
   /* ---- listado ---- */
-  h += '<section><div class="dj-top"><div><h2>Muertos ' + A + ' (' + z0(tm) + ')</h2><p class="sub" style="margin:0">Del sistema, de la playa de emergencia (renglones A1 de la consulta de faena, marcados) y cargados a mano.' + avisoA1() + avisoHora() + '</p></div>' + (soloVer() ? '' : '<button class="primary" onclick="agregarMuerto()">+ Agregar un muerto que no está en el sistema</button>') + '</div>';
-  h += '<div class="tw" style="max-height:520px"><table class="planilla dj-rm"><thead><tr><th>Fecha</th><th>Tropa</th><th class="num">Cant.</th><th>Lugar</th><th>Jaula</th><th>Hora arribo</th><th>Productor</th><th>Granja</th><th>Observación</th><th></th></tr></thead><tbody>' +
-    MU.slice().reverse().map(m => '<tr><td>' + ddmm(m.fecha) + '</td><td>' + esc(m.tropa) + '</td><td class="num">' + z0(m.cab) + '</td><td>' + esc(m.lugar) + '</td><td>' + esc(m.patente || '') + '</td><td>' + esc(horaArribo(m)) + '</td><td>' + esc(titulo(m.prod)) + '</td><td>' + esc(titulo(m.loc)) + '</td><td class="muted">' + esc(m.obs || '') + '</td><td>' +
+  h += '<section><div class="dj-top"><div><h2>Muertos ' + A + ' (' + z0(tm) + ')</h2><p class="sub" style="margin:0">Del sistema, de la playa de emergencia (renglones A1 de la consulta de faena, marcados) y cargados a mano.' + avisoA1() + avisoHora() + '<br><span class="muted" style="font-size:12px">Temp. ambiente: Colonia Caroya a la hora de arribo, datos del clima de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>' + (S.clima && S.clima.error ? ' (no se pudieron traer ahora)' : '') + '.</span></p></div>' + (soloVer() ? '' : '<button class="primary" onclick="agregarMuerto()">+ Agregar un muerto que no está en el sistema</button>') + '</div>';
+  h += '<div class="tw" style="max-height:520px"><table class="planilla dj-rm"><thead><tr><th>Fecha</th><th>Tropa</th><th class="num">Cant.</th><th>Lugar</th><th>Jaula</th><th>Hora arribo</th><th title="Temperatura ambiente en Colonia Caroya a la hora de arribo (Open-Meteo)">Temp. ambiente</th><th>Productor</th><th>Granja</th><th>Observación</th><th></th></tr></thead><tbody>' +
+    MU.slice().reverse().map(m => '<tr><td>' + ddmm(m.fecha) + '</td><td>' + esc(m.tropa) + '</td><td class="num">' + z0(m.cab) + '</td><td>' + esc(m.lugar) + '</td><td>' + esc(m.patente || '') + '</td><td>' + esc(horaArribo(m)) + '</td><td>' + esc(tempArribo(m)) + '</td><td>' + esc(titulo(m.prod)) + '</td><td>' + esc(titulo(m.loc)) + '</td><td class="muted">' + esc(m.obs || '') + '</td><td>' +
       (m.a1 ? '<span class="chip sm info" title="Renglón A1 de la consulta de faena: animal muerto en corrales que pasó por la playa de emergencia">emergencia A1</span>' : '') +
       (m.man && m.emerg ? '<span class="chip sm info" title="Pasó por la playa de emergencia">emergencia</span>' : '') +
       (m.man ? '<span class="chip sm warn">a mano</span>' + (soloVer() ? '' : ' <button class="small" title="Editar" onclick="agregarMuerto(\'' + esc(m.id) + '\')">✎</button> <button class="small danger" title="Borrar" onclick="borrarMuerto(\'' + esc(m.id) + '\')">✕</button>') : '') + '</td></tr>').join('') + '</tbody></table></div></section>';
