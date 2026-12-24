@@ -1345,25 +1345,42 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
 .cc-l input{width:80px;text-align:center}
 .vacio-ia{background:#fff3e0;border:1px solid #f0a54a;color:#7a3e00;border-radius:8px;padding:8px 10px;margin:6px 0}
 .rec-cli{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.rec-cli span{font-weight:700;font-size:13px}.rec-cli input{flex:1;min-width:0;padding:6px 8px;border:1px solid #c9d6de;border-radius:6px;font:inherit}
-/* Solicitud de camiones (24/12/2026). */
-.so-nuevo{margin-bottom:12px}.so-tit{font:700 17px var(--display);color:#17364a;margin:0 0 8px;letter-spacing:.02em}
-.so-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
-.so-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:#2a5f7d;text-transform:uppercase;letter-spacing:.03em}
-.so-form input,.so-form select{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
-.so-form .btn.pri{height:36px}
-.so-filtro{margin:4px 0 10px;font-size:14px;color:var(--muted)}
-.so-grupo{margin-bottom:12px}.so-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+/* Solicitud de camiones: planilla semanal por transporte (24/12/2026). */
+.so-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:12px}
+.so-trl{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:#2a5f7d;text-transform:uppercase;letter-spacing:.03em}
+.so-trl input{font:inherit;font-size:16px;font-weight:700;text-transform:uppercase;padding:6px 10px;border:1px solid var(--line);border-radius:6px;min-width:220px}
+.so-trs{display:flex;flex-wrap:wrap;gap:6px}.so-trs .btn.on{background:#2a86b8;color:#fff;border-color:#2a86b8}
+.so-sem{display:flex;align-items:center;gap:6px;margin-left:auto}.so-sem .btn.step{background:#2a86b8;color:#fff;border-color:#2a86b8;min-width:42px;font-size:20px}
+.so-semt{font:700 17px var(--display);color:#17364a;letter-spacing:.02em;min-width:190px;text-align:center}
+.so-hoja{margin-bottom:12px}.so-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .so-cab h3{margin:0;font:700 19px var(--display);color:#fff;background:#2a86b8;border-radius:6px;padding:4px 12px;letter-spacing:.03em}.so-cab h3 small{font-size:13px;color:#e6f1fb;font-weight:400;margin-left:6px}
+.so-btns{display:flex;gap:6px;flex-wrap:wrap}
 .so-scroll{overflow-x:auto}
-.so-tab{width:100%;border-collapse:collapse;min-width:760px}
-.so-tab th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#2a5f7d;text-align:left;padding:4px 6px;border-bottom:2px solid #2a86b8}
-.so-tab td{padding:4px 6px;border-bottom:1px solid #d5dee4;vertical-align:top}
-.so-tab tbody tr:nth-child(even){background:#eef5f9}
-.so-tab input,.so-tab select{font:inherit;font-size:14px;width:100%;min-width:0;padding:4px 6px;border:1px solid transparent;border-radius:5px;background:transparent}
+.so-tab{width:100%;border-collapse:collapse;min-width:900px;border:1.5px solid #17364a}
+.so-tab th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#17364a;background:#e3ecf1;text-align:center;padding:6px;border:1px solid #17364a}
+.so-tab td{padding:2px 4px;border:1px solid #9aa8b2;vertical-align:middle}
+.so-tab tbody.so-dia{border-top:2px solid #17364a}
+.so-fecha{min-width:190px;font-size:13.5px;background:#f5f9fb;text-align:left;padding:6px 8px!important}.so-fecha b{display:block;font-weight:700;color:#17364a}
+.so-fecha .btn.lnk{padding:0;margin-top:2px;font-size:12.5px}
+.so-fer{display:inline-block;background:#fdf0ef;color:#a3201a;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-top:2px}
+.so-dia.fer .so-fecha{background:#fdf0ef}
+.so-vacio{color:var(--muted);font-size:13px;font-style:italic;text-align:center}
+.so-tab input,.so-tab select{font:inherit;font-size:14px;width:100%;min-width:0;padding:4px 6px;border:1px solid transparent;border-radius:4px;background:transparent;text-align:center}
 .so-tab input:hover,.so-tab select:hover{border-color:var(--line)}.so-tab input:focus,.so-tab select:focus{border-color:#2a86b8;background:#fff;outline:none}
-.so-dia{font-size:11.5px;color:#5a7a8c;padding-left:6px}
-.so-acc{white-space:nowrap;text-align:right}.so-acc .btn{margin-left:4px}
-.so-vieja td{opacity:.6}
+.so-acc{white-space:nowrap;text-align:right;border:0!important}.so-acc .btn{margin-left:4px}
+.so-mas{margin:8px 0 0;display:flex;gap:10px}
+.so-imp{display:none}
+.so-top{display:flex!important;justify-content:flex-start}
+@media print{
+  body.imp-soli .top,body.imp-soli header,body.imp-soli .view:not(#view-soli),body.imp-soli #view-soli>.nav,body.imp-soli .so-top,body.imp-soli .no-imp,body.imp-soli .so-fecha .btn,body.imp-soli footer,body.imp-soli .pie{display:none!important}
+  body.imp-soli .so-hoja{border:0;padding:0;box-shadow:none;background:none}
+  body.imp-soli .so-scroll{overflow:visible}body.imp-soli .so-tab{min-width:0;font-size:11px}
+  body.imp-soli .so-cab{display:flex!important}body.imp-soli .so-btns{display:none!important}body.imp-soli .so-cab h3{background:none;color:#000;border:2px solid #000}body.imp-soli .so-cab h3 small{color:#000}
+  body.imp-soli .so-tab input,body.imp-soli .so-tab select{display:none!important}
+  body.imp-soli .so-imp{display:block;text-align:center;font-size:12px;padding:3px 2px}
+  body.imp-soli .so-tab td,body.imp-soli .so-tab th{border:1px solid #000}
+  @page{size:A4 landscape;margin:10mm}
+}
 .intro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 .intro-tab{width:100%;border-collapse:collapse}
 .intro-tab th,.intro-tab td{border:1px solid #9aa8b2;padding:6px 8px;text-align:center}
