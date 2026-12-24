@@ -3486,7 +3486,9 @@
   /* ---------- pedidos por voz ----------
      Dictar: el navegador (Chrome) pasa a texto lo que se dice y queda en "Pegar texto" para revisarlo y leerlo como siempre. */
   var reconocedor = null;
-  function ponerTextoPegado(txt) { S.pegarTxt = txt; var ta = $('pegar-txt'); if (ta) { ta.value = txt; ta.scrollTop = ta.scrollHeight; } }
+  // El cuadro de pegar arranca bajito (3 renglones) y crece con lo que se pega, hasta 12 (Renzo, 24/12/2026).
+  function altoPegar(t) { if (!t) return; t.style.height = 'auto'; var lh = parseFloat(getComputedStyle(t).lineHeight) || 20; t.style.height = Math.min(t.scrollHeight + 2, lh * 12 + 20) + 'px'; }
+  function ponerTextoPegado(txt) { S.pegarTxt = txt; var ta = $('pegar-txt'); if (ta) { ta.value = txt; altoPegar(ta); ta.scrollTop = ta.scrollHeight; } }
   // Al parar queda todo lo que se ve escrito, también lo último que se estaba diciendo.
   function pararDictado() { var ta = $('pegar-txt'); if (ta) S.pegarTxt = ta.value; S.dictando = false; var r = reconocedor; reconocedor = null; if (r) try { r.stop(); } catch (e) {} }
   function dictar() {
@@ -3550,7 +3552,7 @@
       + repPendHTML()
       + (S.dictando ? '<p class="escuchando">● Escuchando… hablá tranquilo; lo que digas se va escribiendo abajo. Cuando termines tocá "Detener" y después "Leer".</p>' : '');
     // El cuadro para pegar el texto queda siempre abierto, listo para pegar (Renzo, 24/12/2026).
-    if (conIA) h += '<div class="pegar"><label class="campo"><span>Mensaje con los pedidos</span><textarea id="pegar-txt" rows="9">' + esc(S.pegarTxt || '') + '</textarea></label>'
+    if (conIA) h += '<div class="pegar"><label class="campo"><span>Mensaje con los pedidos</span><textarea id="pegar-txt" rows="3" placeholder="Pegá acá el mensaje (Ctrl+V)">' + esc(S.pegarTxt || '') + '</textarea></label>'
       + '<label class="campo"><span>Cliente, si todo el mensaje es de uno solo con varias sucursales (opcional)</span><input type="text" id="pegar-cli" value="' + esc(S.pegarCli || '') + '"></label>'
       + '<div class="acciones"><button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button>' + '<button class="btn" data-act="q-pegar-borrar">Borrar</button>' + '</div></div>';
     if (!conIA) h += '<p class="small muted">Para leer fotos o texto falta cargar la clave de IA, en Pedidos, abajo, en Configuración.</p>';
@@ -6390,7 +6392,7 @@
     if (t.id === 'carga-dia-sel') { var vs = t.value; if (vs === '__otra') { S.cargaOtra = true; } else { S.cargaOtra = false; if (vs === '__segun') S.cargaSegun = true; else { S.pd = vs; S.cargaSegun = false; S.abierto = {}; } } setTimeout(render, 0); return; }
     if (t.id === 'carga-sur-chk') { S.cargaSur = t.checked; setTimeout(render, 0); return; }
     if (t.id === 'carga-dia-otra') { if (S.tab === 'pedidos' && t.value) { S.pd = t.value; S.cargaSegun = false; S.abierto = {}; } else S.cargaDia = t.value || ''; setTimeout(render, 0); return; }
-    if (t.id === 'pegar-txt') { S.pegarTxt = t.value; if (S.msg.fotos) { S.msg.fotos = ''; pintarMsg('fotos'); } return; }
+    if (t.id === 'pegar-txt') { altoPegar(t); S.pegarTxt = t.value; if (S.msg.fotos) { S.msg.fotos = ''; pintarMsg('fotos'); } return; }
     if (t.id === 'cam-nombre') { S.camNombre = t.value; return; }
     if (t.id === 'pc-txt') { S.pegCortesTxt = t.value; return; }
     if (t.dataset && t.dataset.intro) { introCambio(t); return; }
