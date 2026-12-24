@@ -3707,7 +3707,7 @@
   function compartirUbic(nombre, r) {
     var t = textoUbic(nombre, r); if (window.__mock) { window.__mock.compartido = t; return; }
     if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { navigator.share({ text: t }).catch(function () {}); return; }
-    window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+    abrirWADesktop(t);
   }
   /* Zonas fuera de la capital por la ubicación exacta: la localidad conocida más cercana (Renzo, 15/12/2026). */
   var LUGARES = [['Caroya / Jesús María', -31.02, -64.09, 18], ['Cba Norte (JBJ / La Voz del Interior)', -31.25, -64.17, 7], ['Caroya / Jesús María', -31.15, -64.13, 8], ['Colonia Tirolesa', -31.235, -63.99, 10],
@@ -4083,9 +4083,21 @@
     // Celular: "Compartir" del sistema. Compu: la página de WhatsApp con el mensaje para revisarlo y corregirlo antes de mandar
     // (como le gusta a Renzo), pero siempre en la MISMA pestaña: antes se abría una pestaña nueva por cada envío.
     if (movil && navigator.share) { navigator.share({ text: txt }).then(null, function () {}); return; }
-    var w = window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(txt), 'qualita-whatsapp');
-    try { if (w) w.focus(); } catch (e) {}
+    abrirWADesktop(txt);
   }
+  /* En la compu abre directo la aplicación de WhatsApp con el mensaje escrito (elegís el chat y mandás), sin pasar por la
+     página "Compartir en WhatsApp" (Renzo, 24/12/2026). Si la aplicación no está instalada, a los 2 segundos abre la página. */
+  function abrirWADesktop(txt) {
+    var salio = false, marca = function () { salio = true; };
+    window.addEventListener('blur', marca, { once: true }); document.addEventListener('visibilitychange', marca, { once: true });
+    location.href = 'whatsapp://send?text=' + encodeURIComponent(txt);
+    setTimeout(function () { window.removeEventListener('blur', marca); if (!salio && document.hasFocus()) { var w = window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(txt), 'qualita-whatsapp'); try { if (w) w.focus(); } catch (e) {} } }, 2000);
+  }
+  // Los botones "WhatsApp" que son links (fichas, carga): en la compu también van a la aplicación.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="https://wa.me/?text="]'); if (!a || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') || window.__mock) return;
+    e.preventDefault(); abrirWADesktop(decodeURIComponent(a.getAttribute('href').split('?text=')[1] || ''));
+  });
   /* Resumen del día, como la hoja que se arma a mano: un recuadro por camión con su número, nombre y hora,
      y los clientes en el orden de carga ("Aledo 12½ + C" = 12 medias y cortes). */
   function resumenDiaHTML(f, cams, peds) {
