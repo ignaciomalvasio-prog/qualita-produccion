@@ -3549,9 +3549,10 @@
       + (S.cargaSur ? '<p class="small muted cb-nota">Lo próximo que subas, pegues o dictes se carga con los cortes y códigos del sur.</p>' : '')
       + repPendHTML()
       + (S.dictando ? '<p class="escuchando">● Escuchando… hablá tranquilo; lo que digas se va escribiendo abajo. Cuando termines tocá "Detener" y después "Leer".</p>' : '');
-    if (S.pegar && conIA) h += '<div class="pegar"><label class="campo"><span>Mensaje con los pedidos</span><textarea id="pegar-txt" rows="9">' + esc(S.pegarTxt || '') + '</textarea></label>'
+    // El cuadro para pegar el texto queda siempre abierto, listo para pegar (Renzo, 24/12/2026).
+    if (conIA) h += '<div class="pegar"><label class="campo"><span>Mensaje con los pedidos</span><textarea id="pegar-txt" rows="9">' + esc(S.pegarTxt || '') + '</textarea></label>'
       + '<label class="campo"><span>Cliente, si todo el mensaje es de uno solo con varias sucursales (opcional)</span><input type="text" id="pegar-cli" value="' + esc(S.pegarCli || '') + '"></label>'
-      + '<div class="acciones"><button class="btn pri" data-act="q-leer-texto">Leer</button><button class="btn" data-act="q-pegar">Cancelar</button></div></div>';
+      + '<div class="acciones"><button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button>' + '<button class="btn" data-act="q-pegar-borrar">Borrar</button>' + '</div></div>';
     if (!conIA) h += '<p class="small muted">Para leer fotos o texto falta cargar la clave de IA, en Pedidos, abajo, en Configuración.</p>';
     return h;
   }
@@ -5916,7 +5917,8 @@
     else if (a === 'p-estado' && S.ep) { S.ep.doc.estado = D.v; S.ep.base = clone(S.ep.doc); guardar('prod', true); render(); }
 
     // pedidos: carga
-    else if (a === 'q-pegar') { if (S.dictando) pararDictado(); S.pegar = !S.pegar; if (!S.pegar) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } S.msg.fotos = ''; renderPedidos(); var ft = $('pegar-txt'); if (ft) ft.focus(); }
+    else if (a === 'q-pegar') { if (S.dictando) pararDictado(); S.msg.fotos = ''; if (S.tab === 'pedidos') S.pegar = true; else { S.pegar = !S.pegar; if (!S.pegar) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } } renderPedidos(); var ft = $('pegar-txt'); if (ft) { ft.focus(); ft.scrollIntoView({ block: 'center' }); } }
+    else if (a === 'q-pegar-borrar') { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; S.msg.fotos = ''; renderPedidos(); var fb = $('pegar-txt'); if (fb) fb.focus(); }
     else if (a === 'q-leer-texto') { if (S.dictando) pararDictado(); leerPegado(); }
     else if (a === 'q-dictar') { dictar(); }
     else if (a === 'carga-sur') { S.cargaSur = !S.cargaSur; render(); }
