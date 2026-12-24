@@ -9,7 +9,7 @@ await p.goto('http://127.0.0.1:8765/index.html');await p.clock.runFor(3000);awai
 const vis=await p.locator('#tab-soli').isVisible();
 if(!yo){console.log('otra cuenta ve la pestaña:',vis);todo=todo&&!vis;await p.close();continue;}
 await p.click('#tab-soli');await p.waitForTimeout(300);
-await p.fill('#soli-tr','Passeri');await p.locator('#soli-tr').dispatchEvent('change');await p.waitForTimeout(200);
+await p.click('#soli-tr');await p.keyboard.type('Passeri',{delay:40});const mientras=await p.$eval('#soli-tr',e=>e.value);await p.keyboard.press('Enter');await p.waitForTimeout(200);console.log('escrito:',mientras);
 const sem=await p.$eval('.so-semt',e=>e.textContent);
 const fila=async(f,hora,dest,col)=>{await p.click('[data-act="soli-fila"][data-f="'+f+'"]');await p.waitForTimeout(150);const id=await p.evaluate(()=>window.__mock.data.privado.solicitudes?0:0);
  const ins=p.locator('tbody.so-dia').filter({has:p.locator('[data-f="'+f+'"]')});const n=await ins.locator('tr').count();const tr=ins.locator('tr').nth(n-1);
@@ -27,6 +27,6 @@ await p.emulateMedia({media:'screen'});await p.evaluate(()=>document.body.classL
 const desb=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
 if(w===1366)await p.screenshot({path:process.argv[2]+'/soli.png',fullPage:true});
 console.log(w,sem,'|',filas.join(' || '));console.log(wa);console.log('copia',JSON.stringify(copia));
-const ok=vis&&/28\/12/.test(sem)&&/02:00 hs · 1 semi · Qualitá ➜ Digar · Colgado: sí · A cargo de: Qualitá/.test(wa)&&/MARTES 29\/12/.test(wa)&&copia.length===3&&copia.some(c=>/2027-01-04 02:00 Digar/.test(c))&&!desb;
+const ok=vis&&!/cargo/i.test(wa)&&/28\/12/.test(sem)&&/02:00 hs · 1 semi · Qualitá ➜ Digar · Colgado: sí/.test(wa)&&/MARTES 29\/12/.test(wa)&&copia.length===3&&copia.some(c=>/2027-01-04 02:00 Digar/.test(c))&&!desb;
 todo=todo&&ok&&!errs.length;console.log(w,ok?'OK':'MAL','desborde',desb,errs);await p.close();}
 console.log(todo?'OK':'MAL');await b.close();})();

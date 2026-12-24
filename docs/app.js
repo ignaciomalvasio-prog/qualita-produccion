@@ -5038,7 +5038,7 @@
       l.forEach(function (x) {
         var c = soliSiNo(soliVal(x, 'colgado'));
         t.push('▪️ ' + [x.hora ? '🕗 ' + x.hora + ' hs' : '', soliVal(x, 'unidades'), (soliVal(x, 'origen') || '?') + ' ➜ ' + (soliVal(x, 'destino') || '?')].filter(Boolean).join(' · ')
-          + (c ? ' · Colgado: ' + c : '') + (soliVal(x, 'cargo') ? ' · A cargo de: ' + soliVal(x, 'cargo') : '') + (x.nota ? ' · _' + x.nota + '_' : ''));
+          + (c ? ' · Colgado: ' + c : '') + (x.nota ? ' · _' + x.nota + '_' : ''));
       });
     });
     t.push('', '💬 Cualquier duda me avisan. ¡Muchas gracias! 🙌');
@@ -5059,20 +5059,20 @@
     h += '<div class="panel so-hoja"><div class="so-cab"><h3>🚛 ' + esc(tr.toUpperCase()) + ' <small>' + filas.length + (filas.length === 1 ? ' camión' : ' camiones') + ' en la semana</small></h3><div class="so-btns">'
       + (filas.length ? '' : '<button class="btn sm" data-act="soli-copiar">Copiar la semana anterior</button>')
       + '<button class="btn sm" data-act="soli-imprimir">🖨 Imprimir / PDF</button><button class="btn sm wa" data-act="soli-wa"' + (filas.length ? '' : ' disabled') + '>📤 WhatsApp</button></div></div>'
-      + '<div class="so-scroll"><table class="so-tab"><thead><tr><th>Día de carga</th><th>Hora</th><th>Unidades</th><th>Origen de carga</th><th>Destino</th><th>Colgado</th><th>A cargo de</th><th>Nota</th><th class="no-imp"></th></tr></thead>';
+      + '<div class="so-scroll"><table class="so-tab"><thead><tr><th>Día de carga</th><th>Hora</th><th>Unidades</th><th>Origen de carga</th><th>Destino</th><th>Colgado</th><th>Nota</th><th class="no-imp"></th></tr></thead>';
     dias.forEach(function (f, di) {
       var l = filas.filter(function (x) { return x.fecha === f; }), n = Math.max(1, l.length), fer = esFeriado(f);
       h += '<tbody class="so-dia' + (fer ? ' fer' : '') + '">';
       (l.length ? l : [null]).forEach(function (x, k) {
         h += '<tr>';
         if (k === 0) h += '<td class="so-fecha" rowspan="' + n + '"><b>' + esc(soliFechaLarga(f)) + '</b>' + (fer ? '<span class="so-fer">Feriado</span>' : '') + '<button class="btn sm lnk no-imp" data-act="soli-fila" data-f="' + f + '">+ camión</button></td>';
-        if (!x) { h += '<td colspan="7" class="so-vacio">Sin camión</td><td class="no-imp so-acc"></td></tr>'; return; }
+        if (!x) { h += '<td colspan="6" class="so-vacio">Sin camión</td><td class="no-imp so-acc"></td></tr>'; return; }
         // Al lado de cada casilla va el texto para la impresión (las casillas no se imprimen).
         var c = function (campo, tipo, extra) { return '<input type="' + tipo + '" data-soli="' + x.id + ',' + campo + '" value="' + esc(soliVal(x, campo)) + '"' + (extra || '') + '><span class="so-imp" data-soli-imp="' + x.id + ',' + campo + '">' + esc(soliVal(x, campo)) + '</span>'; };
         var cg = soliSiNo(soliVal(x, 'colgado'));
         h += '<td>' + c('hora', 'time') + '</td><td>' + c('unidades', 'text', ' list="so-dl-un"') + '</td><td>' + c('origen', 'text', ' list="so-dl-or"') + '</td><td>' + c('destino', 'text', ' list="so-dl-de"') + '</td>'
           + '<td><select data-soli="' + x.id + ',colgado"><option value=""' + (!cg ? ' selected' : '') + '></option><option value="si"' + (cg === 'sí' ? ' selected' : '') + '>sí</option><option value="no"' + (cg === 'no' ? ' selected' : '') + '>no</option></select><span class="so-imp" data-soli-imp="' + x.id + ',colgado">' + cg + '</span></td>'
-          + '<td>' + c('cargo', 'text', ' list="so-dl-ca"') + '</td><td>' + c('nota', 'text') + '</td>'
+          + '<td>' + c('nota', 'text') + '</td>'
           + '<td class="so-acc no-imp"><button class="btn sm" data-act="soli-dup" data-id="' + x.id + '" title="Otro camión igual ese día">Duplicar</button>' + botonBorrar('soli-borrar', x.id, '✕') + '</td></tr>';
       });
       h += '</tbody>';
@@ -5087,6 +5087,9 @@
     if (a[1] === 'origen') delete x.carga; if (a[1] === 'colgado') delete x.tipo;
     soliGuardar(l);
   }
+  // El transporte se toma recién al terminar de escribir (Enter o salir del casillero), así se escribe la palabra entera (Renzo, 24/12/2026).
+  document.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'soli-tr') { S.soTr = String(t.value || '').trim(); renderSoli(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'soli-tr') e.target.blur(); });
   function soliNueva(tr, f, base) {
     var u = soliLista().filter(function (y) { return String(y.transporte || '').toUpperCase() === tr.toUpperCase(); }).pop() || {};
     base = base || {};
@@ -6506,7 +6509,6 @@
     if (t.id === 'pf-txt' && S.pf) { S.pf.txt = t.value; S.pf.res = null; S.pf.error = ''; var rs = leerFaenaPegada(t.value), pv = $('pf-prev'), bg = $('pf-guardar'); if (pv) pv.innerHTML = faenaPegadaHTML(rs, semanaPegada(rs, S.sem)); if (bg) bg.disabled = !Object.keys(rs).some(function (k) { return rs[k].length; }); return; }
     if (t.id === 'pegar-cli') { S.pegarCli = t.value; return; }
     if (t.id === 'carga-dia-sel') { var vs = t.value; if (vs === '__otra') { S.cargaOtra = true; } else { S.cargaOtra = false; if (vs === '__segun') S.cargaSegun = true; else { S.pd = vs; S.cargaSegun = false; S.abierto = {}; } } setTimeout(render, 0); return; }
-    if (t.id === 'soli-tr') { S.soTr = String(t.value || '').trim(); renderSoli(); return; }
     if (t.id === 'carga-sur-chk') { S.cargaSur = t.checked; setTimeout(render, 0); return; }
     if (t.id === 'carga-dia-otra') { if (S.tab === 'pedidos' && t.value) { S.pd = t.value; S.cargaSegun = false; S.abierto = {}; } else S.cargaDia = t.value || ''; setTimeout(render, 0); return; }
     if (t.id === 'pegar-txt') { altoPegar(t); S.pegarTxt = t.value; if (S.msg.fotos) { S.msg.fotos = ''; pintarMsg('fotos'); } return; }
