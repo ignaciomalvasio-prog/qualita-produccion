@@ -27,7 +27,7 @@
 
   var SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var TABS = ['inicio', 'pedidos', 'produccion', 'ciclo3', 'logistica', 'medias', 'rendering', 'stock', 'clientes', 'camara', 'tunel', 'fichas', 'intro'];
+  var TABS = ['inicio', 'pedidos', 'produccion', 'ciclo3', 'logistica', 'medias', 'rendering', 'stock', 'clientes', 'camara', 'tunel', 'fichas', 'intro', 'soli'];
   // Artículos que solo se eligen a mano (no los usa la IA al leer pedidos): "CORTES", para casos eventuales (pedido de Renzo).
   var CORTES_A_MANO = ['CORTES'];
   var CORTES_BASE = ['JAMON', 'PALETA', 'NALGA', 'CUADRIL', 'CUADRADA', 'BOLA DE LOMO', 'PECETO', 'PECHO', 'PANCETA CON CUERO', 'PANCETA SIN CUERO', 'CARRE SIN SOLOMILLO', 'CARRE CON SOLOMILLO', 'SOLOMILLO', 'CINTA DE LOMO', 'MATAMBRE', 'VACIO', 'BONDIOLA', 'RECORTE', 'GRASA', 'CUERO', 'TAPA DE PALETA', 'TAPA DE JAMON', 'TORTUGA', 'GARRON', 'TOCINO', 'TOCINO C/CUERO', 'CHURRASCO', 'CHURRASCO P', 'HUESITOS', 'UNTO', 'CABEZA', 'RECORTE DE CABEZA', 'OREJAS', 'HOCICO', 'PULMON', 'HIGADO', 'ENTRAÑA', 'PERICARDIO', 'PATAS Y MANOS', 'LENGUA', 'CORAZON', 'CHINCHULIN', 'RIÑON', 'RABO', 'MENUDENCIAS', 'EMBUTIDOS', 'CHORIZO', 'MORCILLA', 'SALCHICHA'];
@@ -65,6 +65,8 @@
   function trabaja(s) { return esHabil(s) && !esFeriado(s); }
   function trabajoAnterior(s) { var x = mas(s, -1); while (!trabaja(x)) x = mas(x, -1); return x; }
   function diaProdPara(f) { return esFeriado(mas(f, -1)) ? trabajoAnterior(f) : f; }
+  // Próximo día en que se trabaja: saltea sábados, domingos y feriados (salvo que ese feriado ya tenga carga) (Renzo, 24/12/2026).
+  function proxTrabajo(s) { var x = mas(s, 1), k = 0; while (!(trabaja(x) || (esFeriado(x) && conCarga(x))) && k++ < 15) x = mas(x, 1); return x; }
   function habilSiguiente(s) { var x = mas(s, 1); while (!esHabil(x)) x = mas(x, 1); return x; }
   // Un sábado, domingo o feriado con carga (pedidos, camiones o producción) se recorre con las flechas como un día normal (Renzo, 17/12/2026).
   function conCarga(x) { try { return (S.pedidos || []).some(function (p) { return p.entrega === x; }) || camionesDe(x).length > 0 || !!(typeof prodGuardada === 'function' && prodGuardada(x)); } catch (e) { return false; } }
@@ -3521,7 +3523,7 @@
      "Según el pedido" deja que mande el día que diga el mensaje (o el próximo día hábil si no dice). */
   // En Pedidos el día de carga es el mismo día que se está viendo (para no confundirse): elegir un día lo muestra abajo,
   // y pasar de día con ‹ › cambia también el día de carga. "Según el pedido" deja que mande el mensaje.
-  function cargaDiaActual() { if (S.tab === 'pedidos') return S.cargaSegun ? '' : (S.pd || habilSiguiente(hoy())); return S.cargaDia || ''; }
+  function cargaDiaActual() { if (S.tab === 'pedidos') return S.cargaSegun ? '' : (S.pd || proxTrabajo(hoy())); return S.cargaDia || ''; }
   function diasCarga() { var l = [], f = hoy(); while (l.length < 6) { f = mas(f, 1); if (esHabil(f)) l.push(f); } return l; }
   function cargaDiaHTML() {
     var sel = cargaDiaActual(), dias = diasCarga();
@@ -3537,9 +3539,10 @@
     var cuenta = {}; (S.pedidos || []).forEach(function (p) { if (p.entrega && pasaFiltro(p.vendedor)) cuenta[p.entrega] = (cuenta[p.entrega] || 0) + 1; });
     var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
     return '<div class="cb-dias" role="group" aria-label="Día de entrega de lo que se carga"><span class="cb-para">Para el</span>' + dias.map(function (f) {
-      var x = f.split('-'), dw = new Date(+x[0], +x[1] - 1, +x[2]).getDay(), k = cuenta[f] || 0, on = f === sel;
-      return '<button class="cb-dia' + (on ? ' on' : '') + '" data-act="carga-dia" data-v="' + f + '" aria-pressed="' + on + '"><span class="cd-a">' + DIAS[dw] + (f === mas(hoy(), 1) ? ' · mañana' : f === hoy() ? ' · hoy' : '') + '</span>'
-        + '<span class="cd-f">' + x[2] + '/' + x[1] + '</span><span class="cd-c">' + (k ? k + (k === 1 ? ' pedido' : ' pedidos') : 'sin pedidos') + '</span></button>';
+      var x = f.split('-'), dw = new Date(+x[0], +x[1] - 1, +x[2]).getDay(), k = cuenta[f] || 0, on = f === sel, fer = esFeriado(f);
+      // El feriado se ve en rojo y dice "Feriado" (Renzo, 24/12/2026); se puede elegir igual si hace falta cargar.
+      return '<button class="cb-dia' + (on ? ' on' : '') + (fer ? ' fer' : '') + '" data-act="carga-dia" data-v="' + f + '" aria-pressed="' + on + '"' + (fer ? ' title="Feriado' + (CAM_FERIADOS[f] ? ': ' + esc(CAM_FERIADOS[f]) : '') + '"' : '') + '><span class="cd-a">' + DIAS[dw] + (f === mas(hoy(), 1) && !fer ? ' · mañana' : f === hoy() ? ' · hoy' : '') + '</span>'
+        + '<span class="cd-f">' + x[2] + '/' + x[1] + '</span><span class="cd-c">' + (fer ? '🚫 Feriado' + (k ? ' · ' + k + (k === 1 ? ' pedido' : ' pedidos') : '') : k ? k + (k === 1 ? ' pedido' : ' pedidos') : 'sin pedidos') + '</span></button>';
     }).join('')
       + '<div class="cb-otros"><button class="cb-lnk' + (!sel ? ' on' : '') + '" data-act="carga-dia" data-v="" aria-pressed="' + !sel + '">Según el pedido</button>'
       + '<span class="cb-otra"><button class="cb-lnk' + (sel && dias.slice(0, 6).indexOf(sel) < 0 ? ' on' : '') + '" data-act="carga-otra">' + (sel && dias.slice(0, 6).indexOf(sel) < 0 ? esc(diaCorto(sel)) : 'Otra fecha…') + '</button><input type="date" id="carga-dia-otra" value="' + esc(sel) + '" aria-label="Otra fecha" tabindex="-1"></span></div></div>';
@@ -4355,7 +4358,7 @@
     // Un día por vez: arranca en mañana (el próximo día hábil) y se puede ir a otros con las flechas.
     var hy = hoy(), m = enProduccion();
     if (S.pedDia) { S.pd = S.pedDia; S.pedDia = null; }
-    if (!S.pd) S.pd = habilSiguiente(hy);
+    if (!S.pd) S.pd = proxTrabajo(hy);
     var f = S.pd, lista = (S.pedidos || []).filter(function (p) { return p.entrega === f && pasaFiltro(p.vendedor); }), tild = S.selDia === f ? lista.filter(function (p) { return S.sel[p.id]; }) : [];
     // Franja del día (opción 2, Renzo 17/12/2026): ‹ título grande + "mañana · N pedidos · M camiones" ›; la fecha y lo demás a la derecha.
     var nCamD = camionesDe(f).length, subD = [f === hy ? 'hoy' : f === mas(hy, 1) ? 'mañana' : f < hy ? 'ya pasó' : '', lista.length + (lista.length === 1 ? ' pedido' : ' pedidos'), nCamD ? nCamD + (nCamD === 1 ? ' camión' : ' camiones') : '', esFeriado(f) ? 'feriado' : ''].filter(Boolean).join(' · ');
@@ -5002,6 +5005,72 @@
   function introDatos() { var d = S.intro && S.intro.tablas ? S.intro : INTRO_BASE; return clone(d); }
   function plata(x) { return '$ ' + (Math.round((+x || 0) * 100) / 100).toLocaleString('es-AR', { maximumFractionDigits: 2 }); }
   function introTot(t) { return t.filas.reduce(function (a, f) { return a + (+f.precio || 0) * (+f.kg || 0); }, 0); }
+  /* Solicitud de camiones (pestaña privada, pedido de Renzo 24/12/2026): por transporte, cada camión pedido con
+     fecha, hora de carga, colgado o de piso, dónde carga y destino. Se guarda en privado/solicitudes
+     { lista: [{ id, transporte, fecha, hora, tipo, carga, destino, nota }], ts }. La ven solo las cuentas de Cámara. */
+  var SOLI_TIPOS = ['Colgado', 'De piso'];
+  function soliLista() { return ((S.soli && S.soli.lista) || []).slice(); }
+  function soliGuardar(l, msg) {
+    S.soli = { lista: l, ts: Date.now() };
+    clearTimeout(timers.soli); timers.soli = setTimeout(function () { store.set('privado', 'solicitudes', { lista: clone(S.soli.lista), ts: S.soli.ts }).then(function () { var g = $('g-soli'); if (g) g.textContent = msg || 'Guardado.'; }, function (e) { avisar('No se pudo guardar: ' + e.message, 6000); }); }, 500);
+  }
+  function soliUsados(campo) { var v = {}; soliLista().forEach(function (x) { var t = String(x[campo] || '').trim(); if (t) v[t.toUpperCase()] = t; }); return Object.keys(v).sort().map(function (k) { return v[k]; }); }
+  function soliDiaTxt(f) { return f ? diaCorto(f) : 'Sin fecha'; }
+  function soliWA(tr, filas) {
+    var hr = new Date().getHours(), t = [(hr < 13 ? '¡Buen día!' : hr < 20 ? '¡Buenas tardes!' : '¡Buenas noches!') + ' 👋', '', '🚛 *SOLICITUD DE CAMIONES — ' + String(tr).toUpperCase() + '*'];
+    filas.forEach(function (x, i) {
+      t.push('', (i < 10 ? ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'][i] : (i + 1) + '.') + ' 🗓️ *' + soliDiaTxt(x.fecha).toUpperCase() + '*' + (x.hora ? ' · 🕗 ' + x.hora + ' hs' : ''));
+      if (x.tipo) t.push('🚚 Camión ' + x.tipo.toLowerCase());
+      if (x.carga) t.push('📍 Carga en: ' + x.carga);
+      if (x.destino) t.push('🏁 Destino: ' + x.destino);
+      if (x.nota) t.push('📝 _' + x.nota + '_');
+    });
+    t.push('', '💬 Cualquier duda me avisan. ¡Muchas gracias! 🙌');
+    return t.join('\n');
+  }
+  function renderSoli() {
+    var el = $('view-soli'); if (!el) return;
+    var hy = hoy(), todas = soliLista(), ver = S.soliViejas ? todas : todas.filter(function (x) { return !x.fecha || x.fecha >= hy; });
+    ver.sort(function (a, b) { return String(a.transporte || '').localeCompare(String(b.transporte || '')) || String(a.fecha || '').localeCompare(String(b.fecha || '')) || String(a.hora || '').localeCompare(String(b.hora || '')); });
+    var N = S.soliN || {}, dl = function (id, campo) { return '<datalist id="' + id + '">' + soliUsados(campo).map(function (v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>'; };
+    var h = '<div class="nav"><h2 class="tit">Solicitud de camiones <small>solo vos la ves</small></h2><div class="acc"><span class="guardado" id="g-soli"></span></div></div>'
+      + dl('so-dl-tr', 'transporte') + dl('so-dl-ca', 'carga') + dl('so-dl-de', 'destino');
+    // Alta de una solicitud.
+    h += '<div class="panel so-nuevo"><p class="so-tit">+ Nueva solicitud</p><div class="so-form">'
+      + '<label>Transporte<input type="text" data-solin="transporte" list="so-dl-tr" value="' + esc(N.transporte || '') + '" placeholder="Nombre del transporte"></label>'
+      + '<label>Fecha<input type="date" data-solin="fecha" value="' + esc(N.fecha || proxTrabajo(hy)) + '"></label>'
+      + '<label>Hora de carga<input type="time" data-solin="hora" value="' + esc(N.hora || '') + '"></label>'
+      + '<label>Colgado o de piso<select data-solin="tipo">' + SOLI_TIPOS.map(function (t) { return '<option' + ((N.tipo || SOLI_TIPOS[0]) === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>'
+      + '<label>Dónde carga<input type="text" data-solin="carga" list="so-dl-ca" value="' + esc(N.carga || '') + '" placeholder="Ej.: Qualitá"></label>'
+      + '<label>Destino<input type="text" data-solin="destino" list="so-dl-de" value="' + esc(N.destino || '') + '" placeholder="Adónde va"></label>'
+      + '<label class="so-nota">Nota<input type="text" data-solin="nota" value="' + esc(N.nota || '') + '" placeholder="Opcional"></label>'
+      + '<button class="btn pri" data-act="soli-agregar">Agregar</button></div></div>';
+    h += '<p class="so-filtro"><label><input type="checkbox" id="soli-viejas"' + (S.soliViejas ? ' checked' : '') + '> Ver también las de días pasados</label></p>';
+    if (!ver.length) h += '<p class="state">' + (todas.length ? 'No hay solicitudes de hoy en adelante.' : 'Todavía no cargaste solicitudes.') + '</p>';
+    // Un cuadro por transporte.
+    var grupos = {}, orden = [];
+    ver.forEach(function (x) { var k = String(x.transporte || 'Sin transporte').trim() || 'Sin transporte'; if (!grupos[k]) { grupos[k] = []; orden.push(k); } grupos[k].push(x); });
+    orden.forEach(function (k) {
+      var l = grupos[k];
+      h += '<div class="panel so-grupo"><div class="so-cab"><h3>🚛 ' + esc(k.toUpperCase()) + ' <small>' + l.length + (l.length === 1 ? ' camión' : ' camiones') + '</small></h3>'
+        + '<button class="btn sm wa" data-act="soli-wa" data-tr="' + esc(k) + '">📤 WhatsApp</button></div>'
+        + '<div class="so-scroll"><table class="so-tab"><thead><tr><th>Fecha</th><th>Hora de carga</th><th>Colgado / de piso</th><th>Carga en</th><th>Destino</th><th>Nota</th><th></th></tr></thead><tbody>'
+        + l.map(function (x) {
+          var c = function (campo, tipo, extra) { return '<input type="' + tipo + '" data-soli="' + x.id + ',' + campo + '" value="' + esc(x[campo] || '') + '"' + (extra || '') + '>'; };
+          return '<tr' + (x.fecha && x.fecha < hy ? ' class="so-vieja"' : '') + '><td>' + c('fecha', 'date') + '<div class="so-dia">' + esc(soliDiaTxt(x.fecha)) + '</div></td><td>' + c('hora', 'time') + '</td>'
+            + '<td><select data-soli="' + x.id + ',tipo">' + SOLI_TIPOS.map(function (t) { return '<option' + (x.tipo === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></td>'
+            + '<td>' + c('carga', 'text', ' list="so-dl-ca"') + '</td><td>' + c('destino', 'text', ' list="so-dl-de"') + '</td><td>' + c('nota', 'text') + '</td>'
+            + '<td class="so-acc"><button class="btn sm" data-act="soli-dup" data-id="' + x.id + '" title="Otro camión igual">Duplicar</button>' + botonBorrar('soli-borrar', x.id, 'Borrar') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+    });
+    el.innerHTML = h;
+  }
+  function soliCambio(inp) {
+    var a = inp.dataset.soli.split(','), l = soliLista(), x = l.filter(function (y) { return y.id === a[0]; })[0]; if (!x) return;
+    x[a[1]] = String(inp.value || '').trim();
+    if (a[1] === 'fecha') { var d = inp.parentNode.querySelector('.so-dia'); if (d) d.textContent = soliDiaTxt(x.fecha); }
+    soliGuardar(l);
+  }
   function renderIntro() {
     var el = $('view-intro'), d = introDatos(), gen = 0;
     var h = '<div class="nav"><h2 class="tit">Introducción $ <small>solo vos la ves</small></h2><div class="acc"><span class="guardado" id="g-intro"></span></div></div><div class="intro-grid">';
@@ -5653,16 +5722,17 @@
     if (!store || !store.signIn || S.solo) e.innerHTML = '';
     else if (!S.user) e.innerHTML = '<button class="btn sm lnk" data-act="ingresar">Ingresar para cargar</button>';
     else e.innerHTML = '<span>' + esc(S.user.email) + (S.editor ? '' : ' · sin permiso para cargar') + '</span><button class="btn sm lnk" data-act="salir">Salir</button>';
-    $('tab-pedidos').hidden = !S.editor; $('tab-clientes').hidden = !S.editor; $('tab-stock').hidden = !S.editor; $('tab-camara').hidden = !S.camaraOk || !!S.solo; $('tab-tunel').hidden = !S.camaraOk || !!S.solo; $('tab-fichas').hidden = !S.camaraOk || !!S.solo; $('tab-intro').hidden = !S.camaraOk || !!S.solo;
+    $('tab-pedidos').hidden = !S.editor; $('tab-clientes').hidden = !S.editor; $('tab-stock').hidden = !S.editor; $('tab-camara').hidden = !S.camaraOk || !!S.solo; $('tab-tunel').hidden = !S.camaraOk || !!S.solo; $('tab-fichas').hidden = !S.camaraOk || !!S.solo; $('tab-intro').hidden = !S.camaraOk || !!S.solo; $('tab-soli').hidden = !S.camaraOk || !!S.solo;
     if (S.tab === 'camara' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'camara'; S.tab = 'inicio'; }
     if (S.tab === 'tunel' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'tunel'; S.tab = 'inicio'; }
     if (S.tab === 'fichas' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'fichas'; S.tab = 'inicio'; }
     if (S.tab === 'intro' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'intro'; S.tab = 'inicio'; }
+    if (S.tab === 'soli' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'soli'; S.tab = 'inicio'; }
     $('tabs').classList.toggle('muchas', !!S.editor);
     // Si la página se abrió (o se recargó sola) en Pedidos o Clientes, se vuelve ahí apenas se confirma el permiso.
     if ((S.tab === 'pedidos' || S.tab === 'clientes' || S.tab === 'stock') && !S.editor) { S.volver = S.tab; S.tab = 'inicio'; }
     TABS.forEach(function (t) { $('view-' + t).hidden = S.tab !== t; if (S.tab !== t) $('view-' + t).innerHTML = ''; var tb = $('tab-' + t); if (tb) tb.setAttribute('aria-selected', String(S.tab === t)); });
-    if (S.tab === 'medias') renderMedias(); else if (S.tab === 'pedidos') renderPedidos(); else if (S.tab === 'produccion' || S.tab === 'ciclo3') renderProduccion(); else if (S.tab === 'logistica') renderLogistica(); else if (S.tab === 'fichas') renderFichas(); else if (S.tab === 'intro') renderIntro(); else if (S.tab === 'rendering') renderRendering(); else if (S.tab === 'clientes') renderClientes(); else if (S.tab === 'stock') renderStock(); else if (S.tab === 'camara') renderCamara(); else if (S.tab === 'tunel') renderTunel(); else renderInicio();
+    if (S.tab === 'medias') renderMedias(); else if (S.tab === 'pedidos') renderPedidos(); else if (S.tab === 'produccion' || S.tab === 'ciclo3') renderProduccion(); else if (S.tab === 'logistica') renderLogistica(); else if (S.tab === 'fichas') renderFichas(); else if (S.tab === 'intro') renderIntro(); else if (S.tab === 'soli') renderSoli(); else if (S.tab === 'rendering') renderRendering(); else if (S.tab === 'clientes') renderClientes(); else if (S.tab === 'stock') renderStock(); else if (S.tab === 'camara') renderCamara(); else if (S.tab === 'tunel') renderTunel(); else renderInicio();
   }
   // Cuando llegan datos nuevos no se redibuja la pantalla en la que se está escribiendo.
   function renderDatos() {
@@ -5935,6 +6005,21 @@
     else if (a === 'q-leer-texto') { if (S.dictando) pararDictado(); leerPegado(); }
     else if (a === 'q-dictar') { dictar(); }
     else if (a === 'carga-sur') { S.cargaSur = !S.cargaSur; render(); }
+    else if (a === 'soli-agregar') {
+      var N = S.soliN || {}, vv = function (k) { var e = document.querySelector('[data-solin="' + k + '"]'); return String(e ? e.value : (N[k] || '')).trim(); };
+      var nu = { id: uid(), transporte: vv('transporte'), fecha: vv('fecha'), hora: vv('hora'), tipo: vv('tipo') || SOLI_TIPOS[0], carga: vv('carga'), destino: vv('destino'), nota: vv('nota') };
+      if (!nu.transporte) { avisar('Poné el transporte.', 3000); var et = document.querySelector('[data-solin="transporte"]'); if (et) et.focus(); return; }
+      var ls = soliLista(); ls.push(nu); soliGuardar(ls, 'Solicitud agregada.');
+      // Queda el transporte, el día y dónde carga para cargar el próximo rápido; se limpia lo demás.
+      S.soliN = { transporte: nu.transporte, fecha: nu.fecha, tipo: nu.tipo, carga: nu.carga }; renderSoli(); avisar('Solicitud agregada.', 2000);
+    }
+    else if (a === 'soli-borrar') { if (!confirma('soli-borrar' + D.i)) { renderSoli(); return; } soliGuardar(soliLista().filter(function (y) { return y.id !== D.i; }), 'Borrado.'); renderSoli(); }
+    else if (a === 'soli-dup') { var ld = soliLista(), xd = ld.filter(function (y) { return y.id === D.id; })[0]; if (xd) { var cp = clone(xd); cp.id = uid(); ld.splice(ld.indexOf(xd) + 1, 0, cp); soliGuardar(ld, 'Duplicado.'); renderSoli(); } }
+    else if (a === 'soli-wa') {
+      var hy2 = hoy(), lw = soliLista().filter(function (y) { return (String(y.transporte || 'Sin transporte').trim() || 'Sin transporte') === D.tr && (S.soliViejas || !y.fecha || y.fecha >= hy2); })
+        .sort(function (p, q) { return String(p.fecha || '').localeCompare(String(q.fecha || '')) || String(p.hora || '').localeCompare(String(q.hora || '')); });
+      if (lw.length) { var tw = soliWA(D.tr, lw); if (window.__mock) window.__mock.wa = tw; compartirWhatsApp(tw); }
+    }
     else if (a === 'carga-otra') { var io = $('carga-dia-otra'); if (io) { try { io.showPicker(); } catch (er) { io.focus(); io.click(); } } }
     else if (a === 'carga-dia') { if (S.tab === 'pedidos') { if (D.v) { S.pd = D.v; S.cargaSegun = false; S.abierto = {}; } else S.cargaSegun = true; } else S.cargaDia = D.v || ''; render(); }
     else if (a === 'q-nuevo') { S.prop.push(pedidoVacio()); renderPedidos(); var fq = $('q' + (S.prop.length - 1) + 'cliente'); if (fq) fq.focus(); }
@@ -6402,12 +6487,15 @@
     if (t.id === 'pf-txt' && S.pf) { S.pf.txt = t.value; S.pf.res = null; S.pf.error = ''; var rs = leerFaenaPegada(t.value), pv = $('pf-prev'), bg = $('pf-guardar'); if (pv) pv.innerHTML = faenaPegadaHTML(rs, semanaPegada(rs, S.sem)); if (bg) bg.disabled = !Object.keys(rs).some(function (k) { return rs[k].length; }); return; }
     if (t.id === 'pegar-cli') { S.pegarCli = t.value; return; }
     if (t.id === 'carga-dia-sel') { var vs = t.value; if (vs === '__otra') { S.cargaOtra = true; } else { S.cargaOtra = false; if (vs === '__segun') S.cargaSegun = true; else { S.pd = vs; S.cargaSegun = false; S.abierto = {}; } } setTimeout(render, 0); return; }
+    if (t.id === 'soli-viejas') { S.soliViejas = t.checked; renderSoli(); return; }
     if (t.id === 'carga-sur-chk') { S.cargaSur = t.checked; setTimeout(render, 0); return; }
     if (t.id === 'carga-dia-otra') { if (S.tab === 'pedidos' && t.value) { S.pd = t.value; S.cargaSegun = false; S.abierto = {}; } else S.cargaDia = t.value || ''; setTimeout(render, 0); return; }
     if (t.id === 'pegar-txt') { altoPegar(t); S.pegarTxt = t.value; if (S.msg.fotos) { S.msg.fotos = ''; pintarMsg('fotos'); } return; }
     if (t.id === 'cam-nombre') { S.camNombre = t.value; return; }
     if (t.id === 'pc-txt') { S.pegCortesTxt = t.value; return; }
     if (t.dataset && t.dataset.intro) { introCambio(t); return; }
+    if (t.dataset && t.dataset.soli) { soliCambio(t); return; }
+    if (t.dataset && t.dataset.solin) { S.soliN = S.soliN || {}; S.soliN[t.dataset.solin] = t.value; return; }
     if (t.dataset && t.dataset.dir) { guardarDir(t); return; }
     if (t.id === 'dir-q') { S.dirQ = t.value; var dp = document.querySelector('.dir-panel'); if (dp) { var tmp = document.createElement('div'); tmp.innerHTML = dirHTML(); dp.replaceWith(tmp.firstChild); var dq = $('dir-q'); if (dq) { dq.focus(); dq.setSelectionRange(dq.value.length, dq.value.length); } } return; }
     if (t.id === 'ic-tot' || t.id === 'ic-emb' || t.id === 'ic-libre') { S.introCalc = S.introCalc || {}; S.introCalc[t.id.slice(3)] = t.value; var co = $('ic-cor'); if (co) co.textContent = introCalcCortes(); var rs = $('ic-res'); if (rs) rs.textContent = introCuenta(S.introCalc.libre); return; }
@@ -7041,7 +7129,7 @@
       if (!u) { S.em = null; S.ep = null; S.prop = []; S.camaraOk = false; S.cam = {}; render(); return; }
       if (store.puedeCamara) store.puedeCamara(u.email).then(function (c) {
         S.camaraOk = !!c;
-        if (c && (S.volver === 'camara' || S.volver === 'tunel' || S.volver === 'fichas' || S.volver === 'intro')) { S.tab = S.volver; S.volver = null; }
+        if (c && (S.volver === 'camara' || S.volver === 'tunel' || S.volver === 'fichas' || S.volver === 'intro' || S.volver === 'soli')) { S.tab = S.volver; S.volver = null; }
         render();
       });
       (store.renovar ? store.renovar() : Promise.resolve()).then(null, function () {}).then(function () { return store.esEditor(u.email); }).then(function (ok) {
@@ -7072,6 +7160,7 @@
               if ((S.stock ? S.stock.ts : null) !== antesSt && S.tab === 'stock' && !escribiendo()) renderStock(); stkMandar();
               var pas = l.filter(function (x) { return x.id === 'pasados'; })[0], antesPa = JSON.stringify(S.pasados || {}); S.pasados = pas ? clone(pas) : {}; delete S.pasados.id; if (JSON.stringify(S.pasados) !== antesPa && S.tab === 'produccion' && !ocupado()) render();
               var dir = l.filter(function (x) { return x.id === 'direcciones'; })[0], antesD = JSON.stringify(S.dirs || null); S.dirs = dir ? clone(dir) : {}; delete S.dirs.id; if (JSON.stringify(S.dirs) !== antesD && !escribiendo()) { if (S.tab === 'clientes') renderClientes(); else if (S.tab === 'pedidos') renderPedidos(); }
+              var sol = l.filter(function (x) { return x.id === 'solicitudes'; })[0], antesSo = JSON.stringify(S.soli || null); S.soli = sol || null; if (JSON.stringify(S.soli || null) !== antesSo && S.tab === 'soli' && !escribiendo()) renderSoli();
               var itr = l.filter(function (x) { return x.id === 'intro'; })[0], antesI = JSON.stringify(S.intro || null); S.intro = itr || null; if (JSON.stringify(S.intro) !== antesI && S.tab === 'intro' && !escribiendo()) renderIntro();
               var cgs = l.filter(function (x) { return x.id === 'cargas'; })[0]; S.cargas = cgs ? clone(cgs) : {}; delete S.cargas.id;
               var chf = l.filter(function (x) { return x.id === 'choferes'; })[0], antesCh = JSON.stringify(S.choferes || null); S.choferes = chf || null;

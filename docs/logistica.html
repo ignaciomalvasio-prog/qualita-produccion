@@ -1345,6 +1345,25 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
 .cc-l input{width:80px;text-align:center}
 .vacio-ia{background:#fff3e0;border:1px solid #f0a54a;color:#7a3e00;border-radius:8px;padding:8px 10px;margin:6px 0}
 .rec-cli{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.rec-cli span{font-weight:700;font-size:13px}.rec-cli input{flex:1;min-width:0;padding:6px 8px;border:1px solid #c9d6de;border-radius:6px;font:inherit}
+/* Solicitud de camiones (24/12/2026). */
+.so-nuevo{margin-bottom:12px}.so-tit{font:700 17px var(--display);color:#17364a;margin:0 0 8px;letter-spacing:.02em}
+.so-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+.so-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:#2a5f7d;text-transform:uppercase;letter-spacing:.03em}
+.so-form input,.so-form select{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
+.so-form .btn.pri{height:36px}
+.so-filtro{margin:4px 0 10px;font-size:14px;color:var(--muted)}
+.so-grupo{margin-bottom:12px}.so-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.so-cab h3{margin:0;font:700 19px var(--display);color:#fff;background:#2a86b8;border-radius:6px;padding:4px 12px;letter-spacing:.03em}.so-cab h3 small{font-size:13px;color:#e6f1fb;font-weight:400;margin-left:6px}
+.so-scroll{overflow-x:auto}
+.so-tab{width:100%;border-collapse:collapse;min-width:760px}
+.so-tab th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#2a5f7d;text-align:left;padding:4px 6px;border-bottom:2px solid #2a86b8}
+.so-tab td{padding:4px 6px;border-bottom:1px solid #d5dee4;vertical-align:top}
+.so-tab tbody tr:nth-child(even){background:#eef5f9}
+.so-tab input,.so-tab select{font:inherit;font-size:14px;width:100%;min-width:0;padding:4px 6px;border:1px solid transparent;border-radius:5px;background:transparent}
+.so-tab input:hover,.so-tab select:hover{border-color:var(--line)}.so-tab input:focus,.so-tab select:focus{border-color:#2a86b8;background:#fff;outline:none}
+.so-dia{font-size:11.5px;color:#5a7a8c;padding-left:6px}
+.so-acc{white-space:nowrap;text-align:right}.so-acc .btn{margin-left:4px}
+.so-vieja td{opacity:.6}
 .intro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 .intro-tab{width:100%;border-collapse:collapse}
 .intro-tab th,.intro-tab td{border:1px solid #9aa8b2;padding:6px 8px;text-align:center}
@@ -1477,6 +1496,8 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
 .cb-dia:hover{border-color:#2a86b8;background:#f2f8fc}
 .cb-dia .cd-a{font-size:12px;color:#2a5f7d;white-space:nowrap}.cb-dia .cd-f{font:700 21px var(--display);letter-spacing:.02em}.cb-dia .cd-c{font-size:11.5px;color:#5a7a8c}
 .cb-dia.on{background:#2a86b8;border-color:#2a86b8;color:#fff}.cb-dia.on .cd-a,.cb-dia.on .cd-c{color:#e6f1fb}
+.cb-dia.fer{border-color:#e3a3a0;background:#fdf0ef;color:#a3201a}.cb-dia.fer .cd-a,.cb-dia.fer .cd-c{color:#a3201a;font-weight:700}
+.cb-dia.fer.on{background:#c0392b;border-color:#c0392b;color:#fff}.cb-dia.fer.on .cd-a,.cb-dia.fer.on .cd-c{color:#fff}
 .cb-otros{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 4px}
 .cb-lnk{background:none;border:0;padding:0;font:inherit;font-size:13.5px;color:#2a5f7d;text-decoration:underline;cursor:pointer;position:relative;text-align:left}
 .cb-lnk.on{font-weight:700;color:#17364a;text-decoration:none;background:#e7f2fa;border-radius:6px;padding:2px 6px}
@@ -1516,10 +1537,12 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
       <button class="tab tab-cam" role="tab" id="tab-tunel" data-tab="tunel" aria-selected="false" hidden>Túnel 🔒</button>
       <button class="tab tab-cam" role="tab" id="tab-fichas" data-tab="fichas" aria-selected="false" hidden>Fichas 🔒</button>
       <button class="tab tab-cam" role="tab" id="tab-intro" data-tab="intro" aria-selected="false" hidden>Introducción $ 🔒</button>
+      <button class="tab tab-cam" role="tab" id="tab-soli" data-tab="soli" aria-selected="false" hidden>Solicitud camiones 🔒</button>
     </nav>
   </header>
   <main>
     <section class="view" id="view-inicio"></section>
+    <section class="view" id="view-soli" hidden></section>
     <section class="view" id="view-pedidos" hidden></section>
     <section class="view" id="view-produccion" hidden></section>
     <section class="view" id="view-ciclo3" hidden></section>

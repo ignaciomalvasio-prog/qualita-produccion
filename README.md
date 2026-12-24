@@ -613,3 +613,5 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (24/12/2026) Pedidos: el cuadro «Mensaje con los pedidos» queda siempre abierto debajo de la barra de carga, listo para pegar; «Borrar» lo limpia sin cerrarlo. Prueba: tests/prueba209.js.
 - (24/12/2026) Pedidos: el cuadro para pegar arranca bajito (3 renglones) y crece solo con lo que se pega.
 - (24/12/2026) Pedidos: el día de carga se elige con tarjetas grandes (día, fecha y cuántos pedidos tiene), con «Según el pedido» y «Otra fecha…» al costado (opción 3 de Renzo). Prueba: tests/prueba210.js.
+- (24/12/2026) Feriados: Pedidos arranca en el próximo día que se trabaja (saltea feriados sin carga) y en las tarjetas de día el feriado se ve en rojo con «🚫 Feriado» (se puede elegir igual).
+- (24/12/2026) Nueva pestaña privada «Solicitud camiones 🔒» (solo las cuentas de Cámara): por transporte, cada camión con fecha, hora de carga, colgado o de piso, dónde carga, destino y nota; se edita en la tabla, Duplicar/Borrar, y «📤 WhatsApp» manda la solicitud de ese transporte. Guarda en privado/solicitudes. Prueba: tests/prueba211.js.
