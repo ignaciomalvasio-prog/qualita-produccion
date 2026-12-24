@@ -14,6 +14,6 @@ for(const w of [1300,400]){const p=await b.newPage({viewport:{width:w,height:900
   const d=await p.evaluate(()=>window.__mock.docs['ddjj-muertos'].lista);
   ok(d.length===2&&d[0].id==='m1'&&d[0].emerg===true&&d[0].obs==='Playa de emergencia'&&d[0].lugar==='CORRAL','se guarda en el mismo renglón: playa de emergencia');
   const fila=await p.locator('tr:has-text("261770")').innerText();
-  ok(/emergencia/.test(fila)&&/Playa de emergencia/.test(fila),'en el listado queda marcado');}
+  ok(/emergencia/.test(fila)&&/PLAYA DE EMERGENCIA/.test(fila),'en el listado queda marcado');}
  ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0,w+' sin desborde');ok(!errs.length,w+' errores: '+(errs.join('|')||'ninguno'));await p.close();}
 await b.close();console.log(mal?'FALLARON '+mal:'todo bien');process.exit(mal?1:0);})();

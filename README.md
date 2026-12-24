@@ -609,3 +609,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (21/12/2026) Hoja de ruta: si se manda solo el primer viaje de un chofer que tiene otro viaje ese día, sale sin la despedida; la despedida va con el último viaje (o cuando se mandan juntos). Prueba: tests/prueba208.js.
 - Centro de desposte › Faena y mortalidad (Sabi 22/12): columna "Temp. ambiente" al lado de la hora de arribo: temperatura de Colonia Caroya a esa hora (redondeada a la hora), de Open-Meteo (archivo del año + últimos 92 días, se lee desde la página; en prueba window.__mock.clima). Prueba: tests/prueba922.js.
 - (22/12/2026) PDF a color de la planilla de producción: el nombre largo del cliente baja a un segundo renglón dentro de su recuadro en vez de pisar la cantidad.
+- Centro de desposte › Faena y mortalidad (Sabi 24/12): la observación de los muertos se muestra en mayúsculas (ej. PLAYA DE EMERGENCIA).

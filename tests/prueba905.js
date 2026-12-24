@@ -18,7 +18,7 @@ for(const w of [1300,400]){
  await p.click('#nav a[data-t="faena"]');await p.waitForTimeout(400);
  const filas=await p.evaluate(()=>[...document.querySelectorAll('.dj-rm tbody tr')].map(r=>r.innerText.replace(/\s+/g,' ').trim()));
  if(w===1300){console.log(filas.join('\n'));
-  ok(filas.some(f=>/261756.*CORRAL.*Playa de emergencia \(A1, faena N° 34612\).*emergencia A1/.test(f)),'261756 (A1, 1 cabeza) entra como muerto en corral, marcado');
+  ok(filas.some(f=>/261756.*CORRAL.*PLAYA DE EMERGENCIA \(A1, FAENA N° 34612\).*emergencia A1/.test(f)),'261756 (A1, 1 cabeza) entra como muerto en corral, marcado');
   ok(filas.some(f=>/261787.*emergencia A1/.test(f)),'261787 también');
   ok(filas.some(f=>/261789.*emergencia A1/.test(f)),'261789 (160 cabezas, A1 de 1 el 22/10) entra');ok(!filas.some(f=>/299999/.test(f)),'tropa de un solo animal (299999), no es muerto');
   ok(!filas.some(f=>/261732/.test(f)),'261732: A1 con 40 cabezas (más faena), no es muerto');
