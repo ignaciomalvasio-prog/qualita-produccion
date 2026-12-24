@@ -612,3 +612,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › Faena y mortalidad (Sabi 24/12): la observación de los muertos se muestra en mayúsculas (ej. PLAYA DE EMERGENCIA).
 - (24/12/2026) Pedidos: el cuadro «Mensaje con los pedidos» queda siempre abierto debajo de la barra de carga, listo para pegar; «Borrar» lo limpia sin cerrarlo. Prueba: tests/prueba209.js.
 - (24/12/2026) Pedidos: el cuadro para pegar arranca bajito (3 renglones) y crece solo con lo que se pega.
+- (24/12/2026) Pedidos: el día de carga se elige con tarjetas grandes (día, fecha y cuántos pedidos tiene), con «Según el pedido» y «Otra fecha…» al costado (opción 3 de Renzo). Prueba: tests/prueba210.js.

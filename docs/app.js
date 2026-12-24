@@ -3532,6 +3532,18 @@
   }
   /* Pedidos: la carga en una barra compacta de una línea (opción 2 que eligió Renzo, 17/12/2026):
      + Pedido · Foto · Texto · A mano · Dictar · para [día] · ☐ Cortes de sur. */
+  /* Día de carga en tarjetas grandes, con cuántos pedidos tiene cada día (opción 3 de Renzo, 24/12/2026). */
+  function cbDiasHTML(sel, dias) {
+    var cuenta = {}; (S.pedidos || []).forEach(function (p) { if (p.entrega && pasaFiltro(p.vendedor)) cuenta[p.entrega] = (cuenta[p.entrega] || 0) + 1; });
+    var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    return '<div class="cb-dias" role="group" aria-label="Día de entrega de lo que se carga"><span class="cb-para">Para el</span>' + dias.map(function (f) {
+      var x = f.split('-'), dw = new Date(+x[0], +x[1] - 1, +x[2]).getDay(), k = cuenta[f] || 0, on = f === sel;
+      return '<button class="cb-dia' + (on ? ' on' : '') + '" data-act="carga-dia" data-v="' + f + '" aria-pressed="' + on + '"><span class="cd-a">' + DIAS[dw] + (f === mas(hoy(), 1) ? ' · mañana' : f === hoy() ? ' · hoy' : '') + '</span>'
+        + '<span class="cd-f">' + x[2] + '/' + x[1] + '</span><span class="cd-c">' + (k ? k + (k === 1 ? ' pedido' : ' pedidos') : 'sin pedidos') + '</span></button>';
+    }).join('')
+      + '<div class="cb-otros"><button class="cb-lnk' + (!sel ? ' on' : '') + '" data-act="carga-dia" data-v="" aria-pressed="' + !sel + '">Según el pedido</button>'
+      + '<span class="cb-otra"><button class="cb-lnk' + (sel && dias.slice(0, 6).indexOf(sel) < 0 ? ' on' : '') + '" data-act="carga-otra">' + (sel && dias.slice(0, 6).indexOf(sel) < 0 ? esc(diaCorto(sel)) : 'Otra fecha…') + '</button><input type="date" id="carga-dia-otra" value="' + esc(sel) + '" aria-label="Otra fecha" tabindex="-1"></span></div></div>';
+  }
   function cargaBarHTML() {
     var conIA = !!(S.ia && S.ia.clave) || !!(window.__mock && window.__mock.ia), sel = cargaDiaActual(), dias = diasCarga();
     if (sel && dias.indexOf(sel) < 0) dias.push(sel);
@@ -3544,10 +3556,9 @@
       + '<button class="btn cb-btn' + (S.pegar ? ' activo' : '') + '" data-act="q-pegar"' + dis + ' title="Pegar el texto del pedido">📋 Texto</button>'
       + '<button class="btn cb-btn" data-act="q-nuevo" title="Cargar a mano">✏️ A mano</button>'
       + '<button class="btn cb-btn' + (S.dictando ? ' dictando' : '') + '" data-act="q-dictar"' + dis + '>' + (S.dictando ? '⏹ Detener' : '🎤 Dictar') + '</button>'
-      + '<span class="cb-para">para</span><select id="carga-dia-sel" aria-label="Día de entrega de lo que se carga">' + opt + '</select>'
-      + (S.cargaOtra ? '<input type="date" id="carga-dia-otra" value="' + esc(sel) + '" aria-label="Otra fecha">' : '')
       + '<label class="cb-sur' + (S.cargaSur ? ' on' : '') + '"><input type="checkbox" id="carga-sur-chk"' + (S.cargaSur ? ' checked' : '') + '> ❄ Cortes de sur</label>'
       + '<span class="guardado" id="g-fotos"></span></div>'
+      + cbDiasHTML(sel, dias)
       + (S.cargaSur ? '<p class="small muted cb-nota">Lo próximo que subas, pegues o dictes se carga con los cortes y códigos del sur.</p>' : '')
       + repPendHTML()
       + (S.dictando ? '<p class="escuchando">● Escuchando… hablá tranquilo; lo que digas se va escribiendo abajo. Cuando termines tocá "Detener" y después "Leer".</p>' : '');
@@ -5924,6 +5935,7 @@
     else if (a === 'q-leer-texto') { if (S.dictando) pararDictado(); leerPegado(); }
     else if (a === 'q-dictar') { dictar(); }
     else if (a === 'carga-sur') { S.cargaSur = !S.cargaSur; render(); }
+    else if (a === 'carga-otra') { var io = $('carga-dia-otra'); if (io) { try { io.showPicker(); } catch (er) { io.focus(); io.click(); } } }
     else if (a === 'carga-dia') { if (S.tab === 'pedidos') { if (D.v) { S.pd = D.v; S.cargaSegun = false; S.abierto = {}; } else S.cargaSegun = true; } else S.cargaDia = D.v || ''; render(); }
     else if (a === 'q-nuevo') { S.prop.push(pedidoVacio()); renderPedidos(); var fq = $('q' + (S.prop.length - 1) + 'cliente'); if (fq) fq.focus(); }
     else if (a === 'rep-no') { S.repPend = []; renderPedidos(); }
