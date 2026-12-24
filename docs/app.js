@@ -5010,9 +5010,11 @@
      Se guarda en privado/solicitudes { lista: [{ id, transporte, fecha, hora, unidades, origen, destino, colgado, cargo, nota }], ts }.
      La ven solo las cuentas de Cámara. */
   function soliLista() { return ((S.soli && S.soli.lista) || []).slice(); }
-  function soliGuardar(l, msg) {
-    S.soli = { lista: l, ts: Date.now() };
-    clearTimeout(timers.soli); timers.soli = setTimeout(function () { store.set('privado', 'solicitudes', { lista: clone(S.soli.lista), ts: S.soli.ts }).then(function () { var g = $('g-soli'); if (g) g.textContent = msg || 'Guardado.'; }, function (e) { avisar('No se pudo guardar: ' + e.message, 6000); }); }, 400);
+  // Los nombres de transporte quedan guardados como solapas (trs), aunque todavía no tengan camiones (Renzo, 24/12/2026).
+  function soliTrsGuard() { return ((S.soli && S.soli.trs) || []).slice(); }
+  function soliGuardar(l, msg, trs) {
+    S.soli = { lista: l, trs: trs || soliTrsGuard(), ts: Date.now() };
+    clearTimeout(timers.soli); timers.soli = setTimeout(function () { store.set('privado', 'solicitudes', { lista: clone(S.soli.lista), trs: clone(S.soli.trs), ts: S.soli.ts }).then(function () { var g = $('g-soli'); if (g) g.textContent = msg || 'Guardado.'; }, function (e) { avisar('No se pudo guardar: ' + e.message, 6000); }); }, 400);
   }
   function soliUsados(campo) { var v = {}; soliLista().forEach(function (x) { var t = String(soliVal(x, campo) || '').trim(); if (t) v[t.toUpperCase()] = t; }); return Object.keys(v).sort().map(function (k) { return v[k]; }); }
   // Lo cargado con la primera versión (carga / tipo) se lee igual.
@@ -5023,7 +5025,14 @@
     if (k === 'cargo') return x.cargo != null ? x.cargo : '';
     return x[k] || '';
   }
-  function soliTr() { var t = S.soTr != null ? S.soTr : (soliUsados('transporte')[0] || ''); return String(t || '').trim(); }
+  function soliTrs() { var v = {}; soliTrsGuard().concat(soliUsados('transporte')).forEach(function (x) { x = String(x || '').trim(); if (x && !v[x.toUpperCase()]) v[x.toUpperCase()] = x; }); return Object.keys(v).sort().map(function (k) { return v[k]; }); }
+  function soliTr() { var t = S.soTr != null ? S.soTr : (soliTrs()[0] || ''); return String(t || '').trim(); }
+  function soliTrMenuHTML(nom) {
+    var n = soliLista().filter(function (y) { return String(y.transporte || '').trim().toUpperCase() === nom.toUpperCase(); }).length;
+    return '<div class="so-trmenu" role="dialog" aria-label="Cambiar o borrar ' + esc(nom) + '"><b>' + esc(nom.toUpperCase()) + '</b>'
+      + '<label>Cambiar nombre<input type="text" id="soli-ren" value="' + esc(nom) + '"></label><button class="btn sm pri" data-act="soli-ren" data-tr="' + esc(nom) + '">Guardar nombre</button>'
+      + botonBorrar('soli-trborrar', nom, '🗑 Borrar' + (n ? ' (y sus ' + n + (n === 1 ? ' camión)' : ' camiones)') : '')) + '<button class="btn sm" data-act="soli-trcerrar">Cancelar</button></div>';
+  }
   function soliLun() { return S.soLun || lunesDe(proxTrabajo(hoy())); }
   function soliDias(lun, filas) { var d = [], k; for (k = 0; k < 7; k++) { var f = mas(lun, k); if (k < 5 || filas.some(function (x) { return x.fecha === f; }) || (S.soExtra || {})[f]) d.push(f); } return d; }
   function soliDeSemana(tr, lun) { var fin = mas(lun, 6), T = String(tr || '').toUpperCase(); return soliLista().filter(function (x) { return String(x.transporte || '').trim().toUpperCase() === T && x.fecha >= lun && x.fecha <= fin; }).sort(function (a, b) { return String(a.fecha).localeCompare(String(b.fecha)) || String(a.hora || '99').localeCompare(String(b.hora || '99')); }); }
@@ -5046,13 +5055,14 @@
   }
   function renderSoli() {
     var el = $('view-soli'); if (!el) return;
-    var tr = soliTr(), lun = soliLun(), filas = tr ? soliDeSemana(tr, lun) : [], dias = soliDias(lun, filas), trs = soliUsados('transporte');
+    var tr = soliTr(), lun = soliLun(), filas = tr ? soliDeSemana(tr, lun) : [], dias = soliDias(lun, filas), trs = soliTrs();
     var dl = function (id, campo, extra) { var v = soliUsados(campo); (extra || []).forEach(function (e) { if (v.map(function (x) { return x.toUpperCase(); }).indexOf(e.toUpperCase()) < 0) v.push(e); }); return '<datalist id="' + id + '">' + v.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'; };
     var h = '<div class="nav"><h2 class="tit">Solicitud de camiones <small>solo vos la ves</small></h2><div class="acc"><span class="guardado" id="g-soli"></span></div></div>'
       + dl('so-dl-tr', 'transporte') + dl('so-dl-or', 'origen', ['Qualitá']) + dl('so-dl-de', 'destino') + dl('so-dl-ca', 'cargo', ['Qualitá']) + dl('so-dl-un', 'unidades', ['1 semi']);
     // Transporte y semana.
     h += '<div class="panel so-top"><label class="so-trl">Transporte<input type="text" id="soli-tr" list="so-dl-tr" value="' + esc(tr) + '" placeholder="Ej.: PASSERI" autocomplete="off"></label>'
-      + (trs.length > 1 ? '<div class="so-trs">' + trs.map(function (x) { return '<button class="btn sm' + (x.toUpperCase() === tr.toUpperCase() ? ' on' : '') + '" data-act="soli-tr" data-tr="' + esc(x) + '">' + esc(x.toUpperCase()) + '</button>'; }).join('') + '</div>' : '')
+      + (trs.length ? '<div class="so-trs">' + trs.map(function (x) { return '<button class="btn sm' + (x.toUpperCase() === tr.toUpperCase() ? ' on' : '') + '" data-act="soli-tr" data-tr="' + esc(x) + '" title="Dejalo apretado (o clic derecho) para cambiar el nombre o borrarlo">' + esc(x.toUpperCase()) + '</button>'; }).join('') + '</div>' : '')
+      + (S.soTrMenu ? soliTrMenuHTML(S.soTrMenu) : '')
       + '<div class="so-sem"><button class="btn step" data-act="soli-sem" data-d="-7" aria-label="Semana anterior">‹</button><span class="so-semt">Semana del ' + esc(diaCorto(lun)) + '</span><button class="btn step" data-act="soli-sem" data-d="7" aria-label="Semana siguiente">›</button></div></div>';
     if (!tr) { el.innerHTML = h + '<p class="state">Escribí el nombre del transporte para armar su planilla de la semana.</p>'; return; }
     // La planilla, como la de papel.
@@ -5088,7 +5098,12 @@
     soliGuardar(l);
   }
   // El transporte se toma recién al terminar de escribir (Enter o salir del casillero), así se escribe la palabra entera (Renzo, 24/12/2026).
-  document.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'soli-tr') { S.soTr = String(t.value || '').trim(); renderSoli(); } });
+  document.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'soli-tr') { S.soTr = String(t.value || '').trim(); var g = soliTrsGuard(); if (S.soTr && soliTrs().map(function (x) { return x.toUpperCase(); }).indexOf(S.soTr.toUpperCase()) < 0) { g.push(S.soTr); soliGuardar(soliLista(), 'Transporte guardado.', g); } renderSoli(); } });
+  // Apretado (o clic derecho) sobre la solapa de un transporte: cambiarle el nombre o borrarlo.
+  var soliApr = null;
+  document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('[data-act="soli-tr"]'); if (!b) return; clearTimeout(soliApr); soliApr = setTimeout(function () { soliApr = 'hecho'; S.soTrMenu = b.dataset.tr; renderSoli(); var r = $('soli-ren'); if (r) r.focus(); }, 600); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { document.addEventListener(ev, function () { if (soliApr !== 'hecho') clearTimeout(soliApr); }, true); });
+  document.addEventListener('contextmenu', function (e) { var b = e.target.closest && e.target.closest('[data-act="soli-tr"]'); if (!b) return; e.preventDefault(); S.soTrMenu = b.dataset.tr; renderSoli(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'soli-tr') e.target.blur(); });
   function soliNueva(tr, f, base) {
     var u = soliLista().filter(function (y) { return String(y.transporte || '').toUpperCase() === tr.toUpperCase(); }).pop() || {};
@@ -6064,7 +6079,19 @@
     else if (a === 'q-leer-texto') { if (S.dictando) pararDictado(); leerPegado(); }
     else if (a === 'q-dictar') { dictar(); }
     else if (a === 'carga-sur') { S.cargaSur = !S.cargaSur; render(); }
-    else if (a === 'soli-tr') { S.soTr = D.tr; renderSoli(); }
+    else if (a === 'soli-tr') { if (soliApr === 'hecho') { soliApr = null; return; } S.soTr = D.tr; S.soTrMenu = null; renderSoli(); }
+    else if (a === 'soli-trcerrar') { S.soTrMenu = null; renderSoli(); }
+    else if (a === 'soli-ren') {
+      var vie = D.tr, nue = String(($('soli-ren') || {}).value || '').trim(); if (!nue) { avisar('Escribí el nombre.', 2500); return; }
+      var lr = soliLista().map(function (y) { if (String(y.transporte || '').trim().toUpperCase() === vie.toUpperCase()) { y = clone(y); y.transporte = nue; } return y; });
+      var gr = soliTrsGuard().filter(function (x) { return x.toUpperCase() !== vie.toUpperCase() && x.toUpperCase() !== nue.toUpperCase(); }); gr.push(nue);
+      soliGuardar(lr, 'Nombre cambiado.', gr); if (String(S.soTr || '').toUpperCase() === vie.toUpperCase() || S.soTr == null) S.soTr = nue; S.soTrMenu = null; renderSoli(); avisar('Ahora se llama ' + nue.toUpperCase() + '.', 2500);
+    }
+    else if (a === 'soli-trborrar') {
+      if (!confirma('soli-trborrar' + D.i)) { renderSoli(); return; }
+      var vb = String(D.i || '').toUpperCase(), lb2 = soliLista().filter(function (y) { return String(y.transporte || '').trim().toUpperCase() !== vb; }), gb = soliTrsGuard().filter(function (x) { return x.toUpperCase() !== vb; });
+      soliGuardar(lb2, 'Transporte borrado.', gb); if (String(S.soTr || '').toUpperCase() === vb) S.soTr = null; S.soTrMenu = null; renderSoli(); avisar('Borrado.', 2000);
+    }
     else if (a === 'soli-sem') { S.soLun = mas(soliLun(), +D.d); renderSoli(); }
     else if (a === 'soli-extra') { S.soExtra = S.soExtra || {}; S.soExtra[D.f] = 1; renderSoli(); }
     else if (a === 'soli-fila') { var tf = soliTr(); if (!tf) return; var lf = soliLista(); lf.push(soliNueva(tf, D.f)); soliGuardar(lf, 'Camión agregado.'); renderSoli(); var nf = document.querySelector('[data-soli="' + lf[lf.length - 1].id + ',hora"]'); if (nf) nf.focus(); }

@@ -619,3 +619,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (24/12/2026) Solicitud de camiones: el transporte se escribe entero (se toma al tocar Enter o salir del casillero) y se sacó la columna «A cargo de».
 - (24/12/2026) Las cinco solapas privadas (Cámara, Túnel, Fichas, Introducción $, Solicitud camiones) van juntas en una sola «🔒 Solo yo ▾»: al tocarla se abre el menú y se elige; la solapa muestra cuál está abierta.
 - (24/12/2026) Cuadros: se puede mover entre casilleros con las flechas del teclado, como en Excel (↑ ↓ cambia de renglón en la misma columna, ← → al de al lado). Prueba: tests/prueba212.js.
+- (24/12/2026) Solicitud de camiones: cada transporte escrito queda guardado como solapa (aunque no tenga camiones); dejándolo apretado o con clic derecho se le cambia el nombre (pasa sus camiones) o se borra. Prueba: tests/prueba213.js.
