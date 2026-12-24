@@ -5797,6 +5797,28 @@
     if (e.target.closest('#tab-priv')) { pm.hidden = !pm.hidden; pb.setAttribute('aria-expanded', String(!pm.hidden)); return; }
     if (!pm.hidden && !e.target.closest('#priv-menu')) { pm.hidden = true; pb.setAttribute('aria-expanded', 'false'); }
   });
+  /* Moverse por los cuadros con las flechas, como en Excel (Renzo, 24/12/2026): ↑ ↓ cambian de renglón (al casillero de la misma columna),
+     ← → pasan al casillero de al lado (en un texto, cuando el cursor ya está en la punta). */
+  function celdasDe(tr) { return Array.prototype.filter.call(tr.querySelectorAll('input:not([type=hidden]):not([disabled]),select:not([disabled])'), function (x) { return x.offsetParent !== null && x.closest('tr') === tr; }); }
+  document.addEventListener('keydown', function (e) {
+    var k = e.key, t = e.target; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(k) < 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!t || !t.matches || !t.matches('td input, td select, th input') || t.closest('.priv-menu')) return;
+    var tr = t.closest('tr'), tb = t.closest('table'); if (!tr || !tb) return;
+    var dest = null;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') {
+      var txt = t.tagName === 'INPUT' && /^(text|search|number|)$/.test(t.type || '');
+      if (txt) { try { var a0 = t.selectionStart, a1 = t.selectionEnd; var todo = a0 === 0 && a1 === t.value.length; if (!todo && (a0 !== a1 || (k === 'ArrowLeft' ? a0 > 0 : a1 < t.value.length))) return; } catch (er) {} }
+      var cs = celdasDe(tr), i = cs.indexOf(t); dest = cs[i + (k === 'ArrowLeft' ? -1 : 1)] || null;
+    } else {
+      var rows = Array.prototype.slice.call(tb.rows), r = rows.indexOf(tr), paso = k === 'ArrowUp' ? -1 : 1, bx = t.getBoundingClientRect(), cx = bx.left + bx.width / 2;
+      for (var j = r + paso; j >= 0 && j < rows.length && !dest; j += paso) {
+        var cc = celdasDe(rows[j]); if (!cc.length) continue;
+        dest = cc.reduce(function (m, x) { var q = x.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - cx); return !m || d < m.d ? { x: x, d: d } : m; }, null).x;
+      }
+    }
+    if (!dest) return;
+    e.preventDefault(); dest.focus(); try { if (dest.select && dest.tagName === 'INPUT' && /^(text|search|number|)$/.test(dest.type || '')) dest.select(); } catch (er) {}
+  });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var pm = $('priv-menu'); if (pm && !pm.hidden) { pm.hidden = true; $('tab-priv').setAttribute('aria-expanded', 'false'); } } });
   document.querySelector('.top').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; e.preventDefault(); if (b.dataset.tab === 'inicio') alInicio(); if (S.ep) { asentarEdicion(); S.ep = null; } S.ec = null; S.msg.fotos = ''; S.msg.log = ''; S.pegar = false; if (!S.leyendo) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } seguirDia(S.tab, b.dataset.tab); irA(b.dataset.tab); });
 
