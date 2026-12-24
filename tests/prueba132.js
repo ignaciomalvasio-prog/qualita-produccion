@@ -9,7 +9,7 @@ await p.clock.install({time:new Date('2026-10-30T17:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com'],camara:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);await p.waitForTimeout(200);
 console.log(w,'producción sin túnel:',await p.locator('[data-act="pv"][data-v="tunel"]').count()===0);
-await p.click('#tab-tunel');await p.waitForTimeout(200);
+await p.click('#tab-priv');await p.click('#priv-menu [data-tab=tunel]');await p.waitForTimeout(200);
 console.log(w,'día:',await p.locator('#view-tunel .dia-band .db-dia').innerText(),'·',(await p.locator('#view-tunel .panel').last().innerText()).replace(/\s+/g,' '));
 await p.click('[data-act="tu-copiar"]');await p.waitForTimeout(100);
 console.log(w,'copiado muestra:',await p.inputValue('[data-tu="0.0.cant"]'));
@@ -29,5 +29,5 @@ console.log(w,'desborde',await p.evaluate(()=>document.documentElement.scrollWid
 // sin permiso de Cámara: no hay pestaña
 const p=await b.newPage();await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'otro@x.com'},editores:['otro@x.com'],camara:[]}},data);
 await p.goto('http://127.0.0.1:8765/index.html#tunel');await p.waitForTimeout(1500);
-console.log('otro: pestaña oculta',await p.locator('#tab-tunel').isHidden(),'· está en',await p.evaluate(()=>document.querySelector('.view:not([hidden])').id));
+console.log('otro: pestaña oculta',await p.locator('#tab-priv').isHidden(),'· está en',await p.evaluate(()=>document.querySelector('.view:not([hidden])').id));
 console.log('errores:',errs.join('|')||'ninguno');await b.close();})();

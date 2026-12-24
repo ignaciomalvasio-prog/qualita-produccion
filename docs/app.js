@@ -5747,6 +5747,13 @@
     else if (!S.user) e.innerHTML = '<button class="btn sm lnk" data-act="ingresar">Ingresar para cargar</button>';
     else e.innerHTML = '<span>' + esc(S.user.email) + (S.editor ? '' : ' · sin permiso para cargar') + '</span><button class="btn sm lnk" data-act="salir">Salir</button>';
     $('tab-pedidos').hidden = !S.editor; $('tab-clientes').hidden = !S.editor; $('tab-stock').hidden = !S.editor; $('tab-camara').hidden = !S.camaraOk || !!S.solo; $('tab-tunel').hidden = !S.camaraOk || !!S.solo; $('tab-fichas').hidden = !S.camaraOk || !!S.solo; $('tab-intro').hidden = !S.camaraOk || !!S.solo; $('tab-soli').hidden = !S.camaraOk || !!S.solo;
+    // Las solapas privadas van juntas en "🔒 Solo yo" (Renzo, 24/12/2026).
+    ['camara', 'tunel', 'fichas', 'intro', 'soli'].forEach(function (k) { $('tab-' + k).hidden = true; });
+    var PRIV = { camara: '❄️ Cámara', tunel: '🧊 Túnel', fichas: '📄 Fichas', intro: '💲 Introducción $', soli: '🚛 Solicitud camiones' };
+    $('tab-priv-w').hidden = !S.camaraOk || !!S.solo;
+    $('tab-priv').textContent = (PRIV[S.tab] ? '🔒 ' + PRIV[S.tab].replace(/^\S+\s/, '') : '🔒 Solo yo') + ' ▾'; $('tab-priv').setAttribute('aria-selected', String(!!PRIV[S.tab]));
+    Array.prototype.forEach.call(document.querySelectorAll('#priv-menu [data-tab]'), function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
+    $('priv-menu').hidden = true; $('tab-priv').setAttribute('aria-expanded', 'false');
     if (S.tab === 'camara' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'camara'; S.tab = 'inicio'; }
     if (S.tab === 'tunel' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'tunel'; S.tab = 'inicio'; }
     if (S.tab === 'fichas' && (!S.camaraOk || S.solo)) { if (!S.solo) S.volver = 'fichas'; S.tab = 'inicio'; }
@@ -5785,6 +5792,12 @@
   }
   function irA(tab) { if (S.solo) tab = S.solo; S.volver = null; S.tab = tab; try { history.replaceState(null, '', '#' + tab); } catch (err) {} render(); window.scrollTo(0, 0); }
 
+  document.addEventListener('click', function (e) {
+    var pm = $('priv-menu'), pb = $('tab-priv'); if (!pm || !pb) return;
+    if (e.target.closest('#tab-priv')) { pm.hidden = !pm.hidden; pb.setAttribute('aria-expanded', String(!pm.hidden)); return; }
+    if (!pm.hidden && !e.target.closest('#priv-menu')) { pm.hidden = true; pb.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var pm = $('priv-menu'); if (pm && !pm.hidden) { pm.hidden = true; $('tab-priv').setAttribute('aria-expanded', 'false'); } } });
   document.querySelector('.top').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; e.preventDefault(); if (b.dataset.tab === 'inicio') alInicio(); if (S.ep) { asentarEdicion(); S.ep = null; } S.ec = null; S.msg.fotos = ''; S.msg.log = ''; S.pegar = false; if (!S.leyendo) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } seguirDia(S.tab, b.dataset.tab); irA(b.dataset.tab); });
 
   document.addEventListener('click', function (e) {

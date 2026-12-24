@@ -280,6 +280,14 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .tile:hover .t-ir,.tile:focus-visible .t-ir{opacity:1}
 /* Cámara (privada de Renzo): pestaña y cuadro de Inicio. Detalle en azul y oro. */
 .tab-cam{border:1.5px dashed var(--accent)}
+/* Una sola solapa para lo privado; al tocarla se abren las cinco (Renzo, 24/12/2026). */
+.priv-w{position:relative;display:flex}.priv-w>.tab{width:100%}
+.priv-menu{position:absolute;top:calc(100% + 4px);right:0;z-index:50;min-width:230px;background:#fff;border:1.5px solid #e0a800;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;gap:3px}
+.priv-menu[hidden]{display:none}
+.priv-menu button{font:700 16px var(--display);letter-spacing:.03em;text-transform:uppercase;text-align:left;background:#fff8e6;color:#7a5600;border:1px solid #f0d58a;border-radius:7px;padding:10px 12px;cursor:pointer}
+.priv-menu button:hover,.priv-menu button.on{background:#17364a;color:#fff;border-color:#17364a}
+@media (max-width:560px){.priv-menu{left:0;right:auto;min-width:240px}}
+@media print{.priv-w{display:none!important}}
 .tile.t-camara{border:2px solid #17364a}.tile.t-camara .t-cab{background:#17364a}.tile.t-camara.pasa{border-color:#c0392b}.tile.t-camara.pasa .t-cab{background:#a8281c}
 .tu-cli{border:1px solid var(--line,#ddd);border-radius:6px;padding:10px;margin:10px 0}
 .tu-cli-cab{display:flex;gap:6px;margin-bottom:8px}.tu-cli-cab input{flex:1;min-width:0;font-weight:700;text-transform:uppercase;font-size:16px}
@@ -1555,6 +1563,10 @@ input[data-h24]{width:6.2ch!important;min-width:6.2ch;text-align:center;font-var
       <button class="tab tab-cam" role="tab" id="tab-fichas" data-tab="fichas" aria-selected="false" hidden>Fichas 🔒</button>
       <button class="tab tab-cam" role="tab" id="tab-intro" data-tab="intro" aria-selected="false" hidden>Introducción $ 🔒</button>
       <button class="tab tab-cam" role="tab" id="tab-soli" data-tab="soli" aria-selected="false" hidden>Solicitud camiones 🔒</button>
+      <div class="priv-w" id="tab-priv-w" hidden><button class="tab tab-cam" type="button" id="tab-priv" aria-haspopup="true" aria-expanded="false" aria-selected="false">🔒 Solo yo ▾</button>
+        <div class="priv-menu" id="priv-menu" role="menu" hidden>
+          <button role="menuitem" data-tab="camara">❄️ Cámara</button><button role="menuitem" data-tab="tunel">🧊 Túnel</button><button role="menuitem" data-tab="fichas">📄 Fichas</button><button role="menuitem" data-tab="intro">💲 Introducción $</button><button role="menuitem" data-tab="soli">🚛 Solicitud camiones</button>
+        </div></div>
     </nav>
   </header>
   <main>

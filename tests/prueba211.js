@@ -6,9 +6,9 @@ for(const [w,yo] of [[1366,true],[400,true],[1366,false]]){const errs=[];const p
 await p.clock.install({time:new Date('2026-12-24T07:30:00-03:00')});
 await p.addInitScript(([d,yo])=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com'],camara:yo?['yo@x.com']:[]}},[data,yo]);
 await p.goto('http://127.0.0.1:8765/index.html');await p.clock.runFor(3000);await p.waitForTimeout(300);
-const vis=await p.locator('#tab-soli').isVisible();
+const vis=await p.locator('#tab-priv').isVisible();
 if(!yo){console.log('otra cuenta ve la pestaña:',vis);todo=todo&&!vis;await p.close();continue;}
-await p.click('#tab-soli');await p.waitForTimeout(300);
+await p.click('#tab-priv');await p.click('#priv-menu [data-tab=soli]');await p.waitForTimeout(300);
 await p.click('#soli-tr');await p.keyboard.type('Passeri',{delay:40});const mientras=await p.$eval('#soli-tr',e=>e.value);await p.keyboard.press('Enter');await p.waitForTimeout(200);console.log('escrito:',mientras);
 const sem=await p.$eval('.so-semt',e=>e.textContent);
 const fila=async(f,hora,dest,col)=>{await p.click('[data-act="soli-fila"][data-f="'+f+'"]');await p.waitForTimeout(150);const id=await p.evaluate(()=>window.__mock.data.privado.solicitudes?0:0);
