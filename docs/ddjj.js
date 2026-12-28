@@ -35,6 +35,7 @@ const EQ_DEF = {
     { n: 'Patas y manos', arts: [406, 626] },
     { n: 'Peceto', arts: [324] },
     { n: 'Pechito con manta', arts: [211, 215, 221, 305, 30216], cant: 'resto', menos: ['Carre,pecho y matambre en juego'] },
+    { n: 'Pecho con manto doble', arts: [], cant: 'piezas' },   // el 221 y el 226 van acá desde el 23/12/2026 (producto inscripto; destino())
     { n: 'Recorte de carne', arts: [148, 182, 183, 359, 361, 362, 365, 369, 371, 374] },
     { n: 'Recorte de grasa', arts: [156, 336, 479, 481, 482, 484] },
     { n: 'Solomillo', arts: [285, 298, 30287] },
@@ -49,7 +50,7 @@ const EQ_DEF = {
   /* cuero que va a rendering: se informa en la observación */
   rendering: [417],
   enteras: [22],    // medias que salen enteras del desposte (1/2 res sin jamón y sin paleta): se descuentan del ingreso
-  eqVer: 2,
+  eqVer: 3,
   restar: true,      // a cada renglón se le resta lo que reingresó al desposte de esos mismos artículos (reproceso)
   merma: 0.98,       // el total de kg de ingreso se declara con 2 % de merma
   ajuste: { arriba: 0, izq: 0 }   // corrimiento de la impresión, en mm
@@ -100,9 +101,11 @@ function estadoArt(art) {
 /* La planilla que propone el sistema para el día f (sin lo corregido a mano) */
 /* A qué renglón va un artículo del sistema el día f: primero lo movido solo ese día, después las equivalencias.
    Devuelve el nombre del renglón, '#I' (no va), '#R' (cuero a rendering) o null (artículo nuevo sin asignar). */
+const MANTO_DOBLE_SEP = '2026-12-23', MANTO_DOBLE_N = 'Pecho con manto doble';   // desde ese día el 221 es un producto aparte (Sabi 28/12)
 function destino(art, f) {
   const mv = (diaDoc(f).mover || {})[art];
   if (mv) return mv === 'I' ? '#I' : mv === 'R' ? '#R' : mv.slice(2);
+  if (f >= MANTO_DOBLE_SEP && MANTA_DOBLE_ARTS.includes(art) && eq().lineas.some(l => l.n === MANTO_DOBLE_N)) return MANTO_DOBLE_N;
   const e = estadoArt(art);
   return e === 'linea' ? lineaDe(art).n : e === 'ignorar' ? '#I' : e === 'rendering' ? '#R' : null;
 }
@@ -197,12 +200,14 @@ const esPanceta = n => /^panceta/i.test(String(n || '').trim());
 function menosDe(l, filas) {
   const m = (l.menos || []).slice();
   if (l.n === 'Pechito con manta' || l.n === 'Matambrito') filas.forEach(r => { if (esPanceta(r.n) && !m.includes(r.n)) m.push(r.n); });
+  // el pecho con manto doble lleva pecho: si va aparte, también se descuenta del pechito (al matambrito ya se le descuenta en mantaDoble)
+  if (l.n === 'Pechito con manta') filas.forEach(r => { if (esMantaDoble(r.n) && !m.includes(r.n)) m.push(r.n); });
   return m;
 }
 
 /* Pecho con manta doble = pecho + matambrito: desde el 16/12/2026 su cantidad se descuenta del matambrito (Sabi 17/12).
    Si tiene su propio renglón en la planilla se usa esa cantidad (con lo corregido a mano); si no, las piezas del sistema. */
-const MANTA_DOBLE_DESDE = '2026-12-16', MANTA_DOBLE_ARTS = [221], esMantaDoble = n => /mant[ao]\s*doble/i.test(String(n || ''));   // en el sistema: 221 · PECHO CON MANTO DOBLE
+const MANTA_DOBLE_DESDE = '2026-12-16', MANTA_DOBLE_ARTS = [221, 226], esMantaDoble = n => /mant[ao]\s*doble/i.test(String(n || ''));   // en el sistema: 221 · PECHO CON MANTO DOBLE (y el 226, Sabi 28/12)
 function mantaDoble(f, c, filas) {
   if (f < MANTA_DOBLE_DESDE) return 0;
   const fl = filas.filter(r => esMantaDoble(r.n));
@@ -274,6 +279,10 @@ async function cargar(forzar) {
       if (L('Carre con hueso')) Object.assign(L('Carre con hueso'), { cant: 'resto', menos: ['Cinta de lomo', 'Costeleta', 'Carre,pecho y matambre en juego'] });
       ['Matambrito', 'Pechito con manta'].forEach(n => { if (L(n)) Object.assign(L(n), { cant: 'resto', menos: ['Carre,pecho y matambre en juego'] }); });
       S.eq.ignorar = (S.eq.ignorar || []).filter(a => !S.eq.enteras.includes(a));
+    }
+    if ((S.eq.eqVer || 1) < 3) {   // Sabi 28/12: "Pecho con manto doble" (221) es un producto aparte desde el 23/12
+      if (!S.eq.lineas.some(l => l.n === MANTO_DOBLE_N)) { const i = S.eq.lineas.findIndex(l => l.n === 'Pechito con manta'); S.eq.lineas.splice(i < 0 ? S.eq.lineas.length : i + 1, 0, { n: MANTO_DOBLE_N, arts: [], cant: 'piezas' }); }
+      S.eq.eqVer = 3;
     }
     if (!S.eq.contExp) {   // equivalencias guardadas antes de que la exportación se tomara por contrato
       S.eq.contExp = [8]; S.eq.ignorar = (S.eq.ignorar || []).filter(a => a !== 431);
