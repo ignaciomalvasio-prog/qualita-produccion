@@ -17,8 +17,9 @@ const REND_DEF = {
     { n: 'Bondiola', arts: [101, 109, 30105], medias: 'total' },
     { n: 'Carré sin solomillo', arts: [271, 281, 307, 308, 30276], medias: 'piezas' },
     { n: 'Cinta de lomo', arts: [289, 292, 297], medias: 'piezas' },
-    { n: 'Matambrito', arts: [231, 240, 30236], medias: 'total' },
-    { n: 'Pechito con manta', arts: [211, 215, 221, 305, 30216], medias: 'total' },
+    { n: 'Matambrito', arts: [231, 240, 30236], medias: 'resto', menos: ['Pecho con manto doble'] },
+    { n: 'Pechito con manta', arts: [211, 215, 305, 30216], medias: 'resto', menos: ['Pecho con manto doble'] },
+    { n: 'Pecho con manto doble', arts: [221, 226], medias: 'piezas' },   // aparte del pechito (Sabi 28/12); sus piezas se descuentan del matambrito y del pechito
     { n: 'Vacío', arts: [222, 333], sub: true },
     { n: 'Churrasquito', arts: [241, 243, 245, 248, 30246], sub: true },
     { n: 'Recorte 80/20', arts: [361, 362, 365], sub: true },
@@ -33,7 +34,17 @@ const REND_DEF = {
     { n: 'Solomillo', arts: [285, 298, 30287], sub: true }
   ]
 };
-const eqR = () => (eq().rend || REND_DEF);
+/* rendimiento guardado antes del 28/12: se le agrega el pecho con manto doble (221, 226) aparte, con sus piezas descontadas del matambrito y del pechito */
+function migrarRend(r) {
+  if (!r || !r.grupos || r.grupos.some(g => g.n === 'Pecho con manto doble')) return r;
+  const G = n => r.grupos.find(g => g.n === n), pe = G('Pechito con manta'), ma = G('Matambrito');
+  r.grupos.forEach(g => { g.arts = (g.arts || []).filter(a => a !== 221 && a !== 226); });
+  [pe, ma].forEach(g => { if (g) { g.medias = 'resto'; g.menos = Array.from(new Set((g.menos || []).concat('Pecho con manto doble'))); } });
+  const i = pe ? r.grupos.indexOf(pe) + 1 : r.grupos.findIndex(g => g.sub);
+  r.grupos.splice(i < 0 ? r.grupos.length : i, 0, { n: 'Pecho con manto doble', arts: [221, 226], medias: 'piezas' });
+  return r;
+}
+const eqR = () => (eq().rend ? migrarRend(eq().rend) : REND_DEF);
 const diaR = f => ((S.doc && S.doc.rend) || {})[f] || {};
 const pct1 = v => (v == null || !isFinite(v)) ? '' : (v * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
 
@@ -133,7 +144,7 @@ function renderRend() {
   }
   $('main').innerHTML = h;
 }
-const ABREV = { 'Jamón sin hueso': 'Jamón s/h', 'Jamón con hueso y cuero': 'Jamón c/h c/c', 'Jamón con hueso sin cuero': 'Jamón c/h s/c', 'Paleta sin hueso': 'Paleta s/h', 'Paleta con hueso y cuero': 'Paleta c/h c/c', 'Paleta con hueso sin cuero': 'Paleta c/h s/c', 'Carré sin solomillo': 'Carré', 'Cinta de lomo': 'Cinta', 'Pechito con manta': 'Pechito', 'Grasa charqueo': 'Gr. charqueo', 'Grasa matambre': 'Gr. matambre' };
+const ABREV = { 'Pecho con manto doble': 'Pecho m. doble', 'Jamón sin hueso': 'Jamón s/h', 'Jamón con hueso y cuero': 'Jamón c/h c/c', 'Jamón con hueso sin cuero': 'Jamón c/h s/c', 'Paleta sin hueso': 'Paleta s/h', 'Paleta con hueso y cuero': 'Paleta c/h c/c', 'Paleta con hueso sin cuero': 'Paleta c/h s/c', 'Carré sin solomillo': 'Carré', 'Cinta de lomo': 'Cinta', 'Pechito con manta': 'Pechito', 'Grasa charqueo': 'Gr. charqueo', 'Grasa matambre': 'Gr. matambre' };
 const abrevR = n => ABREV[n] || n;
 function celdaR(r, k, f) {
   const aj = r.ov[k] !== undefined, sv = k === 'kg' ? r.kgSis : r.mediasSis;
