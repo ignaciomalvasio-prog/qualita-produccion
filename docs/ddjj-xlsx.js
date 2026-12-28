@@ -127,6 +127,9 @@ function libroDJ(dias) {
       ajustar: true, margenes: { l: 0.25, r: 0.25, t: 0.75, b: 0.75 }
     });
     const ei = (h, extra) => Object.assign({ sz: 14, b: 1, h: h || 'center', v: 'center', bd: { l: T, r: T, t: T, b: T } }, extra || {});
+    /* fecha y hora de inicio sobre los puntos del formulario preimpreso (Sabi 28/12; posiciones aproximadas: el Excel se ajusta a la hoja) */
+    const dd = f.slice(8, 10), mm = f.slice(5, 7), aa = f.slice(0, 4), sp = n => ' '.repeat(n), dt = { sz: 18, h: 'left', v: 'bottom' };
+    hi.set('B15', sp(1) + dd + sp(12) + mm, dt).set('C15', sp(2) + aa, dt).set('E15', horaIni(f), dt);
     const cabI = [['B', 'Fecha de Faena'], ['C', 'Nº de Tropa'], ['D', 'Total de tropa'], ['E', 'Cantidad de1/2 Reses Solicitadas'], ['G', 'Kilogramos de ingreso'], ['I', 'Observaciones']];
     cabI.forEach(([c, t]) => hi.set(c + '18', t, ei('center', { wrap: 1, bd: { l: c === 'B' ? M : T, r: T, t: T, b: T } })));
     hi.estilo('F18', ei()).estilo('H18', ei()).merge('E18:F18').merge('G18:H18');
@@ -153,6 +156,8 @@ function libroDJ(dias) {
     const altos = {}; for (let r = 1; r <= 29; r++) altos[r] = 18.75; Object.assign(altos, { 26: 20.25, 30: 28.5, 31: 13.5, 32: 107.25 });
     const hp = L.hoja('PROD' + suf, { anchos: { A: 3.28, B: 13, C: 38.14, D: 22.14, E: 37.56, F: 37.85, G: 8.7, H: 31.56 }, altos, ajustar: true, margenes: { l: 0.708, r: 0.708, t: 0.748, b: 0.394 } });
     const ep = (extra) => Object.assign({ sz: 18, h: 'center', v: 'center', bd: { l: T, r: T, t: T, b: T } }, extra || {});
+    { const dp = { sz: 18, h: 'left', v: 'bottom' };   // fecha, hora de inicio y N.º de lote sobre los puntos del formulario (Sabi 28/12)
+      hp.set('B24', sp(4) + dd, dp).set('C24', sp(7) + mm + sp(11) + aa, dp).set('E24', sp(2) + horaIni(f), dp).set('H24', sp(5) + loteDJ(f), dp); }
     hp.set('B32', 'Nombre del corte', ep({ b: 1, wrap: 1, bd: { l: M, r: T, t: T, b: T } })).estilo('C32', ep()).merge('B32:C32');
     hp.set('D32', 'Cantidad de Cortes ', ep({ b: 1, wrap: 1 })).set('E32', 'Total de Kilogramos Producidos para Exportación', ep({ b: 1, wrap: 1 }))
       .set('F32', 'Total de Kilogramos Producidos Consumo', ep({ b: 1, wrap: 1 })).set('G32', 'Observaciones/Destino', ep({ b: 1, wrap: 1 })).estilo('H32', ep()).merge('G32:H32');
