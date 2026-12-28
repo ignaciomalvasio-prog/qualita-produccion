@@ -659,7 +659,7 @@
     cuales.forEach(function (c) {
       if (!c.texto || fechaProdDe(m, p, c)) return;
       var id = idPara(p, c), o = docs[id] || (docs[id] = clone(prodGuardada(id) || prodVacia(id)));
-      insertarLinea(o, esC3(id) ? corteC3(c) : c.corte, textoProd(p, c), p.id, c.k, c.frio || p.frio, p.entrega);
+      insertarLinea(o, esC3(id) ? corteC3(c) : c.corte, textoProd(p, c), p.id, c.k, frioCorte(p, c, /^op-/.test(id)), p.entrega);
     });
     return Promise.all(Object.keys(docs).map(function (id) { return guardarOrden(id, docs[id]); })).then(tocar);
   }
@@ -2405,7 +2405,7 @@
     (p.cortes || []).forEach(function (c) {
       if (!estaban[c.k] || !c.texto) return;
       var idp = idPara(p, c), x = tocadas[idp] || clone(prodGuardada(idp) || prodVacia(idp));
-      insertarLinea(x, esC3(idp) ? corteC3(c) : c.corte, textoProd(p, c), p.id, c.k, c.frio || p.frio, p.entrega); tocadas[idp] = x;
+      insertarLinea(x, esC3(idp) ? corteC3(c) : c.corte, textoProd(p, c), p.id, c.k, frioCorte(p, c, /^op-/.test(idp)), p.entrega); tocadas[idp] = x;
     });
     return Promise.all(Object.keys(tocadas).map(function (f) { return guardarOrden(f, tocadas[f], true); }));
   }
@@ -3025,6 +3025,14 @@
     var ks = Object.keys(m).filter(function (x) { return m[x] && k.indexOf(x) === 0; }).sort(function (a, b) { return b.length - a.length; }); return ks.length ? m[ks[0]] : '';
   }
   function codCong(corte) { return codDe(corte, false); }
+  /* Fresco o congelado de cada corte (Renzo, 28/12/2026): manda lo que diga el corte ("fresco"/"congelado" o el código puesto a mano:
+     si tiene el código de fresco es fresco aunque el pedido sea congelado). Lo que va a producción (orden de producción) no hereda
+     el CONGELADO del pedido: se produce fresco. */
+  function frioPorCod(corte, t) {
+    t = String(t || ''); var cf = codDe(corte, true), cg = codDe(corte, false); if (!cf || !cg || cf === cg) return '';
+    return t.indexOf('(COD ' + cf + ')') >= 0 ? 'FRESCO' : t.indexOf('(COD ' + cg + ')') >= 0 ? 'CONGELADO' : '';
+  }
+  function frioCorte(p, c, aProd) { return frioDe(c.frio) || frioDe(c.texto) || frioPorCod(c.corte, c.texto) || (aProd ? '' : frioDe(p && p.frio)); }
   function conCodigo(corte, t, frio) {
     t = conCodigoP(corte, t); if (/\bSUR\b/.test(t)) return t;
     // Pecho manta doble tiene su propio código (fresco 221, Renzo 15/12/2026); se configura aparte como "PECHO MANTA DOBLE".
@@ -3047,7 +3055,7 @@
     var p = { cliente: String(q.cliente || '').toUpperCase().trim(), entrega: entrega, medias: +q.medias || 0, peso: q.peso || '', frio: frioDe(q.frio), cuenta: String(q.cuenta || '').trim(), nota: q.nota || '', origen: q.origen || 'manual',
       creado: previo && previo.creado ? previo.creado : ahoraTxt(), alta: previo ? (previo.alta || '') : Date.now(), kg: +q.kg > 0 ? +q.kg : '',
       camion: previo && previo.entrega === entrega ? (previo.camion || '') : '',
-      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, limpiarSinon(rubroBien(c.corte, c.texto), sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente)), frioDe(c.frio) || frioDe(c.texto) || frioDe(q.frio)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
+      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, limpiarSinon(rubroBien(c.corte, c.texto), sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente)), frioDe(c.frio) || frioDe(c.texto) || frioPorCod(c.corte, String(c.texto).toUpperCase()) || frioDe(q.frio)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
     // El día de la Orden de producción elegido en cada corte no se pierde al editar o agregar cortes (Renzo, 02/12/2026).
     var opAntes = {}; (previo ? cortesDe(previo) : []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
     (q.cortes || []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
@@ -3791,7 +3799,7 @@
       + (mov ? '<button class="ped-mover" data-parr="' + id + '" aria-label="Arrastrar a ' + esc(p.cliente) + ' para cambiar el orden de bajada (o usar las flechas del teclado)" title="Arrastrar para ordenar">⠿</button>' : '')
       + '<label class="chk"><input type="checkbox" data-sel="' + id + '"' + (sel ? ' checked' : '') + ' aria-label="Tildar el pedido de ' + esc(p.cliente) + ' para un camión"></label>'
       + '<button class="ped-tit" data-act="ped-abrir" data-id="' + id + '" aria-expanded="' + ab + '"><span class="nom">' + esc(p.cliente || 'Sin cliente') + '</span>' + ctaHTML(cuentaPedido(p), true) + '<span class="res">' + res.join(' · ') + ' ' + frioChipHTML(p) + (!(p.camion && camionesDe(p.entrega).some(function (c) { return c.id === p.camion; })) ? zonaChipHTML(p) : '') + '</span>' + recChipHTML(p)
-      + (cam || (VENDEDORES && p.vendedor) ? '<span class="marcas">' + (VENDEDORES && p.vendedor ? '<span class="badge vend" title="' + esc(p.vendedor) + '">Vendedor: ' + esc(p.vendedorNombre || p.vendedor.split('@')[0]) + '</span>' : '') + (cam && !(S.editor && !S.solo) ? '<span class="badge cam-ped">' + esc(cam) + '</span>' : '') + '</span>' : '') + (S.editor && !S.solo ? '<span class="col-cam">' + camChipHTML(p) + sacarCamHTML(p) + '</span>' : '') + '<span class="col-kg">' + kgPedHTML(p) + '</span><span class="col-prod">' + prodBadgeHTML(enP, cs.length, cs.length > 0 && cs.every(function (c) { return (c.frio || p.frio) === 'CONGELADO'; })) + '</span><span class="chev" aria-hidden="true">' + (ab ? '▴' : '▾') + '</span></button></div>';
+      + (cam || (VENDEDORES && p.vendedor) ? '<span class="marcas">' + (VENDEDORES && p.vendedor ? '<span class="badge vend" title="' + esc(p.vendedor) + '">Vendedor: ' + esc(p.vendedorNombre || p.vendedor.split('@')[0]) + '</span>' : '') + (cam && !(S.editor && !S.solo) ? '<span class="badge cam-ped">' + esc(cam) + '</span>' : '') + '</span>' : '') + (S.editor && !S.solo ? '<span class="col-cam">' + camChipHTML(p) + sacarCamHTML(p) + '</span>' : '') + '<span class="col-kg">' + kgPedHTML(p) + '</span><span class="col-prod">' + prodBadgeHTML(enP, cs.length, cs.length > 0 && cs.every(function (c) { return frioCorte(p, c) === 'CONGELADO'; })) + '</span><span class="chev" aria-hidden="true">' + (ab ? '▴' : '▾') + '</span></button></div>';
     if (S.frioMenu === p.id) h += frioMenuHTML(p);
     if (S.recMenu === p.id) h += recMenuHTML(p);
     if (S.dirMenu === p.id) h += dirMenuHTML(p);
