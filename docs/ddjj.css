@@ -151,3 +151,5 @@ body.vista-m .hoja::before{display:none}
 #nav a{text-transform:uppercase;letter-spacing:.3px;font-size:13.5px}
 @media (max-width:1400px){#nav a{font-size:12.5px;letter-spacing:.1px}}
 @media (max-width:1150px){#nav a{font-size:11.5px;letter-spacing:0;padding:0 6px}}
+/* fecha, hora de inicio y lote sobre el formulario preimpreso de desposte (Sabi 28/12) */
+.imp-dato{position:absolute;font-family:Arial,"Liberation Sans",sans-serif;font-size:11pt;color:#000;white-space:nowrap;line-height:1}

@@ -386,6 +386,7 @@ function renderDia() {
     fmt0(P.tot.medias) + ' medias reses · ' + fmt2(P.tot.cons + P.tot.exp) + ' kg producidos' +
     (x.por ? ' · último cambio: ' + esc(x.por) + ' ' + esc(horaDe(x.ts)) : '') + (x.impreso ? ' · impresa ' + esc(horaDe(x.impreso)) : '') + '</p></div>' +
     '<div class="row"><button onclick="verImpresion()">👁 Ver cómo sale</button><button onclick="excelDJ(false)" title="La planilla de este día (ingreso y producción) en Excel">⬇ Excel del día</button><button onclick="excelDJ(true)" title="Una hoja por cada día con desposte del mes">⬇ Excel del mes</button><button class="primary big" onclick="imprimir()">🖨 Imprimir</button></div>' +
+    '<p class="muted" style="font-size:12px">En las hojas preimpresas salen solos la fecha, la hora de inicio (<a href="#" onclick="editarHoraIni();return false">' + esc(horaIni(S.fecha)) + '</a>) y el N.º de lote (' + loteDJ(S.fecha) + ').</p>' +
     (window.showDirectoryPicker ? '<p class="muted" style="font-size:12px">Los Excel de desposte se guardan en la carpeta DDJJ (en la subcarpeta del mes), no en Descargas. <a href="#" onclick="elegirCarpetaDJ();return false">Cambiar carpeta</a></p>' : '') + '</section>';
 
   if (P.c.nuevos.length) {
@@ -765,12 +766,28 @@ async function guardarEnCarpeta(u8, nombre, mesIso) {
 
 /* Las medidas (en puntos, hoja A4 de 595 × 842) son las de la planilla de Excel impresa: el formulario
    ya trae el encabezado arriba, por eso la tabla arranca a media hoja. */
+/* Datos que antes se completaban a mano en el formulario preimpreso (Sabi 28/12): fecha, hora de inicio (siempre 04:30,
+   se puede cambiar por día) y N.º de lote (la fecha al revés: 20261223). Posiciones medidas sobre el escaneo de las hojas. */
+const HORA_INI = '04:30';
+const horaIni = f => diaDoc(f).horaIni || HORA_INI;
+const loteDJ = f => f.replace(/-/g, '');
+function editarHoraIni() {
+  pedir('Hora de inicio de producción', horaIni(S.fecha), 'Sale impresa en las dos hojas. Dejalo vacío para volver a ' + HORA_INI + '.', v => {
+    cambiarDia(x => { if (!v || v === HORA_INI) delete x.horaIni; else x.horaIni = String(v).trim(); }, 'hora de inicio ' + (v || HORA_INI));
+  });
+}
+function datosForm(f, lote) {   // texto sobre los puntos de "Fecha: ..../..../....  Hora de inicio: ....  N.º de Lote: ...."
+  const T = (x, y, t) => '<div class="imp-dato" style="left:' + x + 'pt;top:' + y + 'pt">' + esc(t) + '</div>';
+  const y = lote ? 255 : 258, d = f.slice(8, 10), m = f.slice(5, 7), a = f.slice(0, 4);
+  return lote ? T(68, y, d) + T(107, y, m) + T(141, y, a) + T(243, y, horaIni(f)) + T(452, y, loteDJ(f))
+              : T(65, y, d) + T(105, y, m) + T(139, y, a) + T(243, y, horaIni(f));
+}
 function hojas(f) {
   const P = planilla(f), aj = eq().ajuste || {}, mv = 'transform:translate(' + (Number(aj.izq) || 0) + 'mm,' + (Number(aj.arriba) || 0) + 'mm)';
   /* hoja 1: ingreso */
   const X1 = [57, 125.8, 189.2, 259.3, 339.6, 431.4, 525.1], Y1 = 292.8, H1 = 40.3, R1 = 14.7, N1 = 30;
   const filas1 = P.ingreso.slice(0, N1);
-  let a = '<div class="hoja" style="' + mv + '"><table class="imp imp1" style="left:' + X1[0] + 'pt;top:' + Y1 + 'pt;width:' + (X1[6] - X1[0]).toFixed(1) + 'pt"><colgroup>' + X1.slice(1).map((x, i) => '<col style="width:' + (x - X1[i]).toFixed(1) + 'pt">').join('') + '</colgroup>';
+  let a = '<div class="hoja" style="' + mv + '">' + datosForm(f, false) + '<table class="imp imp1" style="left:' + X1[0] + 'pt;top:' + Y1 + 'pt;width:' + (X1[6] - X1[0]).toFixed(1) + 'pt"><colgroup>' + X1.slice(1).map((x, i) => '<col style="width:' + (x - X1[i]).toFixed(1) + 'pt">').join('') + '</colgroup>';
   a += '<tr style="height:' + H1 + 'pt" class="th"><td>Fecha de Faena</td><td>Nº de Tropa</td><td>Total de tropa</td><td>Cantidad de1/2 Reses Solicitadas</td><td>Kilogramos de ingreso</td><td>Observaciones</td></tr>';
   for (let i = 0; i < N1; i++) {
     const t = filas1[i];
@@ -781,7 +798,7 @@ function hojas(f) {
   /* hoja 2: producción (la tabla ocupa siempre el mismo recuadro: con más renglones, renglones más bajos) */
   const X2 = [59.1, 182.0, 237.3, 331.1, 425.6, 526.1], Y2 = 317.9, H2 = 48.3, AREA = 360.6;
   const n2 = Math.max(P.filas.length, 1), R2 = Math.min(22.5, AREA / n2), fs = R2 < 17 ? 6.6 : 8.1;
-  let b = '<div class="hoja" style="' + mv + '"><table class="imp imp2" style="left:' + X2[0] + 'pt;top:' + Y2 + 'pt;width:' + (X2[5] - X2[0]).toFixed(1) + 'pt;font-size:' + fs + 'pt"><colgroup>' + X2.slice(1).map((x, i) => '<col style="width:' + (x - X2[i]).toFixed(1) + 'pt">').join('') + '</colgroup>';
+  let b = '<div class="hoja" style="' + mv + '">' + datosForm(f, true) + '<table class="imp imp2" style="left:' + X2[0] + 'pt;top:' + Y2 + 'pt;width:' + (X2[5] - X2[0]).toFixed(1) + 'pt;font-size:' + fs + 'pt"><colgroup>' + X2.slice(1).map((x, i) => '<col style="width:' + (x - X2[i]).toFixed(1) + 'pt">').join('') + '</colgroup>';
   b += '<tr style="height:' + H2 + 'pt" class="th"><td>Nombre del corte</td><td>Cantidad de Cortes</td><td>Total de Kilogramos Producidos para Exportación</td><td>Total de Kilogramos Producidos Consumo</td><td>Observaciones/Destino</td></tr>';
   for (const r of P.filas) {
     b += '<tr style="height:' + R2.toFixed(2) + 'pt"><td class="n">' + esc(r.n) + '</td><td>' + (r.cant ? fmtPI(r.cant) : '') + '</td><td>' + (r.exp ? fmtP(r.exp) : '') + '</td><td>' + (r.cons || r.exp ? fmtP(r.cons || 0) : '') + '</td><td class="d">' + esc(r.dest || '') + '</td></tr>';
