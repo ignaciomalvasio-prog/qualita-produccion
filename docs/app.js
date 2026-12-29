@@ -5140,7 +5140,8 @@
           return '<tr><th>' + esc(f.nom) + '</th><td><span class="intro-pre">$</span><input type="text" inputmode="decimal" data-intro="' + ti + ',' + fi + ',precio" value="' + esc(f.precio === '' || f.precio == null ? '' : String(f.precio)) + '" aria-label="Precio por kg ' + esc(f.nom + ' ' + t.nom) + '"></td>'
             + '<td><input type="text" inputmode="decimal" data-intro="' + ti + ',' + fi + ',kg" value="' + esc(f.kg === '' || f.kg == null ? '' : String(f.kg)) + '" placeholder="kg" aria-label="Kilos ' + esc(f.nom + ' ' + t.nom) + '"></td>'
             + '<td class="n" data-intro-tot="' + ti + ',' + fi + '">' + plata((+f.precio || 0) * (+f.kg || 0)) + '</td></tr>';
-        }).join('') + '</tbody><tfoot><tr><td colspan="3"></td><td class="n intro-sum" data-intro-sum="' + ti + '">' + plata(tot) + '</td></tr></tfoot></table></div>';
+        }).join('') + '</tbody><tfoot><tr><td colspan="3"></td><td class="n intro-sum" data-intro-sum="' + ti + '">' + plata(tot) + '</td></tr></tfoot></table>'
+        + '<div class="intro-wa"><button class="btn sm wa" data-act="intro-wa" data-t="' + ti + '">📤 Mandar ' + esc(t.nom) + ' por WhatsApp</button></div></div>';
     });
     h += '</div><p class="intro-gen">Total general <b id="intro-gen">' + plata(gen) + '</b></p>';
     // Mini calculadora (Renzo, 03/12/2026): con el peso completo y lo de embutidos, da los cortes; se puede pasar a un cuadro.
@@ -5165,6 +5166,14 @@
     var prod = function () { var v = fac(); while (s[i] === '*' || s[i] === '/') { var o = s[i++], w = fac(); v = o === '*' ? v * w : v / w; } return v; };
     var suma = function () { var v = prod(); while (s[i] === '+' || s[i] === '-') { var o = s[i++], w = prod(); v = o === '+' ? v + w : v - w; } return v; };
     try { var r = suma(); if (i !== s.length || !isFinite(r)) return '—'; return (Math.round(r * 100) / 100).toLocaleString('es-AR', { maximumFractionDigits: 2 }); } catch (e) { return '—'; }
+  }
+  // Cada cuadro se manda por separado por WhatsApp (Renzo, 29/12/2026).
+  function introWA(ti) {
+    var t = introDatos().tablas[ti]; if (!t) return '';
+    var l = ['📊 *INTRODUCCIÓN ' + String(t.nom).toUpperCase() + '* — ' + diaCorto(hoy()).toLowerCase(), ''];
+    t.filas.forEach(function (f) { if (f.precio === '' && f.kg === '') return; l.push('▪️ *' + f.nom + ':* ' + (+f.kg || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 }) + ' kg × ' + plata(+f.precio || 0) + ' = *' + plata((+f.precio || 0) * (+f.kg || 0)) + '*'); });
+    l.push('', '💰 *Total: ' + plata(introTot(t)) + '*');
+    return l.join('\n');
   }
   function introCambio(inp) {
     var a = inp.dataset.intro.split(','), d = introDatos(), v = String(inp.value || '').replace(/\s|\$/g, '');
@@ -6099,6 +6108,7 @@
     else if (a === 'q-leer-texto') { if (S.dictando) pararDictado(); leerPegado(); }
     else if (a === 'q-dictar') { dictar(); }
     else if (a === 'carga-sur') { S.cargaSur = !S.cargaSur; render(); }
+    else if (a === 'intro-wa') { var tiw = introWA(+D.t); if (tiw) { if (window.__mock) window.__mock.wa = tiw; compartirWhatsApp(tiw); } }
     else if (a === 'soli-tr') { if (soliApr === 'hecho') { soliApr = null; return; } S.soTr = D.tr; S.soTrMenu = null; renderSoli(); }
     else if (a === 'soli-trcerrar') { S.soTrMenu = null; renderSoli(); }
     else if (a === 'soli-ren') {
