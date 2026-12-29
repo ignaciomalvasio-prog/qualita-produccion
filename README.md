@@ -630,3 +630,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › Rendimiento (Sabi 28/12): grupo "Pecho con manto doble" (221, 226, medias = piezas) aparte del pechito con manta; sus piezas se descuentan de las medias del pechito y del matambrito (resto). migrarRend() lo agrega a lo guardado. Prueba: tests/prueba925.js.
 - (29/12/2026) Introducción $: cada cuadro (Alta Gracia, Mendoza) tiene su «📤 Mandar … por WhatsApp» con kg × precio = total por renglón y el total. Prueba: tests/prueba216.js.
 - (29/12/2026) Pedidos: el cuadro para pegar quedó compacto (opción 1): cuadro y botones Leer/Borrar en un renglón; el cliente con varias sucursales queda en un link «+ Es un solo cliente con varias sucursales».
+- (29/12/2026) Pedidos: «Leer» y «Borrar» quedan justo debajo del cuadro de pegar, a la izquierda (con el cliente con sucursales en el mismo renglón), y las tarjetas de día ocupan todo el ancho (sin espacio en blanco).
