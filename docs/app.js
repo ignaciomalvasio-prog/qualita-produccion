@@ -3054,10 +3054,12 @@
   }
   function guardarPropuesta(q, auto) {
     var previo = q.editaId ? pedidoDe(q.editaId) : null, entrega = q.entrega || '';
-    var p = { cliente: String(q.cliente || '').toUpperCase().trim(), entrega: entrega, medias: +q.medias || 0, peso: q.peso || '', frio: frioDe(q.frio), cuenta: String(q.cuenta || '').trim(), nota: q.nota || '', origen: q.origen || 'manual',
+    // Si el pedido no dice fresco/congelado pero la nota sí ("cajas a congelar"), vale lo de la nota (Renzo, 29/12/2026).
+    var nf = norm(q.nota || ''), frioQ = frioDe(q.frio) || ((q.cortes || []).length && /CONGEL/.test(nf) !== /FRESC/.test(nf) ? frioDe(nf) : '');
+    var p = { cliente: String(q.cliente || '').toUpperCase().trim(), entrega: entrega, medias: +q.medias || 0, peso: q.peso || '', frio: frioQ, cuenta: String(q.cuenta || '').trim(), nota: q.nota || '', origen: q.origen || 'manual',
       creado: previo && previo.creado ? previo.creado : ahoraTxt(), alta: previo ? (previo.alta || '') : Date.now(), kg: +q.kg > 0 ? +q.kg : '',
       camion: previo && previo.entrega === entrega ? (previo.camion || '') : '',
-      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, limpiarSinon(rubroBien(c.corte, c.texto), sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente)), frioDe(c.frio) || frioDe(c.texto) || frioPorCod(c.corte, String(c.texto).toUpperCase()) || frioDe(q.frio)), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
+      cortes: (q.cortes || []).filter(function (c) { return c.texto; }).map(function (c) { return { k: c.k || uid(), corte: norm(c.corte), texto: conCodigo(c.corte, limpiarSinon(rubroBien(c.corte, c.texto), sinCliente(String(c.texto).toUpperCase().replace(/\s+/g, ' ').trim(), q.cliente)), frioDe(c.frio) || frioDe(c.texto) || frioPorCod(c.corte, String(c.texto).toUpperCase()) || frioQ), orden: c.orden !== false, precio: precioNum(c.precio), iva: precioNum(c.precio) === '' ? '' : (c.iva || ''), frio: frioDe(c.frio) }; }).filter(function (c) { return c.texto; }) };
     // El día de la Orden de producción elegido en cada corte no se pierde al editar o agregar cortes (Renzo, 02/12/2026).
     var opAntes = {}; (previo ? cortesDe(previo) : []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
     (q.cortes || []).forEach(function (c) { if (c.k && c.op) opAntes[c.k] = c.op; });
