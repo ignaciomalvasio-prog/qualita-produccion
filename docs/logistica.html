@@ -861,6 +861,10 @@ body:has(.res-cam.arrastrando){cursor:grabbing;user-select:none}
 .lc-txt{font-weight:600;color:#1f2d34}
 .lc-cant{font:800 17px var(--display);color:#000;background:#d6ecf7;border:1px solid #a9d6ee;border-radius:4px;padding:0 6px;margin-right:4px;white-space:nowrap;letter-spacing:.02em}
 .lc-cant select.uni{background:#fff;font-weight:800!important;color:#000}
+/* Medias igual que las cajas o kg de los cortes: número grande y "MEDIAS" en el mismo recuadro (Renzo, 29/12/2026). */
+.lc-cant .uni-fija{display:inline-block;font:800 12px var(--body);text-transform:uppercase;background:#fff;border:1px solid var(--line);border-radius:4px;padding:1px 8px;margin:1px 2px;color:#000;vertical-align:middle}
+.lc-med .lc-num-ed{font-size:22px}
+@media print{.lc-cant .uni-fija{border:0;padding:0;background:none}}
 @media print{ .lc-cant{background:none!important;border:0;padding:0} }
 @media (max-width:560px){ .log-ped{padding:8px 8px 8px 6px;gap:8px} .log-num{width:28px;height:28px;font-size:16px} .log-body{gap:4px} .log-cab{min-height:0} .log-cortes p{grid-template-columns:minmax(0,1fr);gap:0} .log-cab .log-acc{margin-left:0;flex-basis:100%;flex-wrap:nowrap;gap:4px} .log-cab .log-acc .btn.sm{padding-left:8px;padding-right:8px} }
 .op-ped select.uni,.log-cortes select.uni{font:600 12px var(--body);text-transform:uppercase;padding:1px 4px;margin:1px 2px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);vertical-align:middle}
