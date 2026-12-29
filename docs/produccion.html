@@ -384,7 +384,16 @@ h1 a{color:inherit;text-decoration:none}
 .cl{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr) auto auto auto;gap:6px;align-items:start}
 .pre-q{display:inline-flex;gap:4px;align-items:center}.pre-q input{width:92px;text-align:right}.pre-q select{width:auto}
 .cl label{display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap;min-height:36px}
-@media (max-width:560px){ .nav-ped .tit{order:-1;flex-basis:100%} .cl{grid-template-columns:minmax(0,1fr) auto auto} .cl textarea{grid-column:1 / -1;grid-row:2} .cl .pre-q{grid-column:1 / -1;grid-row:3} }
+/* Cortes del pedido en tarjetas de color suave (Renzo, 29/12/2026). */
+.cl{grid-template-columns:auto minmax(110px,170px) minmax(0,1fr) auto auto;align-items:center;padding:7px 8px;margin:0 0 6px;border:1px solid #cfe3ef;border-left:5px solid #2a86b8;border-radius:8px;background:#eef6fb}
+.cl.cl-b{background:#fff8e8;border-color:#f0dfb5;border-left-color:#e0a800}
+.cl-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#2a86b8;color:#fff;font:700 13px var(--display)}
+.cl.cl-b .cl-n{background:#c99400}
+.cl select[data-k=corte]{font-weight:700;color:#17364a;background:#fff;border-color:#b9d3e2}
+.cl textarea.cl-txt{min-height:38px;resize:vertical;padding:7px 9px;line-height:1.35;background:#fff;field-sizing:content}
+.cl .pre-q input{width:84px;height:34px;font-size:13px}.cl .pre-q select{height:34px;font-size:13px}
+.cl .btn.x{height:34px;width:34px;padding:0;background:#fff}
+@media (max-width:560px){ .nav-ped .tit{order:-1;flex-basis:100%} .cl{grid-template-columns:auto minmax(0,1fr) auto} .cl textarea{grid-column:1 / -1;grid-row:2} .cl .pre-q{grid-column:1 / -1;grid-row:3} }
 .lista{display:flex;flex-direction:column}
 .item{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}

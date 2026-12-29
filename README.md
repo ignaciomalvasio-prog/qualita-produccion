@@ -633,3 +633,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (29/12/2026) Pedidos: «Leer» y «Borrar» quedan justo debajo del cuadro de pegar, a la izquierda (con el cliente con sucursales en el mismo renglón), y las tarjetas de día ocupan todo el ancho (sin espacio en blanco).
 - (29/12/2026) Códigos: pecho en tira tiene los suyos (congelado 223, fresco 224), como el pecho manta doble; se puede cambiar en Configuración > Códigos («PECHO EN TIRA»). Prueba: tests/prueba217.js.
 - (29/12/2026) Si el pedido no tiene elegido fresco/congelado pero la nota dice «a congelar» (o «fresco»), al guardar el pedido queda así y toma los códigos.
+- (29/12/2026) Pedido al cargar/editar: cada corte en su tarjeta de color suave (celeste y crema alternados) con número, el corte en negrita y el texto en un renglón que crece; precio e IVA más chicos.

@@ -3480,8 +3480,9 @@
       + '<label class="campo"><span>Precio medias $/kg</span><span class="pre-q"><input type="number" inputmode="decimal" step="any" min="0" id="q' + i + 'precioMedias" data-q="' + i + '" data-k="precioMedias" value="' + esc(q.precioMedias === 0 ? 0 : q.precioMedias || '') + '">' + ivaQ('q' + i + 'ivaMedias', q.ivaMedias, 'data-q="' + i + '" data-k="ivaMedias" aria-label="IVA de las medias"') + '</span></label>'
       + '<label class="campo"><span>Kilos (opcional)</span><input type="number" inputmode="numeric" id="q' + i + 'kg" data-q="' + i + '" data-k="kg" value="' + esc(q.kg || '') + '"></label></div>';
     (q.cortes || []).forEach(function (c, j) {
-      h += '<div class="cl"><select id="q' + i + 'c' + j + 'corte" data-q="' + i + '" data-j="' + j + '" data-k="corte" aria-label="Corte">' + listaCortes.map(function (x) { return '<option' + (x === c.corte ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'
-        + '<textarea rows="2" id="q' + i + 'c' + j + 'texto" data-q="' + i + '" data-j="' + j + '" data-k="texto" aria-label="Qué pide de este corte" style="text-transform:uppercase">' + esc(c.texto) + '</textarea>'
+      // Cada corte en su tarjeta de color suave, alternando celeste y crema, para no perderse (Renzo, 29/12/2026).
+      h += '<div class="cl cl-' + (j % 2 ? 'b' : 'a') + '"><span class="cl-n">' + (j + 1) + '</span><select id="q' + i + 'c' + j + 'corte" data-q="' + i + '" data-j="' + j + '" data-k="corte" aria-label="Corte">' + listaCortes.map(function (x) { return '<option' + (x === c.corte ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'
+        + '<textarea rows="1" class="cl-txt" id="q' + i + 'c' + j + 'texto" data-q="' + i + '" data-j="' + j + '" data-k="texto" aria-label="Qué pide de este corte" placeholder="Cantidad y detalle" style="text-transform:uppercase">' + esc(c.texto) + '</textarea>'
         + '<span class="pre-q"><input type="number" inputmode="decimal" step="any" min="0" id="q' + i + 'c' + j + 'precio" data-q="' + i + '" data-j="' + j + '" data-k="precio" value="' + esc(c.precio === 0 ? 0 : c.precio || '') + '" placeholder="$/kg" aria-label="Precio por kilo">' + ivaQ('q' + i + 'c' + j + 'iva', c.iva, 'data-q="' + i + '" data-j="' + j + '" data-k="iva" aria-label="IVA"') + '</span>'
         + '<button class="btn x" data-act="q-quitar-corte" data-q="' + i + '" data-j="' + j + '" aria-label="Quitar corte">×</button></div>';
     });
@@ -5788,7 +5789,7 @@
     if (est === 'off' && !esCelu()) est = '';         // en la compu no ocupa lugar si la impresora está apagada
     if (bi && est) { var br = document.createElement('button'); br.className = 'btn imp-remoto' + (est === 'off' ? ' off' : ''); br.dataset.act = 'imprimir-remoto'; br.textContent = '🖨 Imprimir en la compu' + (S.impresora.nombre ? ' (' + S.impresora.nombre + ')' : '') + (est === 'off' ? ' · apagada' : ''); bi.insertAdjacentElement('afterend', br); }
   }
-  if (window.MutationObserver) new MutationObserver(function () { document.querySelectorAll('.nav:not(.armada):not(.plana)').forEach(armarNav); }).observe(document.body, { childList: true, subtree: true });
+  if (window.MutationObserver) new MutationObserver(function () { document.querySelectorAll('.nav:not(.armada):not(.plana)').forEach(armarNav); document.querySelectorAll('textarea.cl-txt:not([data-alto])').forEach(function (x) { x.setAttribute('data-alto', '1'); crecer(x); }); }).observe(document.body, { childList: true, subtree: true });
   function render() {
     $('stamp').textContent = (S.config.actualizado ? 'Actualizado: ' + S.config.actualizado : '') + (S.fuente === 'cache' ? ' · sin conexión' : '');
     var ht = $('hoy-txt'); if (ht) ht.textContent = 'Hoy es ' + tituloDe(hoy()).toLowerCase();
@@ -6612,6 +6613,7 @@
     if (t.id === 'carga-dia-sel') { var vs = t.value; if (vs === '__otra') { S.cargaOtra = true; } else { S.cargaOtra = false; if (vs === '__segun') S.cargaSegun = true; else { S.pd = vs; S.cargaSegun = false; S.abierto = {}; } } setTimeout(render, 0); return; }
     if (t.id === 'carga-sur-chk') { S.cargaSur = t.checked; setTimeout(render, 0); return; }
     if (t.id === 'carga-dia-otra') { if (S.tab === 'pedidos' && t.value) { S.pd = t.value; S.cargaSegun = false; S.abierto = {}; } else S.cargaDia = t.value || ''; setTimeout(render, 0); return; }
+    if (t.classList && t.classList.contains('cl-txt')) crecer(t);
     if (t.id === 'pegar-txt') { altoPegar(t); S.pegarTxt = t.value; if (S.msg.fotos) { S.msg.fotos = ''; pintarMsg('fotos'); } return; }
     if (t.id === 'cam-nombre') { S.camNombre = t.value; return; }
     if (t.id === 'pc-txt') { S.pegCortesTxt = t.value; return; }
