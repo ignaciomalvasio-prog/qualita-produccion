@@ -3497,7 +3497,7 @@
      Dictar: el navegador (Chrome) pasa a texto lo que se dice y queda en "Pegar texto" para revisarlo y leerlo como siempre. */
   var reconocedor = null;
   // El cuadro de pegar arranca bajito (3 renglones) y crece con lo que se pega, hasta 12 (Renzo, 24/12/2026).
-  function altoPegar(t) { if (!t) return; t.style.height = 'auto'; var lh = parseFloat(getComputedStyle(t).lineHeight) || 20; t.style.height = Math.min(t.scrollHeight + 2, lh * 12 + 20) + 'px'; }
+  function altoPegar(t) { if (!t) return; t.style.height = 'auto'; var lh = parseFloat(getComputedStyle(t).lineHeight) || 20; t.style.height = Math.max(40, Math.min(t.scrollHeight + 2, lh * 12 + 20)) + 'px'; }
   function ponerTextoPegado(txt) { S.pegarTxt = txt; var ta = $('pegar-txt'); if (ta) { ta.value = txt; altoPegar(ta); ta.scrollTop = ta.scrollHeight; } }
   // Al parar queda todo lo que se ve escrito, también lo último que se estaba diciendo.
   function pararDictado() { var ta = $('pegar-txt'); if (ta) S.pegarTxt = ta.value; S.dictando = false; var r = reconocedor; reconocedor = null; if (r) try { r.stop(); } catch (e) {} }
@@ -3574,9 +3574,12 @@
       + repPendHTML()
       + (S.dictando ? '<p class="escuchando">● Escuchando… hablá tranquilo; lo que digas se va escribiendo abajo. Cuando termines tocá "Detener" y después "Leer".</p>' : '');
     // El cuadro para pegar el texto queda siempre abierto, listo para pegar (Renzo, 24/12/2026).
-    if (conIA) h += '<div class="pegar"><label class="campo"><span>Mensaje con los pedidos</span><textarea id="pegar-txt" rows="3" placeholder="Pegá acá el mensaje (Ctrl+V)">' + esc(S.pegarTxt || '') + '</textarea></label>'
-      + '<label class="campo"><span>Cliente, si todo el mensaje es de uno solo con varias sucursales (opcional)</span><input type="text" id="pegar-cli" value="' + esc(S.pegarCli || '') + '"></label>'
-      + '<div class="acciones"><button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button>' + '<button class="btn" data-act="q-pegar-borrar">Borrar</button>' + '</div></div>';
+    // Compacto (opción 1 de Renzo, 29/12/2026): cuadro y botones en un renglón; el cliente con sucursales, escondido en un link
+    // (casi siempre el nombre del cliente ya viene en el mensaje).
+    if (conIA) h += '<div class="pegar pegar-c"><div class="pg-fila"><textarea id="pegar-txt" rows="1" aria-label="Mensaje con los pedidos" placeholder="📋 Pegá acá el mensaje con los pedidos (Ctrl+V)">' + esc(S.pegarTxt || '') + '</textarea>'
+      + '<button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button><button class="btn" data-act="q-pegar-borrar">Borrar</button></div>'
+      + (S.pegarCliAb || S.pegarCli ? '<div class="pg-cli"><input type="text" id="pegar-cli" value="' + esc(S.pegarCli || '') + '" placeholder="Cliente, si todo el mensaje es de uno solo con varias sucursales" aria-label="Cliente con varias sucursales"></div>'
+        : '<button class="pg-lnk" data-act="pegar-cli-ab">+ Es un solo cliente con varias sucursales</button>') + '</div>';
     if (!conIA) h += '<p class="small muted">Para leer fotos o texto falta cargar la clave de IA, en Pedidos, abajo, en Configuración.</p>';
     return h;
   }
@@ -6104,6 +6107,7 @@
 
     // pedidos: carga
     else if (a === 'q-pegar') { if (S.dictando) pararDictado(); S.msg.fotos = ''; if (S.tab === 'pedidos') S.pegar = true; else { S.pegar = !S.pegar; if (!S.pegar) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } } renderPedidos(); var ft = $('pegar-txt'); if (ft) { ft.focus(); ft.scrollIntoView({ block: 'center' }); } }
+    else if (a === 'pegar-cli-ab') { S.pegarCliAb = true; renderPedidos(); var pc = $('pegar-cli'); if (pc) pc.focus(); }
     else if (a === 'q-pegar-borrar') { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; S.msg.fotos = ''; renderPedidos(); var fb = $('pegar-txt'); if (fb) fb.focus(); }
     else if (a === 'q-leer-texto') { if (S.dictando) pararDictado(); leerPegado(); }
     else if (a === 'q-dictar') { dictar(); }
