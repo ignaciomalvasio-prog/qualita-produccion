@@ -635,3 +635,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (29/12/2026) Si el pedido no tiene elegido fresco/congelado pero la nota dice «a congelar» (o «fresco»), al guardar el pedido queda así y toma los códigos.
 - (29/12/2026) Pedido al cargar/editar: cada corte en su tarjeta de color suave (celeste y crema alternados) con número, el corte en negrita y el texto en un renglón que crece; precio e IVA más chicos.
 - (29/12/2026) Pedido abierto: las medias se ven como las cajas/kg de los cortes (número grande y «MEDIAS» en el mismo recuadro, a la derecha en el celular).
+- (29/12/2026) Pedido abierto: el número de cajas/kg de cada corte también va grande, como el de las medias.
