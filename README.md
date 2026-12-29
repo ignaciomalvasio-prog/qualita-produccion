@@ -631,3 +631,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (29/12/2026) Introducción $: cada cuadro (Alta Gracia, Mendoza) tiene su «📤 Mandar … por WhatsApp» con kg × precio = total por renglón y el total. Prueba: tests/prueba216.js.
 - (29/12/2026) Pedidos: el cuadro para pegar quedó compacto (opción 1): cuadro y botones Leer/Borrar en un renglón; el cliente con varias sucursales queda en un link «+ Es un solo cliente con varias sucursales».
 - (29/12/2026) Pedidos: «Leer» y «Borrar» quedan justo debajo del cuadro de pegar, a la izquierda (con el cliente con sucursales en el mismo renglón), y las tarjetas de día ocupan todo el ancho (sin espacio en blanco).
+- (29/12/2026) Códigos: pecho en tira tiene los suyos (congelado 223, fresco 224), como el pecho manta doble; se puede cambiar en Configuración > Códigos («PECHO EN TIRA»). Prueba: tests/prueba217.js.
