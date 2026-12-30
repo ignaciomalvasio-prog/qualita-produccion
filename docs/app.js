@@ -4433,7 +4433,7 @@
       + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div><div class="db-sub">' + esc(subD) + '</div></div><button class="btn step pb-fl" data-act="pd" data-d="1" aria-label="Día siguiente">›</button></div>'
       + '<div class="nav nav-ped pt-nav"><input type="date" id="pd-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
       + (f !== habilSiguiente(hy) ? '<button class="btn sm" data-act="pd-ir" data-f="' + habilSiguiente(hy) + '">Volver a mañana</button>' : '')
-      + (lista.length ? botonBorrar('ped-borrar-todos', f, 'Eliminar todos') : '') + '</div>'
+      + '</div>'   // sin "Eliminar todos" (Renzo, 30/12/2026)
       + '<div class="pd-busca"><input type="search" id="pd-buscar" value="' + esc(S.pdBuscar || '') + '" placeholder="🔎 Buscar cliente" aria-label="Buscar un cliente en los pedidos (en todos los días)" autocomplete="off">'
       + '<input type="search" id="pd-cam-buscar" value="' + esc(S.camBuscar || '') + '" placeholder="🚚 Buscar camión" aria-label="Buscar un camión en los pedidos" autocomplete="off">'
       + (S.pdBuscar || S.camBuscar ? '<button class="btn sm" data-act="busq-limpiar">Borrar búsqueda</button>' : '') + '</div>';

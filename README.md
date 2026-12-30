@@ -648,3 +648,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › Tropas (Sabi 30/12): datos de la tabla centrados.
 - Centro de desposte › Tropas (Sabi 30/12): líneas de la tabla más marcadas.
 - (30/12/2026) Pedidos arriba en dos columnas (opción 2 de Renzo): a la izquierda cargar (Foto, Texto, cuadro con «Leer» al lado y los días en botones chicos «Jue 31/12 · 23»); a la derecha la franja del día con las flechas adentro, la fecha, los buscadores y los otros días con pedidos. En el celular va una abajo de la otra.
+- (30/12/2026) Pedidos: se sacó el botón «Eliminar todos».
