@@ -45,8 +45,8 @@ function filtrarT(k, v) {
 function barraFiltrosT(todas) {
   const t = filtroT(), op = (lista, sel) => '<option value="">Todas</option>' + [...new Set(lista)].filter(Boolean).sort((a, b) => a.localeCompare(b)).map(x => '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
   return '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0">' +
-    '<label style="font-size:13px">Granja / localidad<br><select id="tf-loc" onchange="filtrarT(\'loc\',this.value)" style="max-width:220px">' + op(todas.map(r => titulo(r.loc)), t.loc) + '</select></label>' +
     '<label style="font-size:13px">Productor<br><select id="tf-prod" onchange="filtrarT(\'prod\',this.value)" style="max-width:260px">' + op(todas.map(r => titulo(r.prod)), t.prod).replace('>Todas<', '>Todos<') + '</select></label>' +
+    '<label style="font-size:13px">Granja<br><select id="tf-loc" onchange="filtrarT(\'loc\',this.value)" style="max-width:220px">' + op(todas.map(r => titulo(r.loc)), t.loc) + '</select></label>' +
     '<label style="font-size:13px">Buscar<br><input id="tf-q" placeholder="Tropa o nombre" value="' + esc(t.q || '') + '" oninput="filtrarT(\'q\',this.value)" style="width:160px"></label>' +
     (t.prod || t.loc || t.q ? '<button onclick="S.tf={prod:\'\',loc:\'\',q:\'\'};renderTropas()">✕ Sacar filtros</button>' : '') + '</div>';
 }
