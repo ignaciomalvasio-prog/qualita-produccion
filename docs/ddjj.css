@@ -156,3 +156,8 @@ body.vista-m .hoja::before{display:none}
 .h3-rd .h3-anexo2{margin-top:14pt!important}
 /* Tropas: datos centrados (Sabi 30/12) */
 .dj-tropas th,.dj-tropas td,.dj-tropas td.num,.dj-tropas th.num{text-align:center!important}
+/* Tropas: líneas de la tabla más marcadas (Sabi 30/12) */
+.dj-tropas{border-collapse:collapse}
+.dj-tropas th,.dj-tropas td{border:1px solid #8a96a3!important}
+.dj-tropas thead th{border-bottom:2px solid #5b6875!important}
+.dj-tropas tr.tot td{border-top:2px solid #5b6875!important}

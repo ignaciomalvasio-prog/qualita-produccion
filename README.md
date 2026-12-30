@@ -646,3 +646,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › Tropas (Sabi 30/12): filtros por granja/localidad, productor y búsqueda (tropa o nombre); valen para la tabla, el total ("Total filtrado") y el Excel. El promedio del total también sin decimales. Prueba: tests/prueba926.js.
 - Centro de desposte › Tropas (Sabi 30/12): el filtro de productor va primero y después el de granja.
 - Centro de desposte › Tropas (Sabi 30/12): datos de la tabla centrados.
+- Centro de desposte › Tropas (Sabi 30/12): líneas de la tabla más marcadas.
