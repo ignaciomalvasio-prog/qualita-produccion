@@ -44,7 +44,7 @@ function renderTropas() {
     NR.map(n => '<th class="num">' + esc(n) + '</th>').join('') + '</tr></thead><tbody>';
   for (const r of F) {
     h += '<tr><td><b>' + esc(r.tropa) + '</b></td><td>' + ddmm(r.fecha) + '</td><td>' + esc(titulo(r.prod)) + '</td><td>' + esc(titulo(r.loc)) + '</td><td class="num">' + fmt0(r.cab) + '</td>' +
-      '<td class="num">' + (r.mu ? fmt0(r.mu) : '') + '</td><td class="num">' + (r.kg ? fmt0(r.kg) : '') + '</td><td class="num">' + (r.prom ? fmt2(r.prom) : '') + '</td>' +
+      '<td class="num">' + (r.mu ? fmt0(r.mu) : '') + '</td><td class="num">' + (r.kg ? fmt0(r.kg) : '') + '</td><td class="num">' + (r.prom ? fmt0(Math.round(r.prom)) : '') + '</td>' +
       r.rangos.map(n => '<td class="num">' + (r.totR ? '<b>' + fmt0(n) + '</b> <span class="muted">· ' + pct(n, r.totR) + '</span>' : '') + '</td>').join('') + '</tr>';
   }
   h += '<tr class="tot"><td colspan="4">Total del mes</td><td class="num">' + fmt0(T('cab')) + '</td><td class="num">' + fmt0(T('mu')) + '</td><td class="num">' + fmt0(T('kg')) + '</td><td class="num">' + (T('cab') && T('kg') ? fmt2(T('kg') / T('cab')) : '') + '</td>' +
@@ -62,7 +62,7 @@ function excelTropas() {
   if (!window.XLSX) { toast('No se pudo cargar el Excel. Revisá internet.', true); return; }
   const F = filasTropas(), NR = nombresRangos(rangosT());
   const filas = [['Tropa', 'Ingreso', 'Productor', 'Granja', 'Cabezas', 'Muertos', 'Kg vivos', 'Peso prom. vivo'].concat(...NR.map(n => ['Animales ' + n, '% ' + n]))];
-  for (const r of F) filas.push([/^\d+$/.test(r.tropa) ? Number(r.tropa) : r.tropa, fechaDe(r.fecha), titulo(r.prod), titulo(r.loc), r.cab, r.mu || '', r.kg || '', r.prom ? Math.round(r.prom * 100) / 100 : '']
+  for (const r of F) filas.push([/^\d+$/.test(r.tropa) ? Number(r.tropa) : r.tropa, fechaDe(r.fecha), titulo(r.prod), titulo(r.loc), r.cab, r.mu || '', r.kg || '', r.prom ? Math.round(r.prom) : '']
     .concat(...r.rangos.map(n => r.totR ? [n, Math.round(n / r.totR * 1000) / 1000] : ['', ''])));
   const ws = XLSX.utils.aoa_to_sheet(filas, { cellDates: true }), wb = XLSX.utils.book_new();
   ws['!cols'] = [{ wch: 10 }, { wch: 11 }, { wch: 28 }, { wch: 18 }, { wch: 9 }, { wch: 8 }, { wch: 10 }, { wch: 12 }].concat(...NR.map(() => [{ wch: 12 }, { wch: 10 }]));
