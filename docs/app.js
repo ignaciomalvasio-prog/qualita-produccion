@@ -3585,12 +3585,12 @@
   /* Día de carga en tarjetas grandes, con cuántos pedidos tiene cada día (opción 3 de Renzo, 24/12/2026). */
   function cbDiasHTML(sel, dias) {
     var cuenta = {}; (S.pedidos || []).forEach(function (p) { if (p.entrega && pasaFiltro(p.vendedor)) cuenta[p.entrega] = (cuenta[p.entrega] || 0) + 1; });
-    var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    var DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];   // cortos: opción 2 de Renzo (30/12/2026)
     return '<div class="cb-dias" role="group" aria-label="Día de entrega de lo que se carga"><span class="cb-para">Para el</span>' + dias.map(function (f) {
       var x = f.split('-'), dw = new Date(+x[0], +x[1] - 1, +x[2]).getDay(), k = cuenta[f] || 0, on = f === sel, fer = esFeriado(f);
       // El feriado se ve en rojo y dice "Feriado" (Renzo, 24/12/2026); se puede elegir igual si hace falta cargar.
-      return '<button class="cb-dia' + (on ? ' on' : '') + (fer ? ' fer' : '') + '" data-act="carga-dia" data-v="' + f + '" aria-pressed="' + on + '"' + (fer ? ' title="Feriado' + (CAM_FERIADOS[f] ? ': ' + esc(CAM_FERIADOS[f]) : '') + '"' : '') + '><span class="cd-a">' + DIAS[dw] + (f === mas(hoy(), 1) && !fer ? ' · mañana' : f === hoy() ? ' · hoy' : '') + '</span>'
-        + '<span class="cd-f">' + x[2] + '/' + x[1] + '</span><span class="cd-c">' + (fer ? '🚫 Feriado' + (k ? ' · ' + k + (k === 1 ? ' pedido' : ' pedidos') : '') : k ? k + (k === 1 ? ' pedido' : ' pedidos') : 'sin pedidos') + '</span></button>';
+      return '<button class="cb-dia' + (on ? ' on' : '') + (fer ? ' fer' : '') + '" data-act="carga-dia" data-v="' + f + '" aria-pressed="' + on + '" title="' + esc(diaCorto(f)) + (f === mas(hoy(), 1) ? ' (mañana)' : '') + ' · ' + k + (k === 1 ? ' pedido' : ' pedidos') + (fer ? ' · feriado' : '') + '"' + (fer ? ' title="Feriado' + (CAM_FERIADOS[f] ? ': ' + esc(CAM_FERIADOS[f]) : '') + '"' : '') + '><span class="cd-a">' + DIAS[dw] + '' + '</span>'
+        + '<span class="cd-f">' + x[2] + '/' + x[1] + '</span><span class="cd-c">' + (fer ? 'feriado' + (k ? ' · ' + k : '') : k) + '</span></button>';
     }).join('')
       + '<div class="cb-otros"><button class="cb-lnk' + (!sel ? ' on' : '') + '" data-act="carga-dia" data-v="" aria-pressed="' + !sel + '">Según el pedido</button>'
       + '<span class="cb-otra"><button class="cb-lnk' + (sel && dias.slice(0, 6).indexOf(sel) < 0 ? ' on' : '') + '" data-act="carga-otra">' + (sel && dias.slice(0, 6).indexOf(sel) < 0 ? esc(diaCorto(sel)) : 'Otra fecha…') + '</button><input type="date" id="carga-dia-otra" value="' + esc(sel) + '" aria-label="Otra fecha" tabindex="-1"></span></div></div>';
@@ -3609,7 +3609,6 @@
       + (conIA ? '' : '<button class="btn cb-btn" data-act="q-nuevo" title="Cargar a mano">✏️ A mano</button>')
       + '<label class="cb-sur' + (S.cargaSur ? ' on' : '') + '"><input type="checkbox" id="carga-sur-chk"' + (S.cargaSur ? ' checked' : '') + '> ❄ Cortes de sur</label>'
       + '<span class="guardado" id="g-fotos"></span></div>'
-      + cbDiasHTML(sel, dias)
       + (S.cargaSur ? '<p class="small muted cb-nota">Lo próximo que subas, pegues o dictes se carga con los cortes y códigos del sur.</p>' : '')
       + repPendHTML()
       + (S.dictando ? '<p class="escuchando">● Escuchando… hablá tranquilo; lo que digas se va escribiendo abajo. Cuando termines tocá "Detener" y después "Leer".</p>' : '');
@@ -3617,11 +3616,13 @@
     // Compacto (opción 1 de Renzo, 29/12/2026): cuadro y botones en un renglón; el cliente con sucursales, escondido en un link
     // (casi siempre el nombre del cliente ya viene en el mensaje).
     // Leer queda justo debajo del texto, a la izquierda, y el cliente con sucursales en el mismo renglón (Renzo, 29/12/2026).
-    if (conIA) h += '<div class="pegar pegar-c"><textarea id="pegar-txt" rows="1" aria-label="Mensaje con los pedidos" placeholder="📋 Pegá acá el mensaje con los pedidos (Ctrl+V)">' + esc(S.pegarTxt || '') + '</textarea>'
-      + '<div class="pg-fila"><button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button><button class="btn" data-act="q-pegar-borrar">Borrar</button>'
+    // Opción 2 de Renzo (30/12/2026): el cuadro y "Leer" en el mismo renglón; abajo los días chiquitos.
+    if (conIA) h += '<div class="pegar pegar-c"><div class="pg-uno"><textarea id="pegar-txt" rows="1" aria-label="Mensaje con los pedidos" placeholder="📋 Pegá acá el mensaje (Ctrl+V)">' + esc(S.pegarTxt || '') + '</textarea>'
+      + '<button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button></div><div class="pg-fila"><button class="btn sm" data-act="q-pegar-borrar">Borrar</button>'
       + (S.pegarCliAb || S.pegarCli ? '<input type="text" id="pegar-cli" class="pg-cli" value="' + esc(S.pegarCli || '') + '" placeholder="Cliente, si es uno solo con varias sucursales" aria-label="Cliente con varias sucursales">'
         : '<button class="pg-lnk" data-act="pegar-cli-ab">+ Es un solo cliente con varias sucursales</button>') + '</div></div>';
     if (!conIA) h += '<p class="small muted">Para leer fotos o texto falta cargar la clave de IA, en Pedidos, abajo, en Configuración.</p>';
+    h += cbDiasHTML(sel, dias);
     return h;
   }
   function cargaHTML(actMano) {
@@ -4413,10 +4414,10 @@
     var el = $('view-pedidos');
     if (!S.editor) { el.innerHTML = '<div class="panel"><p class="state">Para cargar pedidos hay que ingresar con una cuenta autorizada.</p></div>'; return; }
     var h = '<datalist id="dl-clientes">' + clientes().map(function (x) { return '<option value="' + esc(String(x.n || '').toUpperCase()) + '">' + esc(x.c ? 'N° ' + x.c : '') + '</option>'; }).join('') + '</datalist>'
-      + '<div class="panel carga carga-c">' + cargaBarHTML();
+      + '<div class="ped-top"><div class="panel carga carga-c">' + cargaBarHTML() + '</div><div class="pt-der" id="pt-der"></div></div>';
     var nuevas = S.prop.filter(function (x) { return !x.editaId; });
-    if (nuevas.length) h += S.prop.map(function (q, i) { return q.editaId ? '' : propHTML(q, i); }).join('') + (nuevas.length > 1 ? '<div class="acciones"><button class="btn pri" data-act="q-todos">Guardar todos</button>' + botonBorrar('q-descartar-todos', null, 'Descartar todos', '') + '</div>' : '');
-    h += '</div>' + filtroVendHTML() + ventasHTML();
+    if (nuevas.length) h += '<div class="panel carga carga-c pt-leido">' + S.prop.map(function (q, i) { return q.editaId ? '' : propHTML(q, i); }).join('') + (nuevas.length > 1 ? '<div class="acciones"><button class="btn pri" data-act="q-todos">Guardar todos</button>' + botonBorrar('q-descartar-todos', null, 'Descartar todos', '') + '</div>' : '') + '</div>';
+    h += filtroVendHTML() + ventasHTML();
 
     S.prop.forEach(function (q, k) { if (q.editaId) h += '<div class="panel"><h3>Editando: ' + esc(q.cliente || 'pedido') + '</h3>' + propHTML(q, k) + '</div>'; });
 
@@ -4427,22 +4428,26 @@
     var f = S.pd, lista = (S.pedidos || []).filter(function (p) { return p.entrega === f && pasaFiltro(p.vendedor); }), tild = S.selDia === f ? lista.filter(function (p) { return S.sel[p.id]; }) : [];
     // Franja del día (opción 2, Renzo 17/12/2026): ‹ título grande + "mañana · N pedidos · M camiones" ›; la fecha y lo demás a la derecha.
     var nCamD = camionesDe(f).length, subD = [f === hy ? 'hoy' : f === mas(hy, 1) ? 'mañana' : f < hy ? 'ya pasó' : '', lista.length + (lista.length === 1 ? ' pedido' : ' pedidos'), nCamD ? nCamD + (nCamD === 1 ? ' camión' : ' camiones') : '', esFeriado(f) ? 'feriado' : ''].filter(Boolean).join(' · ');
-    h += '<section class="dia-ped" id="dia-' + f + '"><div class="dia-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '">'
-      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div><div class="db-sub">' + esc(subD) + '</div></div></div>'
-      + flechasHTML('pd') + '<div class="nav nav-ped"><input type="date" id="pd-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
-      + (f !== habilSiguiente(hy) ? '<button class="btn" data-act="pd-ir" data-f="' + habilSiguiente(hy) + '">Volver a mañana</button>' : '')
-      + (lista.length ? botonBorrar('ped-borrar-todos', f, 'Eliminar todos los pedidos') : '') + '</div>'
-      + '<div class="pd-busca"><input type="search" id="pd-buscar" value="' + esc(S.pdBuscar || '') + '" placeholder="Buscar cliente" aria-label="Buscar un cliente en los pedidos (en todos los días)" autocomplete="off">'
-      + '<input type="search" id="pd-cam-buscar" value="' + esc(S.camBuscar || '') + '" placeholder="Buscar camión" aria-label="Buscar un camión en los pedidos" autocomplete="off">'
+    // Columna derecha (opción 2, 30/12/2026): la franja del día con las flechas adentro, la fecha y los buscadores.
+    var der = '<div class="dia-band pd-band' + (f === hy ? ' hoy' : f < hy ? ' pasado' : '') + '"><button class="btn step pb-fl" data-act="pd" data-d="-1" aria-label="Día anterior">‹</button>'
+      + '<div class="db-tit"><div class="db-dia">' + esc(tituloDe(f)) + '</div><div class="db-sub">' + esc(subD) + '</div></div><button class="btn step pb-fl" data-act="pd" data-d="1" aria-label="Día siguiente">›</button></div>'
+      + '<div class="nav nav-ped pt-nav"><input type="date" id="pd-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">'
+      + (f !== habilSiguiente(hy) ? '<button class="btn sm" data-act="pd-ir" data-f="' + habilSiguiente(hy) + '">Volver a mañana</button>' : '')
+      + (lista.length ? botonBorrar('ped-borrar-todos', f, 'Eliminar todos') : '') + '</div>'
+      + '<div class="pd-busca"><input type="search" id="pd-buscar" value="' + esc(S.pdBuscar || '') + '" placeholder="🔎 Buscar cliente" aria-label="Buscar un cliente en los pedidos (en todos los días)" autocomplete="off">'
+      + '<input type="search" id="pd-cam-buscar" value="' + esc(S.camBuscar || '') + '" placeholder="🚚 Buscar camión" aria-label="Buscar un camión en los pedidos" autocomplete="off">'
       + (S.pdBuscar || S.camBuscar ? '<button class="btn sm" data-act="busq-limpiar">Borrar búsqueda</button>' : '') + '</div>';
+    var otros = {}; (S.pedidos || []).forEach(function (p) { if (p.entrega && p.entrega !== f && p.entrega >= hy && pasaFiltro(p.vendedor)) otros[p.entrega] = (otros[p.entrega] || 0) + 1; });
+    var ko = Object.keys(otros).sort(), otrosH = '';
+    if (ko.length) otrosH = '<p class="otros-dias"><span class="small muted">Otros días con pedidos:</span>' + ko.map(function (d) { return '<button class="btn sm' + (esFeriado(d) ? ' fer' : '') + '" data-act="pd-ir" data-f="' + d + '">' + esc(diaCorto(d)) + (esFeriado(d) ? ' · feriado' : '') + ' <b>' + otros[d] + '</b></button>'; }).join('') + '</p>';
+    h = h.replace('<div class="pt-der" id="pt-der"></div>', '<div class="pt-der" id="pt-der">' + der + otrosH + '</div>');
+    h += '<section class="dia-ped" id="dia-' + f + '">';
     if (String(S.pdBuscar || '').trim()) { h += buscarPedidosHTML(S.pdBuscar) + '</section>'; }
     else if (String(S.camBuscar || '').trim()) { h += buscarCamionesHTML(S.camBuscar) + '</section>'; }
     else {
     // Aviso de los otros días que tienen pedidos cargados, para no perderlos de vista.
-    var otros = {}; (S.pedidos || []).forEach(function (p) { if (p.entrega && p.entrega !== f && p.entrega >= hy && pasaFiltro(p.vendedor)) otros[p.entrega] = (otros[p.entrega] || 0) + 1; });
-    var ko = Object.keys(otros).sort();
     h += copiadosHTML(f);
-    if (ko.length) h += '<p class="otros-dias"><span class="small muted">Otros días con pedidos:</span>' + ko.map(function (d) { return '<button class="btn sm' + (esFeriado(d) ? ' fer' : '') + '" data-act="pd-ir" data-f="' + d + '">' + esc(diaCorto(d)) + (esFeriado(d) ? ' · feriado' : '') + ' <b>' + otros[d] + '</b></button>'; }).join('') + '</p>';
+    // (los otros días con pedidos van en la columna de la derecha, arriba)
     h += deshacerHTML();
     if (tild.length) h += barraCamionHTML(f, tild);
     if (S.mapaPed && lista.length) h += mapaPedHTML(lista);

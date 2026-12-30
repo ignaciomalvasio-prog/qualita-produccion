@@ -1,4 +1,4 @@
-// Pedidos: el día de carga se elige con tarjetas grandes (día, fecha y cuántos pedidos tiene); "Según el pedido" y "Otra fecha" al costado (24/12/2026).
+// Pedidos: el día de carga se elige con botones chicos (día, fecha y cuántos pedidos tiene); «Según el pedido» y «Otra fecha» al costado (24/12/2026; chicos desde el 30/12/2026).
 const {chromium}=require('playwright');
 const P=(c,f)=>({cliente:c,entrega:f,medias:10,peso:'',nota:'',frio:'',origen:'manual',kg:'',camion:'',cuenta:'',cortes:[]});
 const data={faena:{'2026-01-01':{desde:'2026-01-01'}},privado:{},config:{general:{}},pedidos:{a:P('UNO','2026-12-28'),b:P('DOS','2026-12-28'),c:P('TRES','2026-12-29')},produccion:{'op-2026-12-01':{fecha:'2026-12-01',cortes:[]}}};
@@ -13,6 +13,6 @@ const dia=await p.$eval('.dia-band .db-dia',e=>e.textContent);const on=await p.$
 await p.click('.cb-lnk[data-act="carga-dia"]');await p.waitForTimeout(300);const segun=await p.$eval('.cb-lnk[data-act="carga-dia"]',e=>e.classList.contains('on'));
 const desb=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
 if(w===1366)await p.locator('.carga-bar').first().locator('xpath=..').screenshot({path:process.argv[2]+'/cbdias.png'});else await p.screenshot({path:process.argv[2]+'/cbdias400.png',clip:{x:0,y:100,width:400,height:500}});
-const ok=tarj.some(t=>/Lunes 28\/12 2 pedidos/.test(t))&&/29 DE DICIEMBRE/i.test(dia)&&on==='2026-12-29'&&segun&&!desb;
+const ok=tarj.some(t=>/Lun 28\/12 2/.test(t))&&/29 DE DICIEMBRE/i.test(dia)&&on==='2026-12-29'&&segun&&!desb;
 todo=todo&&ok&&!errs.length;console.log(w,'día',dia,'elegido',on,'según',segun,'desborde',desb,ok?'OK':'MAL',errs);await p.close();}
 console.log(todo?'OK':'MAL');await b.close();})();
