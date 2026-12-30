@@ -3064,6 +3064,11 @@
      si tiene el código de fresco es fresco aunque el pedido sea congelado). Lo que va a producción (orden de producción) no hereda
      el CONGELADO del pedido: se produce fresco. */
   function pechoVariante(corte, t) { if (!/^PECHO/.test(norm(corte || ''))) return ''; var x = norm(t || ''); return /MANTA DOBLE/.test(x) ? 'PECHO MANTA DOBLE' : /\bEN TIRAS?\b/.test(x) ? 'PECHO EN TIRA' : ''; }
+  // Abreviaturas de Renzo (30/12/2026): 20K → 20 KG, 5C → 5 CAJAS, FRES → FRESCO, CONG → CONGELADO.
+  function abreviaturas(t) {
+    return String(t || '').replace(/(\d+(?:[.,]\d+)?)\s?K(?![\w\/])/gi, '$1 KG').replace(/(\d+(?:[.,]\d+)?)\s?C(?![\w\/])/gi, '$1 CAJAS')
+      .replace(/\bFRES\b\.?/gi, 'FRESCO').replace(/\bCONG\b\.?/gi, 'CONGELADO');
+  }
   function frioPorCod(corte, t) {
     t = String(t || ''); corte = pechoVariante(corte, t) || corte; var cf = codDe(corte, true), cg = codDe(corte, false); if (!cf || !cg || cf === cg) return '';
     return t.indexOf('(COD ' + cf + ')') >= 0 ? 'FRESCO' : t.indexOf('(COD ' + cg + ')') >= 0 ? 'CONGELADO' : '';
@@ -3091,6 +3096,8 @@
     var previo = q.editaId ? pedidoDe(q.editaId) : null, entrega = q.entrega || '';
     // Si el pedido no dice fresco/congelado pero la nota sí ("cajas a congelar"), vale lo de la nota (Renzo, 29/12/2026).
     var nf = norm(q.nota || ''), frioQ = frioDe(q.frio) || ((q.cortes || []).length && /CONGEL/.test(nf) !== /FRESC/.test(nf) ? frioDe(nf) : '');
+    if (/^CORTES?$/.test(String(q.cliente || '').toUpperCase().trim())) q.cliente = 'QUALITA EXPRESS';   // "cortes" es siempre para Qualitá Express (Renzo, 30/12/2026)
+    (q.cortes || []).forEach(function (c) { c.texto = abreviaturas(c.texto); }); if (q.nota) q.nota = abreviaturas(q.nota);
     var p = { cliente: String(q.cliente || '').toUpperCase().trim(), entrega: entrega, medias: +q.medias || 0, peso: q.peso || '', frio: frioQ, cuenta: String(q.cuenta || '').trim(), nota: q.nota || '', origen: q.origen || 'manual',
       creado: previo && previo.creado ? previo.creado : ahoraTxt(), alta: previo ? (previo.alta || '') : Date.now(), kg: +q.kg > 0 ? +q.kg : '',
       camion: previo && previo.entrega === entrega ? (previo.camion || '') : '',
@@ -3169,6 +3176,10 @@
       + '- iva (en cada corte) e ivaMedias: "iva" si el precio es sin IVA (dice + IVA, más IVA, sin IVA, s/IVA, neto); "final" si es con IVA (dice final, con IVA, IVA incluido, c/IVA); "" si no lo aclara o no hay precio. Si una aclaración vale para todo el pedido ("todos los precios + IVA"), ponela en todos.\n'
       + '- nota: aclaraciones del pedido que no entran en otro campo.\n'
       + '- dudas: todo lo que no se lea bien o sea ambiguo, en una frase corta cada una. Si un número no se lee con seguridad, poné tu mejor lectura y avisá acá. No inventes datos.\n\n'
+      + 'ABREVIATURAS DE RENZO (las usa siempre al cargar)\n'
+      + '- "k" o "K" pegada o al lado de un número es KG ("20k", "20 k" → 20 KG). "c" o "C" al lado de un número es CAJAS ("5c", "5 c" → 5 CAJAS). En el texto del corte escribilas completas.\n'
+      + '- "fres" es FRESCO y "cong" es CONGELADO (también vale para el campo frio). En el texto del corte escribilas completas.\n'
+      + '- Si el cliente de un pedido es "CORTES" (o el bloque empieza con "cortes" sin otro cliente), ese pedido es para QUALITA EXPRESS: cliente "QUALITA EXPRESS".\n\n'
       + 'CLIENTES CONOCIDOS\n' + Object.keys(clientes).sort().join(', ') + '\n\n'
       + 'EJEMPLOS DE ÓRDENES DE PRODUCCIÓN RECIENTES (solo para el vocabulario de cortes y presentaciones; en los pedidos el texto NO lleva el cliente entre comillas)\n' + ejemplos.join('\n\n');
   }
