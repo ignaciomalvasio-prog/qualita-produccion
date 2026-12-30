@@ -2439,10 +2439,10 @@
     return store.set('pedidos', id, doc).then(function () { return revincularProduccion(nu, antes); }).then(function () { opSyncLuego(); });
   }
   function diaProdSelHTML(p) {
-    var act = prodDiaPedido(p), ops = [p.entrega], d = p.entrega;
+    var act = prodDiaPedido(p), ops = [p.entrega], d = p.entrega, chico = window.innerWidth < 560;   // en el celu: Mié 30/12, para que entre al lado de Sumar a empaque
     while (ops.length < 3) { d = trabajoAnterior(d); ops.push(d); }
     if (ops.indexOf(act) < 0) ops.push(act);
-    return '<label class="dia-prod">Producir el <select data-dia-prod="' + esc(p.id) + '" aria-label="Día de producción de ' + esc(p.cliente) + '">' + ops.map(function (x) { return '<option value="' + x + '"' + (x === act ? ' selected' : '') + '>' + esc(diaCorto(x)) + (x === p.entrega ? ' (día de entrega)' : '') + '</option>'; }).join('') + '</select></label>';
+    return '<label class="dia-prod">Producir<span class="pf-el"> el</span> <select data-dia-prod="' + esc(p.id) + '" aria-label="Día de producción de ' + esc(p.cliente) + '">' + ops.map(function (x) { return '<option value="' + x + '"' + (x === act ? ' selected' : '') + '>' + esc(chico ? diaCorto(x).replace(/^(\S{3})\S*/, '$1') : diaCorto(x)) + (x === p.entrega && !chico ? ' (día de entrega)' : '') + '</option>'; }).join('') + '</select></label>';
   }
   function guardarDiaProd(id, f) {
     var p = pedidoDe(id); if (!p) return Promise.resolve();
@@ -3828,7 +3828,8 @@
     if (S.editor && !S.solo && (p.nota || S.notaAbierta === p.id)) h += '<textarea class="log-nota log-nota-ed" rows="1" data-nota-ped="' + id + '" placeholder="Escribí la nota…" aria-label="Nota de ' + esc(p.cliente) + '">' + esc(p.nota || '') + '</textarea>' + (p.nota ? '<p class="log-nota solo-print">' + esc(p.nota) + '</p>' : '');
     else if (S.editor && !S.solo) h += '<button class="btn lnk sm log-nota-mas" data-act="nota-abrir" data-id="' + id + '">+ Nota</button>';
     else if (p.nota) h += '<p class="log-nota">' + esc(p.nota) + '</p>';
-    h += '<div class="acciones">' + (cs.length ? diaProdSelHTML(p) : '') + (cs.length - enP > 1 ? '<button class="btn sm" data-act="c-todos" data-id="' + id + '">Sumar todos a empaque</button>' : '')
+    // "Sumar a empaque" azul, en el mismo renglón que "Producir el" (Renzo, 29/12/2026).
+    h += '<div class="acciones">' + (cs.length ? '<span class="prod-fila">' + diaProdSelHTML(p) + (cs.length - enP > 0 ? '<button class="btn sm pri" data-act="c-todos" data-id="' + id + '">Sumar' + (cs.length - enP > 1 ? '<span class="pf-todos"> todos</span>' : '') + ' a empaque</button>' : '<span class="badge ok prod-ok">✓ Todo en empaque</span>') + '</span>' : '')
       // En el celular no hay clic derecho: botón para la dirección y mandar la ubicación (Renzo, 18/12/2026).
       + '<button class="btn sm" data-act="dir-abrir" data-id="' + id + '">📍 Dirección y ubicación</button>'
       + '<button class="btn sm" data-act="ped-editar" data-id="' + id + '">Editar</button><button class="btn sm" data-act="ped-dup" data-id="' + id + '" title="Hace otro pedido igual, para cambiarlo antes de guardar">Duplicar</button><button class="btn sm" data-act="ped-txt" data-id="' + id + '" title="Copia el pedido como texto para pegarlo en WhatsApp o en Pegar texto">Copiar texto</button><button class="btn sm wa" data-act="ped-wa" data-id="' + id + '" title="Manda el pedido por WhatsApp (sin precios), para que lo saquen o para mostrárselo al vendedor">📤 WhatsApp</button>' + opcionesDia(p)
