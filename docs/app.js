@@ -3629,7 +3629,7 @@
     // Leer queda justo debajo del texto, a la izquierda, y el cliente con sucursales en el mismo renglón (Renzo, 29/12/2026).
     // Opción 2 de Renzo (30/12/2026): el cuadro y "Leer" en el mismo renglón; abajo los días chiquitos.
     if (conIA) h += '<div class="pegar pegar-c"><div class="pg-uno"><textarea id="pegar-txt" rows="1" aria-label="Mensaje con los pedidos" placeholder="📋 Pegá acá el mensaje (Ctrl+V)">' + esc(S.pegarTxt || '') + '</textarea>'
-      + '<button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button></div><div class="pg-fila"><button class="btn sm" data-act="q-pegar-borrar">Borrar</button>'
+      + '</div><div class="pg-fila"><button class="btn pri" data-act="q-leer-texto"' + (S.leyendo ? ' disabled' : '') + '>' + (S.leyendo ? 'Leyendo…' : 'Leer') + '</button><button class="btn" data-act="q-pegar-borrar">Borrar</button>'   // Leer al lado de Borrar (Renzo, 30/12/2026)
       + (S.pegarCliAb || S.pegarCli ? '<input type="text" id="pegar-cli" class="pg-cli" value="' + esc(S.pegarCli || '') + '" placeholder="Cliente, si es uno solo con varias sucursales" aria-label="Cliente con varias sucursales">'
         : '<button class="pg-lnk" data-act="pegar-cli-ab">+ Es un solo cliente con varias sucursales</button>') + '</div></div>';
     if (!conIA) h += '<p class="small muted">Para leer fotos o texto falta cargar la clave de IA, en Pedidos, abajo, en Configuración.</p>';
