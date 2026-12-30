@@ -640,3 +640,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (29/12/2026) Barra de carga de Pedidos: quedan solo «📷 Foto» y «📋 Texto» (se sacaron «A mano» y «Dictar»; «A mano» aparece solo si no hay IA cargada). Se borró tests/prueba69.js (dictado).
 - (30/12/2026) Producción: al editar una planilla hay «↶ Deshacer» y «↷ Rehacer» (también Ctrl+Z / Ctrl+Y), como en Excel. Vale mientras la página está abierta. Prueba: tests/prueba218.js.
 - Centro de desposte › DDJJ desposte (Sabi 30/12): en el Excel, fecha, hora de inicio y lote más abajo (PROD fila 25) y con letra más grande (INGRESO 22, PROD 24), según la hoja impresa que mandó.
+- Centro de desposte › Anexo I SENASA (Sabi 30/12): abajo, "Producción del mes" con el total de harina y de sebo del mes (suma de las DDJJ diarias de rendering, con lo corregido a mano), en pantalla y en la hoja impresa. Prueba: tests/prueba919.js.

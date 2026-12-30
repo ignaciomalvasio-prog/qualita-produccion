@@ -390,6 +390,12 @@ function filaAnexo(nom) {   // según lo que dijo Sabi; lo que no entra en ningu
   if (/^DESPOJO DE DESPOSTADA|^CUERO|^DESPOJO$/.test(n)) return 'sebosDesp';   // DESPOJO a secas (443, Don Pedro) también (Sabi 09/12)
   return '';
 }
+/* lo producido en el mes (harina y sebo), con lo corregido a mano de cada día (Sabi 30/12) */
+function prodMesRd(mes) {
+  const t = {};
+  for (const f of Object.keys(sisRd()).filter(d => d.slice(0, 7) === mes)) for (const r of planillaRd(f).filas) if (r.kg != null && r.kg !== '') t[r.n] = r2((t[r.n] || 0) + (Number(r.kg) || 0));
+  return eqRd().lineas.map(l => ({ n: l.n, kg: t[l.n] || 0 })).concat(Object.keys(t).filter(n => !eqRd().lineas.some(l => l.n === n)).map(n => ({ n, kg: t[n] })));
+}
 function datosAnexo(mes) {
   const g = { pro: {}, ter: {} }, sin = { pro: {}, ter: {} };
   for (const f of Object.keys(sisRd()).filter(d => d.slice(0, 7) === mes)) for (const r of planillaRd(f).ingreso) {
@@ -410,7 +416,9 @@ function anexoRd() {
   return '<section class="dj-top"><div><h2>Anexo I SENASA · ' + esc(nombreMes(S.mes)) + '</h2><p class="sub" style="margin:0">N.º Oficial ' + esc(E.estab || '') + ' · Año ' + S.mes.slice(0, 4) + ' · Mes ' + m +
     ' · Ingreso de materia prima del mes, agrupado como lo pide SIGICA. Los kilos van con punto decimal, como en la página de SENASA.</p></div>' +
     '<div class="row"><button onclick="verAnexoRd()">👁 Ver cómo sale</button><button class="primary big" onclick="imprimirAnexoRd()">🖨 Imprimir</button></div></section>' +
-    tabla('pro', 'Frigorífico Qualita (propio)') + tabla('ter', 'Don Pedro (de terceros)');
+    tabla('pro', 'Frigorífico Qualita (propio)') + tabla('ter', 'Don Pedro (de terceros)') +
+    '<section><h2>Producción del mes</h2><div class="tw"><table class="planilla dj-tab"><thead><tr><th>Producto</th><th class="num">KG</th></tr></thead><tbody>' +
+    prodMesRd(S.mes).map(r => '<tr><td>' + esc(r.n) + '</td><td class="num"><b>' + fmt2(r.kg) + '</b></td></tr>').join('') + '</tbody></table></div></section>';
 }
 
 /* hoja impresa del Anexo I (mismo estilo que la DDJJ de rendering): una tabla propia y otra de Don Pedro (Sabi 09/12) */
@@ -424,6 +432,8 @@ function hojaAnexoRd() {   // una sola tabla con dos columnas de kilos (propio y
     '<tr class="th"><td>DESECHOS</td><td>PROPIO<br>(KG)</td><td>DON PEDRO<br>(KG)</td></tr>' +
     ANEXO_FILAS.map(([k, t]) => '<tr class="fi"><td class="l">' + esc(t) + '</td><td ' + c + '>' + (D.g.pro[k] || 0).toFixed(1) + '</td><td ' + c + '>' + (D.g.ter[k] || 0).toFixed(1) + '</td></tr>').join('') +
     '<tr class="tt"><td>TOTAL</td><td ' + c + '>' + tot('pro').toFixed(1) + ' kg</td><td ' + c + '>' + tot('ter').toFixed(1) + ' kg</td></tr></table>' +
+    '<table class="h3-tab h3-ing h3-anexo h3-anexo2"><colgroup><col style="width:56%"><col style="width:44%"></colgroup><tr class="th"><td>PRODUCCIÓN DEL MES</td><td>KG</td></tr>' +
+    prodMesRd(S.mes).map(r => '<tr class="fi"><td class="l">' + esc(r.n) + '</td><td ' + c + '>' + fmt2(r.kg) + '</td></tr>').join('') + '</table>' +
     '<div class="h3-firma"><div class="h3-linea"></div>Firma del responsable de la Empresa</div></div>';
 }
 function imprimirAnexoRd() { $('impresion').innerHTML = hojaAnexoRd(); window.print(); }
