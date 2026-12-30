@@ -12,7 +12,7 @@ for(const w of [1280,400]){const p=await b.newPage({viewport:{width:w,height:900
 await p.clock.install({time:new Date('2026-10-20T16:00:00-03:00')});
 await p.addInitScript(d=>{window.print=()=>{};window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);await p.waitForSelector('.pv-tabs');
-console.log(w,'abre en:',await p.locator('.pv-tabs [aria-selected="true"]').innerText());await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(100);
+console.log(w,'abre en:',await p.locator('.pv-tabs [aria-selected="true"]').innerText());await p.click('#tab-produccion');await p.waitForTimeout(100);
 console.log(w,'solapas:',await p.$$eval('.pv-tabs .btn',x=>x.map(e=>e.innerText.replace(/\s+/g,' ')+(e.getAttribute('aria-selected')==='true'?' *':'')).join(' | ')),'· día:',await p.locator('.nav .tit').innerText());
 await p.clock.runFor(800);await p.waitForTimeout(200);
 console.log(w,'día nuevo → copiada sola:',await p.locator('.op-copia').innerText().catch(()=>'(no)'));
@@ -26,10 +26,10 @@ const g=await p.evaluate(()=>window.__mock.data.produccion['op-2026-10-21']);
 console.log(w,'guardada:',g.medias+'½ '+g.mercado,'· pecho:',JSON.stringify(g.cortes.find(c=>c.corte==='PECHO').lineas.map(l=>l.t)));
 await p.screenshot({path:SP+'/op'+w+'.png',fullPage:true});
 // planilla de frescos sigue aparte
-await p.click('[data-act="pv"][data-v="frescos"]');await p.waitForTimeout(150);
+await p.click('#tab-empaque');await p.waitForTimeout(150);
 console.log(w,'frescos:',(await p.locator('.hoja-corte').first().innerText()).replace(/\s+/g,' '));
 // día siguiente: armar desde la anterior
-await p.click('.nav [data-act="fecha"][data-d="1"]:visible');await p.waitForTimeout(100);await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(100);
+await p.click('.nav [data-act="fecha"][data-d="1"]:visible');await p.waitForTimeout(100);await p.click('#tab-produccion');await p.waitForTimeout(100);
 await p.clock.runFor(800);await p.waitForTimeout(200);
 console.log(w,'otro día → copiada sola:',await p.locator('.op-copia').innerText().catch(()=>'(no)'));
 await p.click('.op-hoja [data-act="p-editar"]');await p.clock.runFor(500);await p.waitForTimeout(200);

@@ -6,15 +6,15 @@ const data={faena:{},produccion:{'op-2026-10-29':op('2026-10-29',750,'2000KG JAM
 await p.clock.install({time:new Date('2026-10-30T15:40:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:d,user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);await p.waitForTimeout(300);
-await p.click('[data-act="pv"][data-v="op"]').catch(()=>{});await p.clock.runFor(800);await p.waitForTimeout(300);
+await p.click('#tab-produccion').catch(()=>{});await p.clock.runFor(800);await p.waitForTimeout(300);
 console.log('día:',await p.locator('#view-produccion .dia-band .db-dia').innerText());
 const g=await p.evaluate(()=>window.__mock.data.produccion['op-2026-11-02']);
 console.log('lunes 2/11 guardada:',!!g,'· medias:',g&&g.medias,'(del lunes anterior)','· jamón:',g&&g.cortes[0].lineas[0].t,'· copiada de:',g&&g.copiadaDe);
 console.log('aviso:',await p.locator('.op-copia').innerText().catch(()=>'(no)'));
 await p.click('[data-act="fecha"][data-d="-1"]:visible');await p.waitForTimeout(200);await p.click('[data-act="fecha"][data-d="-1"]:visible');await p.clock.runFor(800);await p.waitForTimeout(200);
-await p.click('[data-act="pv"][data-v="op"]').catch(()=>{});await p.clock.runFor(500);await p.waitForTimeout(200);
+await p.click('#tab-produccion').catch(()=>{});await p.clock.runFor(500);await p.waitForTimeout(200);
 console.log('día pasado 29/10 sigue igual:',await p.evaluate(()=>window.__mock.data.produccion['op-2026-10-29'].cortes[0].lineas[0].t));
-await p.click('[data-act="fecha"][data-d="1"]:visible');await p.click('[data-act="fecha"][data-d="1"]:visible');await p.click('[data-act="fecha"][data-d="1"]:visible');await p.clock.runFor(800);await p.waitForTimeout(200);await p.click('[data-act="pv"][data-v="op"]').catch(()=>{});await p.clock.runFor(800);await p.waitForTimeout(300);
+await p.click('[data-act="fecha"][data-d="1"]:visible');await p.click('[data-act="fecha"][data-d="1"]:visible');await p.click('[data-act="fecha"][data-d="1"]:visible');await p.clock.runFor(800);await p.waitForTimeout(200);await p.click('#tab-produccion').catch(()=>{});await p.clock.runFor(800);await p.waitForTimeout(300);
 const g2=await p.evaluate(()=>window.__mock.data.produccion['op-2026-11-03']);console.log('martes 3/11 copiada de:',g2&&g2.copiadaDe);
 await p.click('[data-act="p-editar"]');await p.waitForTimeout(200);await p.click('[data-act="p-editar"]');await p.clock.runFor(1500);await p.waitForTimeout(300);
 console.log('después de editar, sin aviso:',!(await p.evaluate(()=>window.__mock.data.produccion['op-2026-11-03'].copiadaDe)));

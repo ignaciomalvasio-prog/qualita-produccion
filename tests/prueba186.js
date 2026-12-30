@@ -16,7 +16,7 @@ const data={faena:{},privado:{},config:{general:{feriados:[]}},pedidos:ped,produ
  // estabilidad: otra pasada no cambia nada
  await p.clock.runFor(4000);await p.waitForTimeout(300);console.log('estable:',(await op())===t1?'OK':'MAL');
  // agregar texto a mano a un renglón del pedido y guardar: sigue vinculado
- await p.evaluate(()=>document.querySelector('[data-tab=produccion]').click());await p.clock.runFor(1500);await p.waitForTimeout(300);
+ await p.evaluate(()=>document.querySelector('#tab-produccion').click());await p.clock.runFor(1500);await p.waitForTimeout(300);
  await p.evaluate(()=>{const x=document.createElement('button');x.dataset.act='p-editar';x.dataset.id='op-2026-12-11';document.querySelector('#view-produccion, main, body').appendChild(x);x.click();});await p.waitForTimeout(300);
  await p.evaluate(()=>{const t=document.getElementById('p-doc');t.value=t.value.replace('(COD 221) “SCIAN ASOCIADOS”','(COD 221) “SCIAN ASOCIADOS” SALEN LUNES\nUN RENGLON NUEVO');t.dispatchEvent(new Event('input',{bubbles:true}));});
  await p.clock.runFor(3000);await p.waitForTimeout(300);

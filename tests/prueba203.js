@@ -8,7 +8,7 @@ const data={faena:{},config:{general:{feriados:[]}},privado:{},pedidos:{},
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
  await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);
  await p.fill('#p-fecha',F);await p.dispatchEvent('#p-fecha','change');await p.waitForTimeout(300);
- await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(200);
+ await p.click('#tab-produccion');await p.waitForTimeout(200);
  await p.click('.nav [data-act="imprimir"]');
  await p.waitForFunction(()=>window.__mock.ultimoPDF,null,{timeout:15000});
  const b64=await p.evaluate(async()=>{const a=new Uint8Array(await window.__mock.ultimoPDF.blob.arrayBuffer());let s='';a.forEach(x=>s+=String.fromCharCode(x));return btoa(s);});

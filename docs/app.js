@@ -1332,7 +1332,10 @@
     if (edit) h += histBotonesHTML(S.ep.fecha) + '<button class="btn pri" data-act="p-editar">Listo</button>';
     if (S.editor) h += '<button class="btn" data-act="link-prod">Copiar link para compartir</button><span class="guardado" id="g-prod"></span>';
     h += '</div>';
-    if (!solo3) h += '<div class="pv-tabs" role="tablist" aria-label="Qué planilla ver"><button class="btn" role="tab" data-act="pv" data-v="op" aria-selected="' + (pv === 'op') + '">Orden de producción' + (op ? '' : ' <small>(sin armar)</small>') + '</button><button class="btn" role="tab" data-act="pv" data-v="frescos" aria-selected="' + (pv === 'frescos') + '">Planilla de frescos' + (o ? '' : ' <small>(vacía)</small>') + '</button>' + (hayImp ? '<button class="btn pv-agr' + (nAgr ? ' hay' : '') + '" role="tab" data-act="pv" data-v="agr" aria-selected="' + (pv === 'agr') + '">' + (nAgr ? 'Agregado <b class="agr-n">' + nAgr + '</b>' : 'Último agregado <small>(' + cuandoTxt(ultAgr).split(' ')[1] + ')</small>') + '</button>' : '') + '</div>';
+    // Empaque y Producción son solapas de arriba (Renzo, 30/12/2026); acá queda solo "Agregado" (en Empaque) y, en el link para compartir, las dos.
+    var tE = $('tab-empaque'), tP = $('tab-produccion'); if (tE && tP && !S.solo) { tE.setAttribute('aria-selected', String(pv !== 'op')); tP.setAttribute('aria-selected', String(pv === 'op')); }
+    if (!solo3 && !S.solo) { if (hayImp && pv !== 'op') h += '<div class="pv-tabs" role="tablist" aria-label="Qué planilla ver"><button class="btn" role="tab" data-act="pv" data-v="frescos" aria-selected="' + (pv === 'frescos') + '">Planilla de frescos</button><button class="btn pv-agr' + (nAgr ? ' hay' : '') + '" role="tab" data-act="pv" data-v="agr" aria-selected="' + (pv === 'agr') + '">' + (nAgr ? 'Agregado <b class="agr-n">' + nAgr + '</b>' : 'Último agregado <small>(' + cuandoTxt(ultAgr).split(' ')[1] + ')</small>') + '</button></div>'; }
+    else if (!solo3) h += '<div class="pv-tabs" role="tablist" aria-label="Qué planilla ver"><button class="btn" role="tab" data-act="pv" data-v="op" aria-selected="' + (pv === 'op') + '">Orden de producción' + (op ? '' : ' <small>(sin armar)</small>') + '</button><button class="btn" role="tab" data-act="pv" data-v="frescos" aria-selected="' + (pv === 'frescos') + '">Planilla de frescos' + (o ? '' : ' <small>(vacía)</small>') + '</button>' + (hayImp ? '<button class="btn pv-agr' + (nAgr ? ' hay' : '') + '" role="tab" data-act="pv" data-v="agr" aria-selected="' + (pv === 'agr') + '">' + (nAgr ? 'Agregado <b class="agr-n">' + nAgr + '</b>' : 'Último agregado <small>(' + cuandoTxt(ultAgr).split(' ')[1] + ')</small>') + '</button>' : '') + '</div>';
     if (edit) { h += prodEditHTML(S.ep.doc); el.innerHTML = h; pintarMsg('prod'); crecer($('p-doc')); return; }
     if (pv === 'op') {
       if (op) h += opHTML(op, f);
@@ -5849,6 +5852,7 @@
     // Si la página se abrió (o se recargó sola) en Pedidos o Clientes, se vuelve ahí apenas se confirma el permiso.
     if ((S.tab === 'pedidos' || S.tab === 'clientes' || S.tab === 'stock') && !S.editor) { S.volver = S.tab; S.tab = 'inicio'; }
     TABS.forEach(function (t) { $('view-' + t).hidden = S.tab !== t; if (S.tab !== t) $('view-' + t).innerHTML = ''; var tb = $('tab-' + t); if (tb) tb.setAttribute('aria-selected', String(S.tab === t)); });
+    if ($('tab-empaque')) $('tab-empaque').setAttribute('aria-selected', 'false');
     if (S.tab === 'medias') renderMedias(); else if (S.tab === 'pedidos') renderPedidos(); else if (S.tab === 'produccion' || S.tab === 'ciclo3') renderProduccion(); else if (S.tab === 'logistica') renderLogistica(); else if (S.tab === 'fichas') renderFichas(); else if (S.tab === 'intro') renderIntro(); else if (S.tab === 'soli') renderSoli(); else if (S.tab === 'rendering') renderRendering(); else if (S.tab === 'clientes') renderClientes(); else if (S.tab === 'stock') renderStock(); else if (S.tab === 'camara') renderCamara(); else if (S.tab === 'tunel') renderTunel(); else renderInicio();
   }
   // Cuando llegan datos nuevos no se redibuja la pantalla en la que se está escribiendo.
@@ -5906,7 +5910,7 @@
     e.preventDefault(); dest.focus(); try { if (dest.select && dest.tagName === 'INPUT' && /^(text|search|number|)$/.test(dest.type || '')) dest.select(); } catch (er) {}
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var pm = $('priv-menu'); if (pm && !pm.hidden) { pm.hidden = true; $('tab-priv').setAttribute('aria-expanded', 'false'); } } });
-  document.querySelector('.top').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; e.preventDefault(); if (b.dataset.tab === 'inicio') alInicio(); if (S.ep) { asentarEdicion(); S.ep = null; } S.ec = null; S.msg.fotos = ''; S.msg.log = ''; S.pegar = false; if (!S.leyendo) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } seguirDia(S.tab, b.dataset.tab); irA(b.dataset.tab); });
+  document.querySelector('.top').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; e.preventDefault(); if (b.dataset.tab === 'inicio') alInicio(); if (S.ep) { asentarEdicion(); S.ep = null; } S.ec = null; S.msg.fotos = ''; S.msg.log = ''; S.pegar = false; if (!S.leyendo) { S.pegarTxt = ''; S.pegarCli = ''; S.pegarDia = ''; } seguirDia(S.tab, b.dataset.tab); if (b.dataset.pv) S.pv = b.dataset.pv; irA(b.dataset.tab); });
 
   document.addEventListener('click', function (e) {
     if (S.menuAb && !e.target.closest('.mas-btn') && !e.target.closest('.menu-pop select')) { var keep = e.target.closest('[data-act="cam-borrar"],[data-act="pcam-borrar"]'); if (!keep || S._c2 === keep.dataset.act + keep.dataset.i) cerrarMenus(); }

@@ -5,7 +5,7 @@ const data={faena:{'2026-01-01':{desde:'2026-01-01'}},privado:{},config:{general
 await p.clock.install({time:new Date('2026-12-29T17:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html');await p.clock.runFor(2500);
-await p.evaluate(()=>document.querySelector('[data-tab=produccion]').click());await p.clock.runFor(800);
+await p.evaluate(()=>document.querySelector('#tab-produccion').click());await p.clock.runFor(800);
 await p.fill('#p-fecha','2026-12-30').catch(()=>{});await p.evaluate(()=>{const e=document.querySelector('#view-produccion input[type=date]');if(e){e.value='2026-12-30';e.dispatchEvent(new Event('change',{bubbles:true}));}});await p.clock.runFor(800);
 await p.click('[data-act="p-editar"]');await p.waitForTimeout(200);
 const doc=()=>p.evaluate(()=>window.__mock.data.produccion['op-2026-12-30'].cortes.map(c=>c.corte+':'+c.lineas.map(l=>l.t).join('/')).join(' | '));

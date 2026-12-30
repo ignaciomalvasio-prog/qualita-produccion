@@ -7,7 +7,7 @@ for(const w of [1366,400]){const errs=[];const p=await b.newPage({viewport:{widt
 await p.clock.install({time:new Date('2026-12-15T17:00:00-03:00')});
 await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
 await p.goto('http://127.0.0.1:8765/index.html#pedidos');await p.clock.runFor(4000);await p.waitForTimeout(500);
-await p.evaluate(()=>document.querySelector('[data-tab=produccion]').click());await p.clock.runFor(1500);await p.waitForTimeout(300);
+await p.evaluate(()=>document.querySelector('#tab-produccion').click());await p.clock.runFor(1500);await p.waitForTimeout(300);
 await p.click('[data-act="p-editar"]');await p.waitForTimeout(300);
 const ver=()=>p.evaluate(()=>{const ta=document.querySelector('#p-doc'),fo=document.querySelector('#p-doc-fondo');const a=[...fo.querySelectorAll('.op-amar')];
  const lineas=ta.value.split('\n');const h=a.map(x=>x.textContent);const r=a[0]&&a[0].getBoundingClientRect(),tr=ta.getBoundingClientRect();

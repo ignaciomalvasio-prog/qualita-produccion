@@ -18,7 +18,7 @@ for(const w of [1100,400]){const p=await b.newPage({viewport:{width:w,height:900
  await p.clock.install({time:new Date('2026-10-22T09:00:00-03:00')});
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
  await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);await p.waitForSelector('#view-produccion .nav');
- await p.click('[data-act="pv"][data-v="frescos"]');await p.waitForSelector('.hoja-corte');
+ await p.click('#tab-empaque');await p.waitForSelector('.hoja-corte');
  console.log('=== ',w);
  for(const c of await p.locator('.hoja-corte').all())console.log(' ',(await c.locator('h3').innerText()),'| total:',(await c.locator('.hoja-tot').innerText()).replace(/\s+/g,' '),'| renglones:',(await c.locator('li').allInnerTexts()).map(x=>x.replace(/\s+/g,' ')).join(' / '));
  console.log('texto:\n'+await p.inputValue('#txt-orden'));

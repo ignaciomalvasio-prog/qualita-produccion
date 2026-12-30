@@ -11,9 +11,9 @@ const data={faena:{},privado:{},config:{general:{feriados:[]}},pedidos:ped,produ
  await p.evaluate(()=>document.querySelector('[data-ped="b"] .ped-tit').click());await p.waitForTimeout(200);
  await p.click('[data-ped="b"] [data-act="c-sumar"]');await p.clock.runFor(1500);await p.waitForTimeout(400);
  console.log('guardado e:',await p.evaluate(()=>JSON.stringify(window.__mock.data.produccion['c3-2026-11-24'].cortes.map(c=>c.lineas.map(l=>l.t+' e='+l.e)))));
- await p.evaluate(()=>document.querySelector('[data-tab="produccion"]').click());await p.waitForTimeout(400);
+ await p.evaluate(()=>document.querySelector('#tab-produccion').click());await p.waitForTimeout(400);
  await p.fill('#p-fecha',D);await p.dispatchEvent('#p-fecha','change');await p.waitForTimeout(300);
- await p.click('[data-act="pv"][data-v="frescos"]').catch(()=>{});await p.waitForTimeout(300);
+ await p.click('#tab-empaque').catch(()=>{});await p.waitForTimeout(300);
  console.log('empaque:',await p.evaluate(()=>[...document.querySelectorAll('.hoja:not(.hoja-c3):not(.hoja-faena) li')].map(li=>li.innerText.replace(/\s+/g,' ')).join(' / ')));
  console.log('planilla:',await p.evaluate(()=>[...document.querySelectorAll('.hoja-c3 li')].map(li=>li.innerText.replace(/\s+/g,' ')).join(' / ')));
  await p.click('.hoja-c3 [data-act="hoja-imprimir"]');await p.waitForFunction(()=>window.__mock.ultimoPDF,null,{timeout:15000});

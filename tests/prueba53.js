@@ -18,7 +18,7 @@ const m=await p.evaluate(()=>window.__mock.data.produccion);
 console.log('docs:',Object.keys(m).join(','),'· c3:',JSON.stringify(m['c3-2026-10-14']?.cortes),'· prod JAMON:',JSON.stringify(m['2026-10-14'].cortes.map(c=>c.corte+':'+c.lineas.length)));
 console.log('carteles:',(await p.locator('.ped.abierto .badge.ok').allInnerTexts()).join(','));
 console.log('hay pestaña ciclo3:',await p.locator('#tab-ciclo3').count());
-await p.click('#tab-produccion');await p.waitForSelector('#view-produccion .nav');
+await p.click('#tab-empaque');await p.waitForSelector('#view-produccion .nav');
 console.log('produccion:',(await p.locator('#view-produccion').innerText()).replace(/\s+/g,' ').slice(0,600));
 await p.click('#view-produccion [data-act="p-editar"][data-id="c3-2026-10-14"]');await p.waitForTimeout(100);console.log('editar c3 texto:',(await p.inputValue('#p-doc')).replace(/\n/g,' / '));
 await p.fill('#p-doc','EMBUTIDOS: 10 CAJAS CHORIZO FRESCO ESPECIAL (ART 2000) “URCA”\n5 KG MORCILLA BOMBON “URCA”\n3 CAJAS SALCHICHA A MANO');await p.locator('#p-doc').dispatchEvent('input');await p.click('#view-produccion [data-act="p-editar"]');await p.clock.runFor(1500);

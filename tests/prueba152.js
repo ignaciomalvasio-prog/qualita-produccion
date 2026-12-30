@@ -7,7 +7,7 @@ const data={faena:{},privado:{},config:{general:{feriados:[]}},pedidos:{},produc
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com'],compartirArchivos:n=>{window.__comp=(window.__comp||[]).concat(n)}}},data);
  await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(2000);await p.waitForTimeout(300);
  await p.fill('#p-fecha',W);await p.dispatchEvent('#p-fecha','change');await p.waitForTimeout(300);
- await p.click('[data-act="pv"][data-v="frescos"]');await p.waitForTimeout(200);
+ await p.click('#tab-empaque');await p.waitForTimeout(200);
  await p.click('.hoja-c3 [data-act="wa-pdf"]');await p.waitForTimeout(1500);
  console.log('compartido:',await p.evaluate(()=>JSON.stringify(window.__comp)),'| avisos:',await p.evaluate(()=>document.querySelector('#aviso,.aviso')?.textContent||''));
  console.log('marcado:',await p.evaluate(()=>!!window.__mock.data.produccion['c3-2026-11-12'].impreso));

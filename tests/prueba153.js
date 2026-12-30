@@ -9,12 +9,12 @@ const data={faena:{},config:{general:{feriados:[]}},privado:{},pedidos:{},
  await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);
  await p.fill('#p-fecha',F);await p.dispatchEvent('#p-fecha','change');await p.waitForTimeout(300);
  const dato=()=>p.evaluate(()=>[...document.querySelectorAll('#view-produccion .hoja-dato')].map(x=>x.textContent).join(' | '));
- await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(200);console.log('op muestra:',await dato());
+ await p.click('#tab-produccion');await p.waitForTimeout(200);console.log('op muestra:',await dato());
  // editar medias en Empaque
- await p.click('[data-act="pv"][data-v="frescos"]');await p.waitForTimeout(200);
+ await p.click('#tab-empaque');await p.waitForTimeout(200);
  await p.click('.hoja [data-act="p-editar"]');await p.waitForTimeout(300);
  const v=await p.inputValue('#p-doc');await p.fill('#p-doc',v.replace(/^(.*\n)?\s*600/m,(m)=>m.replace('600','820')));await p.dispatchEvent('#p-doc','input');await p.waitForTimeout(900);
  await p.click('[data-act="p-editar"]');await p.waitForTimeout(800);
  console.log('guardado:',await p.evaluate(()=>[window.__mock.data.produccion['op-2026-11-13'].medias,window.__mock.data.produccion['2026-11-13'].medias].join('/')));
- await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(200);console.log('op muestra:',await dato());
+ await p.click('#tab-produccion');await p.waitForTimeout(200);console.log('op muestra:',await dato());
  console.log('errores:',errs);await b.close();})();

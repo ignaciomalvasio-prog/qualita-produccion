@@ -8,7 +8,7 @@ const data={faena:{},privado:{},config:{general:{feriados:[]}},pedidos:{},produc
  await p.addInitScript(d=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']}},data);
  await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(2000);await p.waitForTimeout(300);
  await p.fill('#p-fecha',W);await p.dispatchEvent('#p-fecha','change');await p.waitForTimeout(300);
- await p.click('[data-act="pv"][data-v="frescos"]');await p.waitForTimeout(200);
+ await p.click('#tab-empaque');await p.waitForTimeout(200);
  const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('.pv-tabs .btn')].map(x=>x.textContent.trim()).join(' | '));
  console.log('botón base:',await p.evaluate(()=>[...document.querySelectorAll('[data-act="agr-base"]')].map(x=>x.dataset.doc).join(',')));
  await p.click('[data-act="agr-base"]');await p.waitForTimeout(400);

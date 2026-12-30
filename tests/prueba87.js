@@ -10,16 +10,16 @@ await p.clock.install({time:new Date('2026-10-21T17:00:00-03:00')});
 await p.addInitScript(([d,op])=>{window.__mock={data:JSON.parse(JSON.stringify(d)),user:{email:'yo@x.com'},editores:['yo@x.com']};window.__op=op;},[data,OP]);
 await p.goto('http://127.0.0.1:8765/index.html#produccion');await p.clock.runFor(1500);await p.waitForSelector('#view-produccion .nav');
 // Armar la orden desde el texto (como hace la app al editar).
-await p.click('[data-act="pv"][data-v="op"]');await p.waitForTimeout(100);
+await p.click('#tab-produccion');await p.waitForTimeout(100);
 const nueva=p.locator('[data-act="op-nueva"]');if(await nueva.count()){await nueva.first().click();await p.waitForTimeout(150);}
 await p.fill('#p-doc',OP);await p.locator('#p-doc').dispatchEvent('input');await p.clock.runFor(1500);
 await p.locator('[data-act="p-editar"]').first().click();await p.clock.runFor(800);await p.waitForTimeout(200);
 console.log('=== ',w,'botones Compartir PDF (repetido, ya no):',await p.locator('[data-act="hoja-pdf"]').count());
 for(const v of ['op','frescos']){
- await p.click('[data-act="pv"][data-v="'+v+'"]');await p.waitForTimeout(150);await p.evaluate(()=>{delete window.__mock.ultimoPDF;});
+ await p.click(v==='op'?'#tab-produccion':'#tab-empaque');await p.waitForTimeout(150);await p.evaluate(()=>{delete window.__mock.ultimoPDF;});
  await p.locator('[data-act="wa-pdf"]').first().click();await p.waitForFunction(()=>window.__mock.ultimoPDF,null,{timeout:15000});
  console.log(v,'→',await p.evaluate(()=>window.__mock.ultimoPDF.nombre));}
-for(const v of ['op','frescos']){await p.click('[data-act="pv"][data-v="'+v+'"]');await p.waitForTimeout(100);await p.evaluate(()=>{delete window.__mock.ultimoPDF;});
+for(const v of ['op','frescos']){await p.click(v==='op'?'#tab-produccion':'#tab-empaque');await p.waitForTimeout(100);await p.evaluate(()=>{delete window.__mock.ultimoPDF;});
  await p.click('[data-act="imprimir"]');await p.waitForFunction(()=>window.__mock.ultimoPDF,null,{timeout:15000});
  const b64=await p.evaluate(async()=>{const a=new Uint8Array(await window.__mock.ultimoPDF.blob.arrayBuffer());let s='';a.forEach(x=>s+=String.fromCharCode(x));return btoa(s);});fs.writeFileSync(SP+'/imprimir-'+v+w+'.pdf',Buffer.from(b64,'base64'));
  console.log('imprimir',v,'→ PDF',fs.statSync(SP+'/imprimir-'+v+w+'.pdf').size,'bytes');}
