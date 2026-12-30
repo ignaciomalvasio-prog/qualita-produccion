@@ -6138,7 +6138,7 @@
     else if (a === 'fr') { var y = S.fr; do { y = mas(y, +D.d); } while (!esHabil(y)); S.fr = y; render(); }
     else if (a === 'fr-hoy') { S.fr = rendFechaInicial(); render(); }
     else if (a === 'fr-ir') { S.fr = D.f; render(); window.scrollTo(0, 0); }
-    else if (a === 'fecha') { S.pv = null; S.fechaFija = true; if (S.ep) guardar('prod', true); S.ep = null; var x = S.fecha; do { x = mas(x, +D.d); } while (!diaNav(x)); S.fecha = x; render(); }
+    else if (a === 'fecha') { if (S.solo) S.pv = null; S.fechaFija = true; /* con las flechas solo cambia el día, no la solapa (Renzo, 30/12/2026) */ if (S.ep) guardar('prod', true); S.ep = null; var x = S.fecha; do { x = mas(x, +D.d); } while (!diaNav(x)); S.fecha = x; render(); }
     else if (a === 'pv') { if (S.ep) { guardar('prod', true); S.ep = null; } S.pv = D.v; render(); }
     else if (a === 'tu-fecha') { var xt = tuFecha(); do { xt = mas(xt, +D.d); } while (!esHabil(xt)); S.tuF = xt; S.tuEd = null; render(); }
     else if (a === 'pasado') { S.pasados = S.pasados || {}; var dP = clone(S.pasados[D.f] || {}); dP[D.k] = !dP[D.k]; S.pasados[D.f] = dP; render(); var docP = clone(S.pasados); Object.keys(docP).forEach(function (k) { if (k < mas(hoy(), -60)) delete docP[k]; }); store.set('privado', 'pasados', docP).catch(function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); }); }
@@ -6871,7 +6871,7 @@
     if (t.id === 'imp-nombre') { try { localStorage.setItem('qualita-imprime-nombre', String(t.value || '').trim() || 'Compu'); } catch (e) {} latirImpresora(); return; }
     if (D.md != null) { guardarMediaDia(D.f, +D.md, D.k, t.value).then(function () { tocar(); if (!escribiendo()) render(); }, function () { avisar('!No se pudo guardar. Revisá la conexión.', 6000); }); return; }
     if (D.hora != null && t.classList.contains('res-hora')) { if (document.activeElement !== t) guardarResHora(t); return; }
-    if (t.id === 'p-fecha' && t.value) { S.pv = null; if (S.ep) guardar('prod', true); S.ep = null; S.fechaFija = true; S.fecha = t.value; render(); }
+    if (t.id === 'p-fecha' && t.value) { if (S.solo) S.pv = null; if (S.ep) guardar('prod', true); S.ep = null; S.fechaFija = true; S.fecha = t.value; render(); }
     else if (t.id === 'm-fecha' && t.value) { S.fm = t.value; render(); }
     else if (t.id === 'e-fecha' && t.value) { S.entrega = t.value; S.sel = {}; renderPedidos(); }
     else if (t.id === 'pd-fecha' && t.value) { S.pd = t.value; S.abierto = {}; renderPedidos(); }
