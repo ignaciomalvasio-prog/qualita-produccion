@@ -652,3 +652,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (30/12/2026) Pedidos: se sacó «Otros días con pedidos» (ya se ven en los botones de días de la carga).
 - (30/12/2026) Carga de pedidos: abreviaturas de Renzo — «k» = KG, «c» = CAJAS, «fres» = FRESCO, «cong» = CONGELADO (se escriben completas en el pedido), y el cliente «CORTES» es QUALITA EXPRESS. Prueba: tests/prueba220.js.
 - (30/12/2026) Pedidos: «Leer» va al lado de «Borrar», debajo del cuadro, y el cuadro de pegar usa todo el ancho.
+- (30/12/2026) Pedidos: el cuadro de pegar se queda con la altura que le da Renzo tirando de la esquina (se recuerda en esa compu/celu). Prueba: tests/prueba221.js.

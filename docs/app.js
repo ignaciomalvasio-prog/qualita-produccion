@@ -3548,7 +3548,11 @@
      Dictar: el navegador (Chrome) pasa a texto lo que se dice y queda en "Pegar texto" para revisarlo y leerlo como siempre. */
   var reconocedor = null;
   // El cuadro de pegar arranca bajito (3 renglones) y crece con lo que se pega, hasta 12 (Renzo, 24/12/2026).
-  function altoPegar(t) { if (!t) return; t.style.height = 'auto'; var lh = parseFloat(getComputedStyle(t).lineHeight) || 20; t.style.height = Math.max(40, Math.min(t.scrollHeight + 2, lh * 12 + 20)) + 'px'; }
+  // Si Renzo le dio una altura al cuadro (tirando de la esquina), queda esa siempre (30/12/2026).
+  function altoGuardado() { try { return +localStorage.getItem('qualita-pegar-alto') || 0; } catch (e) { return 0; } }
+  document.addEventListener('pointerdown', function (e) { var t = e.target; if (t && t.id === 'pegar-txt') t._h0 = t.offsetHeight; });
+  document.addEventListener('pointerup', function () { var t = $('pegar-txt'); if (t && t._h0 != null) { if (Math.abs(t.offsetHeight - t._h0) > 2) { try { localStorage.setItem('qualita-pegar-alto', String(t.offsetHeight)); } catch (e) {} } t._h0 = null; } });
+  function altoPegar(t) { if (!t) return; var g = altoGuardado(); if (g) { t.style.height = g + 'px'; return; } t.style.height = 'auto'; var lh = parseFloat(getComputedStyle(t).lineHeight) || 20; t.style.height = Math.max(40, Math.min(t.scrollHeight + 2, lh * 12 + 20)) + 'px'; }
   function ponerTextoPegado(txt) { S.pegarTxt = txt; var ta = $('pegar-txt'); if (ta) { ta.value = txt; altoPegar(ta); ta.scrollTop = ta.scrollHeight; } }
   // Al parar queda todo lo que se ve escrito, también lo último que se estaba diciendo.
   function pararDictado() { var ta = $('pegar-txt'); if (ta) S.pegarTxt = ta.value; S.dictando = false; var r = reconocedor; reconocedor = null; if (r) try { r.stop(); } catch (e) {} }
@@ -5841,7 +5845,7 @@
     if (est === 'off' && !esCelu()) est = '';         // en la compu no ocupa lugar si la impresora está apagada
     if (bi && est) { var br = document.createElement('button'); br.className = 'btn imp-remoto' + (est === 'off' ? ' off' : ''); br.dataset.act = 'imprimir-remoto'; br.textContent = '🖨 Imprimir en la compu' + (S.impresora.nombre ? ' (' + S.impresora.nombre + ')' : '') + (est === 'off' ? ' · apagada' : ''); bi.insertAdjacentElement('afterend', br); }
   }
-  if (window.MutationObserver) new MutationObserver(function () { document.querySelectorAll('.nav:not(.armada):not(.plana)').forEach(armarNav); document.querySelectorAll('textarea.cl-txt:not([data-alto])').forEach(function (x) { x.setAttribute('data-alto', '1'); crecer(x); }); }).observe(document.body, { childList: true, subtree: true });
+  if (window.MutationObserver) new MutationObserver(function () { document.querySelectorAll('.nav:not(.armada):not(.plana)').forEach(armarNav); document.querySelectorAll('textarea.cl-txt:not([data-alto])').forEach(function (x) { x.setAttribute('data-alto', '1'); crecer(x); }); var pt = document.querySelector('#pegar-txt:not([data-alto])'); if (pt) { pt.setAttribute('data-alto', '1'); if (altoGuardado()) pt.style.height = altoGuardado() + 'px'; } }).observe(document.body, { childList: true, subtree: true });
   function render() {
     $('stamp').textContent = (S.config.actualizado ? 'Actualizado: ' + S.config.actualizado : '') + (S.fuente === 'cache' ? ' · sin conexión' : '');
     var ht = $('hoy-txt'); if (ht) ht.textContent = 'Hoy es ' + tituloDe(hoy()).toLowerCase();
