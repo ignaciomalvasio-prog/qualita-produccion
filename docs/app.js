@@ -4440,7 +4440,7 @@
     var otros = {}; (S.pedidos || []).forEach(function (p) { if (p.entrega && p.entrega !== f && p.entrega >= hy && pasaFiltro(p.vendedor)) otros[p.entrega] = (otros[p.entrega] || 0) + 1; });
     var ko = Object.keys(otros).sort(), otrosH = '';
     if (ko.length) otrosH = '<p class="otros-dias"><span class="small muted">Otros días con pedidos:</span>' + ko.map(function (d) { return '<button class="btn sm' + (esFeriado(d) ? ' fer' : '') + '" data-act="pd-ir" data-f="' + d + '">' + esc(diaCorto(d)) + (esFeriado(d) ? ' · feriado' : '') + ' <b>' + otros[d] + '</b></button>'; }).join('') + '</p>';
-    h = h.replace('<div class="pt-der" id="pt-der"></div>', '<div class="pt-der" id="pt-der">' + der + otrosH + '</div>');
+    h = h.replace('<div class="pt-der" id="pt-der"></div>', '<div class="pt-der" id="pt-der">' + der + '</div>');   // sin "Otros días con pedidos": ya están en los botones de días (Renzo, 30/12/2026)
     h += '<section class="dia-ped" id="dia-' + f + '">';
     if (String(S.pdBuscar || '').trim()) { h += buscarPedidosHTML(S.pdBuscar) + '</section>'; }
     else if (String(S.camBuscar || '').trim()) { h += buscarCamionesHTML(S.camBuscar) + '</section>'; }
