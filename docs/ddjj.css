@@ -154,3 +154,5 @@ body.vista-m .hoja::before{display:none}
 /* fecha, hora de inicio y lote sobre el formulario preimpreso de desposte (Sabi 28/12) */
 .imp-dato{position:absolute;font-family:Arial,"Liberation Sans",sans-serif;font-size:11pt;color:#000;white-space:nowrap;line-height:1}
 .h3-rd .h3-anexo2{margin-top:14pt!important}
+/* Tropas: datos centrados (Sabi 30/12) */
+.dj-tropas th,.dj-tropas td,.dj-tropas td.num,.dj-tropas th.num{text-align:center!important}
