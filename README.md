@@ -638,3 +638,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (29/12/2026) Pedido abierto: el número de cajas/kg de cada corte también va grande, como el de las medias.
 - (29/12/2026) Pedido abierto: «Sumar a empaque» (azul) va en el mismo renglón que «Producir el»; si ya está todo en empaque dice «✓ Todo en empaque». En el celu el día va corto (Mié 30/12) para que entre.
 - (29/12/2026) Barra de carga de Pedidos: quedan solo «📷 Foto» y «📋 Texto» (se sacaron «A mano» y «Dictar»; «A mano» aparece solo si no hay IA cargada). Se borró tests/prueba69.js (dictado).
+- (30/12/2026) Producción: al editar una planilla hay «↶ Deshacer» y «↷ Rehacer» (también Ctrl+Z / Ctrl+Y), como en Excel. Vale mientras la página está abierta. Prueba: tests/prueba218.js.

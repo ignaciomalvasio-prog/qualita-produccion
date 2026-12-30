@@ -1329,7 +1329,7 @@
     var h = diaBandHTML(f, 'fecha', true) + flechasHTML('fecha') + '<div class="nav nav-bajo">'
       + '<input type="date" id="p-fecha" value="' + esc(f) + '" aria-label="Ir a una fecha">';
     if (pv === 'op' ? op : (o || o3)) h += '<button class="btn" data-act="imprimir">Imprimir</button>';
-    if (edit) h += '<button class="btn pri" data-act="p-editar">Listo</button>';
+    if (edit) h += histBotonesHTML(S.ep.fecha) + '<button class="btn pri" data-act="p-editar">Listo</button>';
     if (S.editor) h += '<button class="btn" data-act="link-prod">Copiar link para compartir</button><span class="guardado" id="g-prod"></span>';
     h += '</div>';
     if (!solo3) h += '<div class="pv-tabs" role="tablist" aria-label="Qué planilla ver"><button class="btn" role="tab" data-act="pv" data-v="op" aria-selected="' + (pv === 'op') + '">Orden de producción' + (op ? '' : ' <small>(sin armar)</small>') + '</button><button class="btn" role="tab" data-act="pv" data-v="frescos" aria-selected="' + (pv === 'frescos') + '">Planilla de frescos' + (o ? '' : ' <small>(vacía)</small>') + '</button>' + (hayImp ? '<button class="btn pv-agr' + (nAgr ? ' hay' : '') + '" role="tab" data-act="pv" data-v="agr" aria-selected="' + (pv === 'agr') + '">' + (nAgr ? 'Agregado <b class="agr-n">' + nAgr + '</b>' : 'Último agregado <small>(' + cuandoTxt(ultAgr).split(' ')[1] + ')</small>') + '</button>' : '') + '</div>';
@@ -1475,6 +1475,37 @@
     return '<button class="btn ' + (cls || 'sm') + ' rojo" data-act="' + act + '"' + (i == null ? '' : ' data-i="' + i + '"') + '>' + (S._c2 === k ? 'Tocá de nuevo para confirmar' : texto) + '</button>';
   }
 
+  /* Deshacer / rehacer en Producción, como en Excel (Renzo, 30/12/2026): cada vez que se guarda lo que se edita, queda
+     cómo estaba antes. ↶ vuelve un paso atrás y ↷ lo rehace (también Ctrl+Z y Ctrl+Y). Vale mientras la página está abierta. */
+  function histDe(f) { S.hist = S.hist || {}; return S.hist[f] || (S.hist[f] = { u: [], r: [] }); }
+  function histPush(f) {
+    var g = prodGuardada(f), a = g ? clone(g) : prodVacia(f), h = histDe(f); delete a.id;
+    if (h.u.length && JSON.stringify(h.u[h.u.length - 1]) === JSON.stringify(a)) return;
+    h.u.push(a); if (h.u.length > 60) h.u.shift(); h.r = [];
+  }
+  function histPaso(atras) {
+    if (!S.ep) return; var f = S.ep.fecha, h = histDe(f);
+    // Si hay algo escrito que todavía no se guardó, ese es el paso que se deshace.
+    var gu = prodGuardada(f), sinG = JSON.stringify(limpiarOrden(S.ep.doc).cortes) !== JSON.stringify(gu ? limpiarOrden(gu).cortes : []);
+    if (atras && sinG) histPush(f);
+    var de = atras ? h.u : h.r, a = atras ? h.r : h.u;
+    if (!de.length) { avisar(atras ? 'No hay nada para deshacer.' : 'No hay nada para rehacer.', 2000); return; }
+    clearTimeout(timers.prod);
+    var ahora = limpiarOrden(S.ep.doc); delete ahora.id; a.push(ahora);
+    S.ep.doc = clone(de.pop());
+    guardarOrden(f, S.ep.doc).then(function () { S.msg.prod = (atras ? 'Deshecho ' : 'Rehecho ') + ahoraTxt().split(', ')[1]; pintarMsg('prod'); tocar(); }, function () { S.msg.prod = '!No se pudo guardar. Revisá la conexión.'; pintarMsg('prod'); });
+    render(); var t = $('p-doc'); if (t) t.focus();
+  }
+  function histBotonesHTML(f) {
+    var h = histDe(f);
+    return '<span class="hist-btns"><button class="btn sm" data-act="p-undo" title="Deshacer (Ctrl+Z)">↶ Deshacer</button><button class="btn sm" data-act="p-redo" title="Rehacer (Ctrl+Y)">↷ Rehacer</button></span>';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || S.tab !== 'produccion' || !S.ep) return;
+    var k = String(e.key || '').toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); histPaso(true); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); histPaso(false); }
+  });
   /* ---------- guardado ---------- */
   var timers = {};
   function pintarMsg(k) { var e = $('g-' + k); if (!e) return; var m = S.msg[k] || '', err = m.charAt(0) === '!'; e.textContent = err ? m.slice(1) : m; e.className = 'guardado' + (err ? ' err' : ''); }
@@ -1483,6 +1514,7 @@
     clearTimeout(timers[k]);
     var em = S.em, ep = S.ep;
     timers[k] = setTimeout(function () {
+      if (k === 'prod' && ep) histPush(ep.fecha);
       var p = k === 'medias' ? (em ? store.set('faena', em.lunes, limpiarSemana(em.doc)) : null) : (ep ? guardarOrden(ep.fecha, ep.doc) : null);
       if (!p) return;
       p.then(function () { S.msg[k] = 'Guardado ' + ahoraTxt().split(', ')[1]; pintarMsg(k); tocar(); }, function () { S.msg[k] = '!No se pudo guardar. Revisá la conexión.'; pintarMsg(k); });
@@ -6109,6 +6141,8 @@
     }
     else if (a === 'p-nueva') { S.fechaFija = true; S.ep = { fecha: idActual(), doc: prodVacia(idActual()) }; S.ep.base = clone(S.ep.doc); S.msg.prod = ''; guardar('prod', true); render(); var pn = $('p-doc'); if (pn) { pn.focus(); pn.setSelectionRange(pn.value.length, pn.value.length); } }
     else if (a === 'p-editar') { S.fechaFija = true; if (S.ep) { guardar('prod', true); S.ep = null; } else { var ide = D.id || idActual(); S.ep = { fecha: ide, doc: clone(prodDe(ide)) }; if (esOP(ide) && S.ep.doc) S.ep.doc.medias = mediasDia(S.ep.doc, ide.slice(3)); S.ep.base = clone(S.ep.doc); delete S.ep.doc.copiadaDe; S.msg.prod = ''; } render(); if (S.ep) { var pd = $('p-doc'); if (pd) { pd.focus(); pd.setSelectionRange(0, 0); window.scrollTo(0, 0); } } }
+    else if (a === 'p-undo') histPaso(true);
+    else if (a === 'p-redo') histPaso(false);
     else if (a === 'p-borrar' && S.ep) { if (!confirma('p-borrar')) { render(); return; } clearTimeout(timers.prod); var fb = S.ep.fecha; S.ep = null; S.prod = (S.prod || []).filter(function (x) { return x.id !== fb; }); store.del('produccion', fb).then(tocar, function () {}); render(); }
     else if (a === 'p-estado' && S.ep) { S.ep.doc.estado = D.v; S.ep.base = clone(S.ep.doc); guardar('prod', true); render(); }
 
