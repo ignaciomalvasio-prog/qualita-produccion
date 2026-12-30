@@ -3570,8 +3570,8 @@
     var h = '<div class="carga-bar"><span class="cb-tit">+ Pedido</span>'
       + '<label class="btn cb-btn' + (conIA ? '' : ' off') + '" title="Subir fotos o capturas">📷 Foto<input type="file" id="fotos" accept="image/*" multiple hidden' + dis + '></label>'
       + '<button class="btn cb-btn' + (S.pegar ? ' activo' : '') + '" data-act="q-pegar"' + dis + ' title="Pegar el texto del pedido">📋 Texto</button>'
-      + '<button class="btn cb-btn" data-act="q-nuevo" title="Cargar a mano">✏️ A mano</button>'
-      + '<button class="btn cb-btn' + (S.dictando ? ' dictando' : '') + '" data-act="q-dictar"' + dis + '>' + (S.dictando ? '⏹ Detener' : '🎤 Dictar') + '</button>'
+      // Solo Foto y Texto: "A mano" y "Dictar" se sacaron a pedido de Renzo (29/12/2026). "A mano" queda solo si no hay IA para leer.
+      + (conIA ? '' : '<button class="btn cb-btn" data-act="q-nuevo" title="Cargar a mano">✏️ A mano</button>')
       + '<label class="cb-sur' + (S.cargaSur ? ' on' : '') + '"><input type="checkbox" id="carga-sur-chk"' + (S.cargaSur ? ' checked' : '') + '> ❄ Cortes de sur</label>'
       + '<span class="guardado" id="g-fotos"></span></div>'
       + cbDiasHTML(sel, dias)

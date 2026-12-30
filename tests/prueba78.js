@@ -15,7 +15,7 @@ console.log(w,'guardado:',g);
 if(/no guardado/.test(g)){console.log(w,'form:',await p.$$eval('.card [data-k="precio"],.card [data-k="precioMedias"]',x=>x.map(e=>e.value).join(',')));await p.click('[data-act="q-guardar"]');await p.clock.runFor(1500);await p.waitForTimeout(300);
  console.log(w,'guardado después:',await p.evaluate(()=>{const x=Object.values(window.__mock.data.pedidos)[0];return 'medias '+x.precioMedias+' '+x.ivaMedias+' · '+x.cortes.map(c=>c.corte+' '+JSON.stringify(c.precio)+' '+c.iva).join(' · ');}));}
 // a mano
-await p.click('[data-act="q-nuevo"]');await p.waitForTimeout(150);
+await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='q-nuevo';document.body.appendChild(b);b.click();b.remove();});await p.waitForTimeout(150);
 const k=await p.evaluate(()=>{const c=[...document.querySelectorAll('.card')].pop();return c.querySelector('[data-k="cliente"]').getAttribute('data-q');});
 await p.fill('#q'+k+'cliente','GRION');await p.locator('#q'+k+'cliente').dispatchEvent('input');
 if(!(await p.locator('#q'+k+'c0texto').count())){await p.click('[data-act="q-corte"][data-q="'+k+'"]');await p.waitForTimeout(100);}

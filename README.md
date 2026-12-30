@@ -637,3 +637,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (29/12/2026) Pedido abierto: las medias se ven como las cajas/kg de los cortes (número grande y «MEDIAS» en el mismo recuadro, a la derecha en el celular).
 - (29/12/2026) Pedido abierto: el número de cajas/kg de cada corte también va grande, como el de las medias.
 - (29/12/2026) Pedido abierto: «Sumar a empaque» (azul) va en el mismo renglón que «Producir el»; si ya está todo en empaque dice «✓ Todo en empaque». En el celu el día va corto (Mié 30/12) para que entre.
+- (29/12/2026) Barra de carga de Pedidos: quedan solo «📷 Foto» y «📋 Texto» (se sacaron «A mano» y «Dictar»; «A mano» aparece solo si no hay IA cargada). Se borró tests/prueba69.js (dictado).
