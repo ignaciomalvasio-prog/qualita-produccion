@@ -657,3 +657,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - Centro de desposte › DDJJ desposte (Sabi 31/12): en el Excel, la fecha y hora de la hoja INGRESO con la misma letra impresa que en PROD (tamaño 18 en INGRESO).
 - Centro de desposte › DDJJ desposte (Sabi 31/12): en la lista de días, cartel "descargada" al bajar el Excel del día (x.descargado), "impresa" al imprimir y "descargada · impresa" si se hicieron las dos; el encabezado del día dice la hora. Prueba: tests/prueba927.js.
 - (31/12/2026) Solicitud de camiones: al terminar de poner la hora, los camiones de cada día se acomodan por horario de carga. Prueba: tests/prueba223.js.
+- (31/12/2026) Solicitud de camiones: al imprimir ya se puede elegir vertical u horizontal (antes quedaba fijo apaisado).
