@@ -368,7 +368,9 @@ function render() {
 
 function chipDia(f) {
   const x = diaDoc(f);
+  if (x.impreso && x.descargado) return '<span class="chip ok sm" title="Excel descargado e impresa">descargada · impresa</span>';   // Sabi 31/12
   if (x.impreso) return '<span class="chip ok sm">impresa</span>';
+  if (x.descargado) return '<span class="chip ok sm" title="Se bajó el Excel del día">descargada</span>';
   if (x.por) return '<span class="chip info sm">revisada</span>';
   return '<span class="chip mut sm">sin hacer</span>';
 }
@@ -384,7 +386,7 @@ function renderDia() {
   const P = planilla(S.fecha), x = P.x;
   h += '<section class="dj-top"><div><h2>' + esc(fechaLarga(S.fecha)) + '</h2><p class="sub" style="margin:0">' +
     fmt0(P.tot.medias) + ' medias reses · ' + fmt2(P.tot.cons + P.tot.exp) + ' kg producidos' +
-    (x.por ? ' · último cambio: ' + esc(x.por) + ' ' + esc(horaDe(x.ts)) : '') + (x.impreso ? ' · impresa ' + esc(horaDe(x.impreso)) : '') + '</p></div>' +
+    (x.por ? ' · último cambio: ' + esc(x.por) + ' ' + esc(horaDe(x.ts)) : '') + (x.descargado ? ' · Excel descargado ' + esc(horaDe(x.descargado)) : '') + (x.impreso ? ' · impresa ' + esc(horaDe(x.impreso)) : '') + '</p></div>' +
     '<div class="row"><button onclick="verImpresion()">👁 Ver cómo sale</button><button onclick="excelDJ(false)" title="La planilla de este día (ingreso y producción) en Excel">⬇ Excel del día</button><button onclick="excelDJ(true)" title="Una hoja por cada día con desposte del mes">⬇ Excel del mes</button><button class="primary big" onclick="imprimir()">🖨 Imprimir</button></div>' +
     '<p class="muted" style="font-size:12px">En las hojas preimpresas salen solos la fecha, la hora de inicio (<a href="#" onclick="editarHoraIni();return false">' + esc(horaIni(S.fecha)) + '</a>) y el N.º de lote (' + loteDJ(S.fecha) + ').</p>' +
     (window.showDirectoryPicker ? '<p class="muted" style="font-size:12px">Los Excel de desposte se guardan en la carpeta DDJJ (en la subcarpeta del mes), no en Descargas. <a href="#" onclick="elegirCarpetaDJ();return false">Cambiar carpeta</a></p>' : '') + '</section>';
@@ -719,6 +721,7 @@ function excelDJ(mes) {
   const nombre = mes ? 'DDJJ desposte ' + nombreMes(S.mes) + '.xlsx' : 'DDJJ desposte ' + ddmmaaaa(S.fecha).replace(/\//g, '-') + '.xlsx';
   if (window.__auto) return guardarBytes(libroDJ(dias), nombre);
   guardarEnCarpeta(libroDJ(dias), nombre, mes ? S.mes : S.fecha.slice(0, 7));
+  if (!mes && !soloVer()) cambiarDia(x => { x.descargado = new Date().toISOString(); }, 'Excel descargado');   // marca "descargada" en la lista de días (Sabi 31/12)
 }
 
 /* Excel de desposte directo a la carpeta DDJJ (la misma que usa la descarga automática: DDJJ\AAAA-MM Mes),
