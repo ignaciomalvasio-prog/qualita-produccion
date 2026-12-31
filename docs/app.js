@@ -5190,6 +5190,14 @@
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { document.addEventListener(ev, function () { if (soliApr !== 'hecho') clearTimeout(soliApr); }, true); });
   document.addEventListener('contextmenu', function (e) { var b = e.target.closest && e.target.closest('[data-act="soli-tr"]'); if (!b) return; e.preventDefault(); S.soTrMenu = b.dataset.tr; renderSoli(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'soli-tr') e.target.blur(); });
+  // Al terminar de poner la hora, los camiones del día se acomodan por horario de carga (Renzo, 31/12/2026).
+  document.addEventListener('focusout', function (e) {
+    var t = e.target; if (!t || !t.dataset || !/,hora$/.test(t.dataset.soli || '') || S.tab !== 'soli') return;
+    setTimeout(function () {
+      var ae = document.activeElement, k = ae && ae.dataset && ae.dataset.soli; renderSoli();
+      if (k) { var n = document.querySelector('[data-soli="' + k + '"]'); if (n) n.focus(); }
+    }, 0);
+  });
   function soliNueva(tr, f, base) {
     var u = soliLista().filter(function (y) { return String(y.transporte || '').toUpperCase() === tr.toUpperCase(); }).pop() || {};
     base = base || {};
