@@ -128,8 +128,8 @@ function libroDJ(dias) {
     });
     const ei = (h, extra) => Object.assign({ sz: 14, b: 1, h: h || 'center', v: 'center', bd: { l: T, r: T, t: T, b: T } }, extra || {});
     /* fecha y hora de inicio sobre los puntos del formulario preimpreso (Sabi 28/12; posiciones aproximadas: el Excel se ajusta a la hoja) */
-    const dd = f.slice(8, 10), mm = f.slice(5, 7), aa = f.slice(0, 4), sp = n => ' '.repeat(n), dt = { sz: 22, h: 'left', v: 'bottom' };   // letra más grande (Sabi 30/12)
-    hi.set('B15', sp(1) + dd + sp(9) + mm, dt).set('C15', sp(2) + aa, dt).set('E15', horaIni(f), dt);
+    const dd = f.slice(8, 10), mm = f.slice(5, 7), aa = f.slice(0, 4), sp = n => ' '.repeat(n), dt = { sz: 18, h: 'left', v: 'bottom' };   // impresa queda del mismo tamaño que la de PROD (24 en esa hoja, que se achica más) (Sabi 31/12)
+    hi.set('B15', sp(1) + dd + sp(12) + mm, dt).set('C15', sp(2) + aa, dt).set('E15', horaIni(f), dt);
     const cabI = [['B', 'Fecha de Faena'], ['C', 'Nº de Tropa'], ['D', 'Total de tropa'], ['E', 'Cantidad de1/2 Reses Solicitadas'], ['G', 'Kilogramos de ingreso'], ['I', 'Observaciones']];
     cabI.forEach(([c, t]) => hi.set(c + '18', t, ei('center', { wrap: 1, bd: { l: c === 'B' ? M : T, r: T, t: T, b: T } })));
     hi.estilo('F18', ei()).estilo('H18', ei()).merge('E18:F18').merge('G18:H18');

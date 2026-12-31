@@ -654,3 +654,4 @@ Cada cambio en `main` se publica solo en Firebase Hosting (`.github/workflows/fi
 - (30/12/2026) Pedidos: «Leer» va al lado de «Borrar», debajo del cuadro, y el cuadro de pegar usa todo el ancho.
 - (30/12/2026) Pedidos: el cuadro de pegar se queda con la altura que le da Renzo tirando de la esquina (se recuerda en esa compu/celu). Prueba: tests/prueba221.js.
 - (30/12/2026) Empaque / Producción: las flechas y el calendario cambian solo el día; ya no saltan de una solapa a la otra. Prueba: tests/prueba222.js.
+- Centro de desposte › DDJJ desposte (Sabi 31/12): en el Excel, la fecha y hora de la hoja INGRESO con la misma letra impresa que en PROD (tamaño 18 en INGRESO).
